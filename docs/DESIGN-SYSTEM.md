@@ -1,13 +1,13 @@
 ---
-version: "1.1.0"
-status: "proposed"
-name: "Kenzo Treasury — Swiss Functional Minimalism"
-description: "Sistem desain mobile-first untuk aplikasi keuangan pribadi: Swiss grid, tipografi tegas, data terbaca, dan antarmuka tenang tanpa dekorasi generik."
-scope: "Kenzo Treasury web/PWA, bukan template landing page"
+version: "1.2.0"
+status: "approved"
+name: "Kenzo Treasury — Neo-Brutalism Functional Minimalism"
+description: "Sistem desain mobile-first untuk aplikasi keuangan pribadi: border & shadow Neo-Brutalism berbasis Primary Orange, tipografi tegas, semantic CSS variables terpusat di globals.css, dan interaksi taktil."
+scope: "Kenzo Treasury web/PWA & Landing Page"
 language: "id-ID"
 density: "5/10 — ringkas tetapi lapang"
 variance: "2/10 — konsisten dan terstruktur"
-motion: "2/10 — responsif dan seperlunya"
+motion: "3/10 — taktil dan responsif (View Transitions + micro-press)"
 ---
 
 # Design System — Kenzo Treasury
@@ -22,27 +22,27 @@ motion: "2/10 — responsif dan seperlunya"
 - Kepadatan: sedang pada dashboard, lapang pada landing page dan formulir penting; tidak memaksakan whitespace kosong tanpa informasi.
 - Jangan mengubah desain yang sudah disetujui secara sepihak. Gunakan existing components/tokens sebagai acuan sebelum menambah pola baru.
 
-## 2. Palet Warna Semantik
+## 2. Palet Warna Semantik (Single Source of Truth: `src/app/globals.css`)
 
-Palet lama (hitam, putih, beige, abu-abu, taupe) menjadi **referensi karakter**, bukan kewajiban menggunakan warna mentah pada setiap komponen. Utamakan token semantik dengan pasangan light/dark yang jelas.
+Seluruh warna UI, angka surplus, progress bar, badge status, dan grafik **wajib** bersumber dari CSS variables di `src/app/globals.css` (`:root` dan `.dark`) yang diekspos melalui `@theme inline`. **Dilarang keras men-hardcode** warna Tailwind mentah (`emerald-*`, `amber-*`, `rose-*`, `blue-*`) atau kode hex di komponen frontend.
 
-| Peran token | Light | Dark | Pemakaian |
+| Peran token | Light (`:root`) | Dark (`.dark`) | Pemakaian |
 |---|---|---|---|
-| `background` | `#F7F6F2` | `#151A18` | Kanvas aplikasi |
-| `foreground` | `#202521` | `#F4F2EC` | Teks utama |
-| `card` | `#FFFFFF` | `#1E2521` | Panel data, modal |
-| `card-foreground` | `#202521` | `#F4F2EC` | Teks dalam panel |
-| `primary` | `#242A25` | `#D3B69D` | Aksi utama |
-| `primary-foreground` | `#FFFFFF` | `#151A18` | Teks aksi utama |
-| `muted-foreground` | `#616860` | `#AEB7B0` | Keterangan sekunder |
-| `accent` | `#795A43` | `#C4A184` | Penekanan terbatas, bukan semua elemen |
-| `border` | `#DCDFD9` | `#39433D` | Pemisah dan outline |
-| `ring` | `#795A43` | `#D3B69D` | Focus indicator |
+| `background` | `#faf9f6` | `#111317` | Kanvas aplikasi |
+| `foreground` | `#111111` | `#f4f4f5` | Teks utama |
+| `card` | `#ffffff` | `#1a1d24` | Panel data, modal |
+| `card-foreground` | `#111111` | `#f4f4f5` | Teks dalam panel |
+| `primary` | `#c2410c` | `#ea580c` | Aksi utama, aksen brand, border brutalism |
+| `primary-foreground` | `#ffffff` | `#ffffff` | Teks putih pada tombol/badge `bg-primary` |
+| `success` | `#c2410c` | `#fb923c` | Angka surplus, progress bar sehat, status lunas/aktif |
+| `success-foreground` | `#ffffff` | `#111111` | Teks kontras pada latar `bg-success` |
+| `warning` | `#d97706` | `#fbbf24` | Status waspada, cicilan berjalan, alert perhatian |
+| `destructive` | `#dc2626` | `#f87171` | Overbudget, defisit, aksi hapus/batal |
+| `muted-foreground` | `#4b5563` | `#a1a1aa` | Keterangan sekunder |
+| `brutal-border` / `brutal-shadow` | `#c2410c` | `#ea580c` | Border & offset shadow Neo-Brutalism |
+| `chart-1..5`, `chart-muted` | `#c2410c`..`#64748b` | `#fb923c`..`#94a3b8` | Seri grafik Recharts & Donut |
 
-- Gunakan token shadcn/Tailwind yang sudah ada. Tabel di atas adalah **target desain**, bukan klaim bahwa CSS aplikasi saat ini sudah menggunakan nilai tersebut.
-- Pasangan `foreground/background`, `primary-foreground/primary`, dan `muted-foreground/background` di atas telah dicek secara matematis mencapai kontras teks minimal 4,5:1. Tetap uji seluruh state UI aktual.
-- Status keuangan memakai warna semantik yang konsisten: aman/positif, waspada, negatif/error, dan informasi; jangan gunakan warna saja untuk menyampaikan makna. Sertakan teks atau ikon yang jelas.
-- Jangan memakai warna status untuk dekorasi. Taupe digunakan sebagai aksen editorial secara hemat.
+- Status keuangan memakai warna semantik yang konsisten (`success`, `warning`, `destructive`, `primary`); jangan gunakan warna saja untuk menyampaikan makna — sertakan teks atau ikon yang jelas.
 - Hindari pure-black luas, gradient dekoratif, glassmorphism, neon, dan glow.
 
 ## 3. Typography & Format Data
@@ -68,12 +68,17 @@ Palet lama (hitam, putih, beige, abu-abu, taupe) menjadi **referensi karakter**,
 - Hindari kartu bersarang berlapis, terlalu banyak divider, dan ruang kosong besar yang menghambat scanning.
 - Kontrak z-index jika diperlukan: `base: 0`, `sticky: 100`, `overlay: 200`, `modal: 300`, `toast: 500`; sesuaikan dengan portal/komponen bawaan agar tidak bentrok.
 
-## 5. Bentuk, Permukaan, Elevasi
+## 5. Bentuk, Permukaan, Elevasi (Neo-Brutalism Tactile Surfaces)
 
-- Sudut tegas tetapi tidak kaku: radius `sm: 2px`, `md: 4px`, `lg: 8px`; tidak ada keharusan radius `0px` untuk semua komponen.
-- Gunakan border halus untuk struktur; bayangan hanya untuk layer yang benar-benar melayang (dialog, popover) jika membantu pemisahan.
-- Card data: satu permukaan, satu hierarki judul, satu fokus informasi. Jangan meletakkan ikon dekoratif dalam kotak berwarna di setiap judul.
-- Button: primary jelas, secondary outline/ghost, destructive eksplisit. Hover/focus/disabled/loading harus mudah dibedakan.
+- Sudut tegas terstruktur (`--radius: 0.75rem`) dengan kelas utilitas Neo-Brutalism terpusat di `src/app/globals.css`:
+  - **`.brutal-card`**: Card besar statis (`2px solid var(--brutal-border)`, `box-shadow: 4px 4px 0px 0px var(--brutal-shadow)`), **tanpa** efek hover.
+  - **`.brutal-card-interactive`**: Card interaktif dengan efek tertekan presisi saat `:hover` (`transform: translate(4px, 4px)` dan shadow menjadi `0px`).
+  - **`.brutal-btn`**: Tombol taktil (`2px solid var(--brutal-border)`, `box-shadow: 3px 3px 0px 0px var(--brutal-shadow)`) dengan efek tertekan **hanya saat `:active:not(:disabled)`** (`translate(3px, 3px)`), bukan saat hover.
+  - **`.brutal-surface`**: Permukaan showcase besar (offset shadow `6px 6px`).
+  - **`.brutal-input`**: Input dengan border `2px solid var(--brutal-border)` dan focus shadow `2px 2px`.
+- **Modal & Sheet (`DialogContent`):** Kontainer luar modal cukup menggunakan border `primary` (`border-2 border-primary`) tanpa shadow brutalism agar tetap bersih, sedangkan tombol Close (`X`) di sudut modal menggunakan `.brutal-btn`.
+- Card data: satu permukaan, satu hierarki judul, satu fokus informasi.
+- Button: primary (`bg-primary text-primary-foreground` teks putih), secondary outline/ghost, destructive eksplisit. Hover/focus/disabled/loading harus mudah dibedakan.
 - Input: label tetap terlihat di atas field, focus ring jelas. Jangan mengandalkan placeholder sebagai label. **Saat input salah:** jangan memunculkan toast melayang di atas; wajib mengubah border input menjadi merah (`border-destructive focus:ring-destructive`) dan menampilkan pesan error merah kecil (`text-xs text-destructive`) persis di bawah field yang bermasalah. Toast hanya dipakai untuk status aksi global/sukses/undo.
 
 ## 6. Komponen & Interaksi
@@ -107,7 +112,8 @@ Palet lama (hitam, putih, beige, abu-abu, taupe) menjadi **referensi karakter**,
 
 ## 8. Motion & Accessibility
 
-- Default transisi interaksi singkat sekitar `120–200ms`; animasi besar hanya untuk momen produk yang memang bermakna dan tidak mengganggu pekerjaan.
+- Default transisi interaksi singkat sekitar `90–200ms`; animasi besar hanya untuk momen produk yang memang bermakna dan tidak mengganggu pekerjaan.
+- **Circular Theme Reveal (View Transitions API):** Peralihan Light ↔ Dark mode pada `ThemeToggle` menggunakan `document.startViewTransition` dengan animasi `clipPath` lingkaran yang menyebar dari titik klik tombol (`duration: 480ms`, `cubic-bezier(0.2, 0, 0, 1)` pada `::view-transition-new(root)`), serta fallback langsung bila browser tidak mendukung atau `prefers-reduced-motion: reduce` aktif.
 - **Global Smooth Scroll:** Aktifkan `scroll-smooth` pada tag `<html>` layout aplikasi dan layer `html` CSS agar perpindahan navigasi anchor halaman berjalan mulus dan nyaman.
 - Jangan memakai entrance animation bertingkat untuk seluruh daftar transaksi atau setiap navigasi halaman.
 - Hormati `prefers-reduced-motion`; jangan menggantungkan pemahaman UI pada animasi.

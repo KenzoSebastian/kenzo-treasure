@@ -18,8 +18,10 @@ globs: "src/app/**/*.tsx, src/app/**/*.css, src/app/*.css, src/components/**/*.t
 ## 2. Tailwind CSS v4 & Design Tokens
 
 - Gunakan utility class Tailwind yang valid dan kompatibel dengan versi proyek. Jangan mengarang nama class.
-- Prioritaskan semantic design tokens seperti `bg-background`, `text-foreground`, `border-border`, dan `text-muted-foreground` daripada warna hardcoded untuk elemen yang mengikuti tema.
-- Definisikan warna, font, radius, dan nilai desain bersama yang memerlukan konfigurasi khusus di `src/app/globals.css` menggunakan CSS variables serta `@theme` Tailwind v4 sesuai kebutuhan.
+- Prioritaskan semantic design tokens seperti `bg-background`, `text-foreground`, `border-border`, `text-muted-foreground`, `text-success`/`bg-success`, `text-warning`/`bg-warning`, `text-destructive`/`bg-destructive`, serta `--chart-1..5` daripada warna hardcoded untuk elemen yang mengikuti tema.
+- **Zero Hardcoded Colors (Aturan Mutlak):** Dilarang keras men-hardcode warna Tailwind mentah (`emerald-*`, `amber-*`, `rose-*`, `blue-*`, `green-*`, `red-*`) atau kode hex warna (`#...`) langsung di komponen fitur, UI primitives, maupun landing page. Seluruh warna angka surplus, progress bar, badge status, dan grafik wajib bersumber dari CSS variables di `src/app/globals.css`.
+- **Tailwind v4 `@layer` Cascade:** Dilarang keras menaruh rule reset global (seperti `* { border-color: ... }`) di luar `@layer base` pada `globals.css` karena akan menimpa utility classes Tailwind v4.
+- Definisikan warna, font, radius, dan nilai desain bersama yang memerlukan konfigurasi khusus di `src/app/globals.css` menggunakan CSS variables serta `@theme inline` Tailwind v4 sesuai kebutuhan.
 - Jangan membuat design token baru jika token yang tersedia sudah memenuhi kebutuhan.
 - Hindari penyusunan nama class secara dinamis yang tidak dapat dideteksi Tailwind saat proses build.
 - Gunakan `cn()` untuk menggabungkan class secara kondisional dan menangani konflik utility class.
@@ -76,6 +78,13 @@ globs: "src/app/**/*.tsx, src/app/**/*.css, src/app/*.css, src/components/**/*.t
 
 - **Rasio Ikon Status 1:1 Bulat Sempurna:** Seluruh simbol status melingkar (centang, warning, silang) wajib menggunakan kelas `shrink-0 aspect-square rounded-full` dan padding mikro internal (`p-[1px]`) agar tidak terdistorsi menjadi lonjong/oval di dalam kontainer flex/grid maupun sel tabel yang padat.
 - **Mockup Native CSS:** Utamakan pembuatan frame/chassis mockup perangkat menggunakan CSS murni (vektor) daripada gambar raster eksternal (PNG/JPEG) agar tampilan selalu tajam di layar Retina, ringan, dan tidak berisiko broken-asset.
+
+- **Neo-Brutalism Surface & Tactile Feedback:** Gunakan utility classes global di `globals.css` (`.brutal-card`, `.brutal-card-interactive`, `.brutal-btn`, `.brutal-surface`, `.brutal-input`) yang menggunakan `--brutal-border` dan `--brutal-shadow` berbasis Primary Orange:
+  - Card besar statis memakai `.brutal-card` (tanpa efek hover).
+  - Card kecil/daftar yang interaktif memakai `.brutal-card-interactive` (efek tertekan saat `:hover` dengan `translate(4px, 4px)` presisi menghilangkan shadow).
+  - Tombol memakai `.brutal-btn` (efek tertekan saat `:active:not(:disabled)` dengan `translate(3px, 3px)`, bukan saat hover; tombol berlatar `primary` wajib memakai `text-primary-foreground` putih).
+  - Modal/Sheet (`DialogContent`) cukup memakai border `primary` tanpa shadow brutalism pada kontainer luar, sedangkan tombol Close-nya tetap memakai `.brutal-btn`.
+- **Circular Theme Reveal (View Transitions API):** Pergantian Light/Dark mode pada `ThemeToggle` wajib mempertahankan animasi circular reveal (`document.startViewTransition` + `clipPath` circle expand dari titik klik) dan menghormati `prefers-reduced-motion: reduce`.
 
 **Prinsip utama:** Gunakan styling yang konsisten, reusable, aksesibel, dan mudah dipelihara tanpa membuat abstraksi atau konfigurasi yang tidak diperlukan.
 
