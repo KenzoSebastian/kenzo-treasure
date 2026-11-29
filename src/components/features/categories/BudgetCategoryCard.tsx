@@ -160,24 +160,24 @@ export function BudgetCategoryCard({
 
   let statusLabel = "Aman";
   let badgeClassName =
-    "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25";
-  let barClassName = "bg-emerald-500";
+    "bg-success/10 text-success border-success/25";
+  let barClassName = "bg-success";
 
   if (isOverbudget || category.status === "Overbudget") {
     statusLabel = "Overbudget";
     badgeClassName =
-      "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25";
-    barClassName = "bg-rose-500";
+      "bg-destructive/10 text-destructive border-destructive/25";
+    barClassName = "bg-destructive";
   } else if (isTargetMet) {
     statusLabel = "Target Terpenuhi";
     badgeClassName =
-      "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25";
-    barClassName = "bg-emerald-500";
+      "bg-success/10 text-success border-success/25";
+    barClassName = "bg-success";
   } else if (isWarning || category.status === "Waspada") {
     statusLabel = "Mendekati Limit >80%";
     badgeClassName =
-      "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/25";
-    barClassName = "bg-amber-500";
+      "bg-warning/10 text-warning border-warning/25";
+    barClassName = "bg-warning";
   } else if (category.status === "Terkunci") {
     statusLabel = "Terkunci";
     badgeClassName = "bg-muted text-muted-foreground border-border/60";
@@ -269,8 +269,8 @@ export function BudgetCategoryCard({
   return (
     <Card
       className={cn(
-        "rounded-xl border border-border/70 bg-card p-4 space-y-3.5 shadow-xs transition-all hover:border-foreground/25",
-        isOverbudget && "border-rose-500/40 bg-rose-500/2"
+        "brutal-card-interactive rounded-xl bg-card p-4 space-y-3.5",
+        isOverbudget && "border-destructive/40 bg-destructive/5"
       )}
     >
       {/* Baris Header: Ikon, Nama Pos, Target & Status Badge */}
@@ -317,7 +317,7 @@ export function BudgetCategoryCard({
                       <button
                         type="button"
                         onClick={() => setDeleteError(null)}
-                        className="inline-flex items-center justify-center size-5 rounded-md text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 transition-colors"
+                        className="inline-flex items-center justify-center size-5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                         title="Hapus atau hentikan pos anggaran"
                         aria-label={`Hapus pos anggaran ${category.name}`}
                       >
@@ -376,7 +376,7 @@ export function BudgetCategoryCard({
                               className={cn(
                                 "w-full rounded-xl border p-3 text-left transition-colors cursor-pointer space-y-1",
                                 deleteMode === "permanent_delete"
-                                  ? "border-rose-500/60 bg-rose-500/5"
+                                  ? "border-destructive/60 bg-destructive/5"
                                   : "border-border/70 bg-card hover:bg-muted/40"
                               )}
                             >
@@ -499,7 +499,7 @@ export function BudgetCategoryCard({
                     size="icon"
                     variant="ghost"
                     disabled={isSaving}
-                    className="size-7 rounded-lg text-emerald-600 hover:bg-emerald-500/10"
+                    className="size-7 rounded-lg text-success hover:bg-success/10"
                     aria-label="Simpan target"
                   >
                     <Check className="size-3.5" />
@@ -560,8 +560,8 @@ export function BudgetCategoryCard({
               className={cn(
                 "font-bold tabular-nums",
                 category.remaining < 0 || isOverbudget
-                  ? "text-rose-600 dark:text-rose-400"
-                  : "text-emerald-600 dark:text-emerald-400"
+                  ? "text-destructive"
+                  : "text-success"
               )}
             >
               {isOverbudget
@@ -723,8 +723,8 @@ export function BudgetCategoryDetailsPanel({
             className={cn(
               "font-bold",
               category.remaining < 0 || isOverbudget
-                ? "text-rose-600 dark:text-rose-400"
-                : "text-emerald-600 dark:text-emerald-400"
+                ? "text-destructive"
+                : "text-success"
             )}
           >
             {isOverbudget

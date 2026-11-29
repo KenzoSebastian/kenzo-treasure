@@ -56,7 +56,7 @@ export function SecuritySection() {
             return (
               <div
                 key={idx}
-                className="rounded-2xl border bg-card p-6 sm:p-8 flex items-start gap-4 shadow-xs"
+                className="brutal-card-interactive rounded-2xl bg-card p-6 sm:p-8 flex items-start gap-4"
               >
                 <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border bg-muted text-foreground">
                   <Icon className="size-5" />

@@ -197,9 +197,9 @@ export function AiMonthlyReviewModal({
             type="button"
             variant="outline"
             size="sm"
-            className="h-9 px-3 rounded-xl gap-1.5 text-xs font-semibold border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10 text-foreground shadow-2xs w-full justify-center"
+            className="h-9 px-3 rounded-xl gap-1.5 text-xs font-semibold border-warning/30 bg-warning/5 hover:bg-warning/10 text-foreground shadow-2xs w-full justify-center"
           >
-            <Sparkles className="size-3.5 text-amber-500 shrink-0" />
+            <Sparkles className="size-3.5 text-warning shrink-0" />
             <span className="truncate">Evaluasi AI</span>
           </Button>
         )}
@@ -208,7 +208,7 @@ export function AiMonthlyReviewModal({
         <DialogContent className="sm:max-w-xl max-h-[90dvh]">
           <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
             <div className="flex items-center justify-between gap-3 pr-6">
-              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-warning">
                 <Sparkles className="size-3.5" />
                 <span>AI Financial Advisor • Gemini</span>
               </div>
@@ -255,7 +255,7 @@ export function AiMonthlyReviewModal({
                     {reviewData.executiveSummary}
                   </p>
                 </div>
-                <div className="flex flex-col items-center justify-center size-18 shrink-0 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 tabular-nums">
+                <div className="flex flex-col items-center justify-center size-18 shrink-0 rounded-2xl border border-success/30 bg-success/10 text-success tabular-nums">
                   <span className="text-2xl font-extrabold leading-none">
                     {reviewData.disciplineScore}
                   </span>
@@ -266,8 +266,8 @@ export function AiMonthlyReviewModal({
               {/* 2. Kartu Evaluasi Pos Paling Hemat vs Pos Overbudget */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Pos Paling Hemat */}
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3.5 space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                <div className="rounded-xl border border-success/30 bg-success/5 p-3.5 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-success">
                     <Trophy className="size-3.5" />
                     <span>Pos Paling Disiplin / Hemat</span>
                   </div>
@@ -301,8 +301,8 @@ export function AiMonthlyReviewModal({
                 </div>
 
                 {/* Pos Overbudget */}
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400">
+                <div className="rounded-xl border border-warning/30 bg-warning/5 p-3.5 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-warning">
                     <AlertTriangle className="size-3.5" />
                     <span>Evaluasi Pos Overbudget</span>
                   </div>
@@ -316,7 +316,7 @@ export function AiMonthlyReviewModal({
                         />
                         <span>{reviewData.mostOverspentCategory.name}</span>
                       </p>
-                      <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">
+                      <p className="text-[11px] text-destructive font-medium">
                         Melebihi target sebesar{" "}
                         {formatRupiah(
                           Math.abs(reviewData.mostOverspentCategory.varianceAmount)
@@ -325,7 +325,7 @@ export function AiMonthlyReviewModal({
                       </p>
                     </div>
                   ) : (
-                    <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
+                    <p className="text-xs text-success font-medium">
                       Nihil Overbudget! Seluruh pos terkendali di bawah plafon.
                     </p>
                   )}
@@ -340,7 +340,7 @@ export function AiMonthlyReviewModal({
                 <ul className="space-y-2 text-xs text-foreground/90">
                   {reviewData.tacticalRecommendations.map((rec, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <CheckCircle2 className="size-3.5 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+                      <CheckCircle2 className="size-3.5 shrink-0 mt-0.5 text-success" />
                       <span className="leading-relaxed">{rec}</span>
                     </li>
                   ))}
@@ -428,7 +428,7 @@ export function AiMonthlyReviewModal({
               {!isClosed && reviewData && (
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Surplus Disapu ke Tabungan</span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  <span className="font-bold text-success tabular-nums">
                     {formatRupiah(Math.max(0, reviewData.netSavings))}
                   </span>
                 </div>
@@ -436,7 +436,7 @@ export function AiMonthlyReviewModal({
               {isClosed && (sweptAmount ?? 0) > 0 && (
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Saldo Sweep Ditarik Kembali</span>
-                  <span className="font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+                  <span className="font-bold text-warning tabular-nums">
                     -{formatRupiah(sweptAmount ?? 0)}
                   </span>
                 </div>
@@ -471,7 +471,7 @@ export function AiMonthlyReviewModal({
                 "rounded-xl gap-1.5 font-semibold cursor-pointer shadow-xs",
                 isClosed
                   ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                  : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                  : "bg-success hover:bg-success/90 text-success-foreground"
               )}
             >
               {isClosing ? (

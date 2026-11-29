@@ -96,9 +96,9 @@ export function ProblemSolutionSection() {
           </div>
 
           {/* Right Column: Kenzo Treasury */}
-          <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-6 sm:p-8">
-            <div className="flex items-center gap-3 border-b border-emerald-500/20 pb-4">
-              <div className="flex size-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+          <div className="rounded-2xl border border-success/25 bg-success/5 p-6 sm:p-8">
+            <div className="flex items-center gap-3 border-b border-success/20 pb-4">
+              <div className="flex size-9 items-center justify-center rounded-lg bg-success/10 text-success">
                 <CheckCircle2 className="size-5" />
               </div>
               <div>
@@ -110,7 +110,7 @@ export function ProblemSolutionSection() {
             <div className="mt-6 space-y-5">
               {solutions.map((s, idx) => (
                 <div key={idx} className="flex items-start gap-3">
-                  <div className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
+                  <div className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-success/20 text-success text-xs font-bold">
                     ✓
                   </div>
                   <div>

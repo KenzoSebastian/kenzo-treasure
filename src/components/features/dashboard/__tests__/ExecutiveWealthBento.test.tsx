@@ -91,7 +91,7 @@ describe("ExecutiveWealthBento (Tier 1 Hero Cockpit)", () => {
     );
 
     expect(html).toContain("Mendekati Batas &gt;70%");
-    expect(html).toContain("border-amber-500");
+    expect(html).toContain("border-warning");
     expect(html).toContain("+Rp 1.000.000");
   });
 
@@ -108,7 +108,7 @@ describe("ExecutiveWealthBento (Tier 1 Hero Cockpit)", () => {
     );
 
     expect(html).toContain("Defisit Kas");
-    expect(html).toContain("border-rose-500");
+    expect(html).toContain("border-destructive");
     expect(html).toContain("-Rp 500.000");
   });
 });

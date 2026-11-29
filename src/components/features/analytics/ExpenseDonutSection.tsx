@@ -29,12 +29,12 @@ import type {
 } from "@/types/analytics";
 
 const DONUT_COLORS = [
-  "#10b981", // emerald
-  "#3b82f6", // blue
-  "#f59e0b", // amber
-  "#8b5cf6", // violet
-  "#f43f5e", // rose
-  "#64748b", // slate (Lainnya)
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-muted)",
 ];
 
 export interface ExpenseDonutSectionProps {
@@ -143,7 +143,7 @@ export function ExpenseDonutSection({
                   Semua Bulan ({selectedYear})
                 </span>
                 {selectedMonthKey === "all" && (
-                  <Check className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <Check className="size-3.5 text-success shrink-0" />
                 )}
               </DropdownMenuItem>
               {availableMonths.map((m) => (
@@ -156,7 +156,7 @@ export function ExpenseDonutSection({
                     {m.name}
                   </span>
                   {selectedMonthKey === m.id && (
-                    <Check className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <Check className="size-3.5 text-success shrink-0" />
                   )}
                 </DropdownMenuItem>
               ))}

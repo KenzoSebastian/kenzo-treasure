@@ -166,7 +166,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
       {/* Header Brankas dengan Indikator Kunci Keamanan */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+          <div className="flex size-11 items-center justify-center rounded-2xl bg-success/10 text-success border border-success/20">
             <ShieldCheck className="size-5" />
           </div>
           <div>
@@ -176,7 +176,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
               </h2>
               <Badge
                 variant="outline"
-                className="rounded-full text-[10px] font-semibold gap-1 px-2 py-0.5 border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                className="rounded-full text-[10px] font-semibold gap-1 px-2 py-0.5 border-success/30 bg-success/10 text-success"
               >
                 <Lock className="size-2.5" />
                 <span>Terproteksi</span>
@@ -203,7 +203,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
               size="sm"
               className="h-9 px-3.5 rounded-xl gap-1.5 text-xs font-semibold self-start sm:self-auto"
             >
-              <Lock className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+              <Lock className="size-3.5 text-success" />
               <span>Setor / Tarik Dana Darurat</span>
             </Button>
           </DialogTrigger>
@@ -247,7 +247,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
                   <span className="text-[10px] text-muted-foreground block">
                     Brankas Dana Darurat
                   </span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                  <span className="font-bold text-success">
                     {formatRupiah(vault.emergencyFundBalance)}
                   </span>
                 </div>
@@ -288,8 +288,8 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
 
               {/* SC-15: Proteksi jika target sudah tercapai atau masih 0 */}
               {mode === "deposit_emergency" && vault.emergencyFundTarget <= 0 && (
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
-                  <AlertTriangle className="size-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                <div className="rounded-xl border border-warning/30 bg-warning/10 p-3 text-xs text-warning flex items-start gap-2">
+                  <AlertTriangle className="size-4 shrink-0 mt-0.5 text-warning" />
                   <p className="leading-relaxed">
                     <strong>Target Belum Diatur:</strong> Tentukan target dana darurat terlebih dahulu agar sistem dapat menghitung tingkat ketahanan finansial Anda secara akurat.
                   </p>
@@ -299,9 +299,9 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
               {mode === "deposit_emergency" &&
                 vault.emergencyFundTarget > 0 &&
                 vault.emergencyFundBalance >= vault.emergencyFundTarget && (
-                  <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-xs">
-                    <div className="flex items-start gap-2 text-emerald-800 dark:text-emerald-300">
-                      <ShieldCheck className="size-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+                  <div className="space-y-2 rounded-xl border border-success/30 bg-success/10 p-3.5 text-xs">
+                    <div className="flex items-start gap-2 text-success">
+                      <ShieldCheck className="size-4 shrink-0 mt-0.5 text-success" />
                       <p className="leading-relaxed">
                         <strong>Target 100% Tercapai:</strong> Brankas Dana Darurat Anda sudah memenuhi target ideal ({formatRupiah(vault.emergencyFundTarget)}).
                       </p>
@@ -314,7 +314,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
                           setAllowOverTarget(e.target.checked);
                           setErrorMsg(null);
                         }}
-                        className="size-4 rounded accent-emerald-600"
+                        className="size-4 rounded accent-success"
                       />
                       <span>
                         Saya ingin tetap menambah cadangan ekstra di atas 100%
@@ -325,9 +325,9 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
 
               {/* Proteksi Konfirmasi Ganda saat Penarikan Dana Darurat */}
               {mode === "withdraw_emergency" && (
-                <div className="space-y-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs">
-                  <div className="flex items-start gap-2 text-amber-800 dark:text-amber-300">
-                    <AlertTriangle className="size-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                <div className="space-y-2.5 rounded-xl border border-warning/30 bg-warning/10 p-3.5 text-xs">
+                  <div className="flex items-start gap-2 text-warning">
+                    <AlertTriangle className="size-4 shrink-0 mt-0.5 text-warning" />
                     <p className="leading-relaxed">
                       <strong>Peringatan Brankas:</strong> Dana darurat hanya
                       boleh dicairkan untuk kondisi mendesak (medis, kehilangan
@@ -342,7 +342,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
                         setDoubleConfirmed(e.target.checked);
                         setErrorMsg(null);
                       }}
-                      className="size-4 rounded accent-rose-600"
+                      className="size-4 rounded accent-destructive"
                     />
                     <span>
                       Saya mengonfirmasi penarikan ini untuk kebutuhan darurat
@@ -396,10 +396,10 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-1">
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-            <Lock className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+            <Lock className="size-3.5 text-success" />
             <span>Saldo Dana Darurat</span>
           </span>
-          <div className="text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
+          <div className="text-xl sm:text-2xl font-extrabold text-success tabular-nums">
             {formatRupiah(vault.emergencyFundBalance)}
           </div>
           <span className="text-[11px] text-muted-foreground tabular-nums block">
@@ -422,8 +422,8 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
           </span>
         </div>
 
-        <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4 space-y-1">
-          <span className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 font-semibold">
+        <div className="rounded-xl border border-success/25 bg-success/5 p-4 space-y-1">
+          <span className="flex items-center gap-1.5 text-xs text-success font-semibold">
             <ShieldCheck className="size-3.5" />
             <span>Ketahanan Dana Darurat</span>
           </span>
@@ -448,7 +448,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
         </div>
         <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
           <div
-            className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+            className="h-full rounded-full bg-success transition-all duration-500"
             style={{
               width: `${Math.min(100, vault.percentageOfTarget)}%`,
             }}

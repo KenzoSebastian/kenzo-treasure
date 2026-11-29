@@ -70,8 +70,8 @@ export function ExecutiveWealthBento({
   let healthStatus: BudgetHealth = "healthy";
   let statusBadgeLabel = "Anggaran Sehat";
   let statusBadgeColor =
-    "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30";
-  let statusBarColor = "bg-emerald-500";
+    "bg-success/10 text-success border-success/30";
+  let statusBarColor = "bg-success";
   let statusAdvice =
     "Kondisi kas prima, pengeluaran terkendali di bawah 70% pemasukan.";
 
@@ -79,16 +79,16 @@ export function ExecutiveWealthBento({
     healthStatus = "overbudget";
     statusBadgeLabel = totalSpent > totalIncome ? "Defisit Kas" : "Overbudget";
     statusBadgeColor =
-      "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30";
-    statusBarColor = "bg-rose-500";
+      "bg-destructive/10 text-destructive border-destructive/30";
+    statusBarColor = "bg-destructive";
     statusAdvice =
       "Pengeluaran melampaui batas aman. Tahan belanja untuk mencegah penarikan darurat.";
   } else if (usageRatio > 70) {
     healthStatus = "warning";
     statusBadgeLabel = "Mendekati Batas >70%";
     statusBadgeColor =
-      "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30";
-    statusBarColor = "bg-amber-500";
+      "bg-warning/10 text-warning border-warning/30";
+    statusBarColor = "bg-warning";
     statusAdvice =
       "Waspada: Belanja telah menyerap lebih dari 70% pemasukan bulan ini.";
   }
@@ -107,13 +107,13 @@ export function ExecutiveWealthBento({
           ────────────────────────────────────────────────────────────────────────── */}
       <Card className="lg:col-span-7 rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-xs relative overflow-hidden flex flex-col justify-between space-y-5">
         {/* Ambient Subtle Accent Glow */}
-        <div className="absolute -top-16 -left-16 size-48 rounded-full blur-3xl pointer-events-none opacity-20 bg-emerald-500" />
+        <div className="absolute -top-16 -left-16 size-48 rounded-full blur-3xl pointer-events-none opacity-20 bg-success" />
 
         <div className="space-y-4 relative z-10">
           {/* Header Row: Label & Safety Months Badge */}
           <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-3.5">
             <div className="flex items-center gap-2.5">
-              <div className="size-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 flex items-center justify-center shrink-0">
+              <div className="size-8 rounded-xl bg-success/10 text-success border border-success/25 flex items-center justify-center shrink-0">
                 <ShieldCheck className="size-4" />
               </div>
               <div>
@@ -131,9 +131,9 @@ export function ExecutiveWealthBento({
               className={cn(
                 "rounded-full text-[11px] font-semibold gap-1 px-2.5 py-0.5 shrink-0",
                 vault.safetyMonths >= 3
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                  ? "border-success/30 bg-success/10 text-success"
                   : vault.safetyMonths > 0
-                  ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                  ? "border-warning/30 bg-warning/10 text-warning"
                   : "border-border/70 bg-muted/30 text-muted-foreground"
               )}
             >
@@ -158,12 +158,12 @@ export function ExecutiveWealthBento({
             <div className="rounded-xl border border-border/70 bg-muted/20 hover:bg-muted/30 transition-colors p-3.5 space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="inline-flex items-center gap-1.5 text-muted-foreground font-medium">
-                  <Wallet className="size-3.5 text-blue-500" />
+                  <Wallet className="size-3.5 text-primary" />
                   <span>Tabungan Bebas</span>
                 </span>
                 <Badge
                   variant="outline"
-                  className="text-[10px] px-1.5 py-0 border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400"
+                  className="text-[10px] px-1.5 py-0 border-primary/30 bg-primary/10 text-primary"
                 >
                   Likuid
                 </Badge>
@@ -180,12 +180,12 @@ export function ExecutiveWealthBento({
             <div className="rounded-xl border border-border/70 bg-muted/20 hover:bg-muted/30 transition-colors p-3.5 space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="inline-flex items-center gap-1.5 text-muted-foreground font-medium">
-                  <Lock className="size-3.5 text-amber-500" />
+                  <Lock className="size-3.5 text-warning" />
                   <span>Dana Darurat</span>
                 </span>
                 <Badge
                   variant="outline"
-                  className="text-[10px] px-1.5 py-0 border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                  className="text-[10px] px-1.5 py-0 border-warning/30 bg-warning/10 text-warning"
                 >
                   Terkunci
                 </Badge>
@@ -226,9 +226,9 @@ export function ExecutiveWealthBento({
         <div
           className={cn(
             "absolute -top-16 -right-16 size-48 rounded-full blur-3xl pointer-events-none opacity-20",
-            healthStatus === "healthy" && "bg-emerald-500",
-            healthStatus === "warning" && "bg-amber-500",
-            healthStatus === "overbudget" && "bg-rose-500"
+            healthStatus === "healthy" && "bg-success",
+            healthStatus === "warning" && "bg-warning",
+            healthStatus === "overbudget" && "bg-destructive"
           )}
         />
 
@@ -269,8 +269,8 @@ export function ExecutiveWealthBento({
               className={cn(
                 "text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums",
                 remainingCash >= 0
-                  ? "text-emerald-600 dark:text-emerald-400"
-                  : "text-rose-600 dark:text-rose-400"
+                  ? "text-success"
+                  : "text-destructive"
               )}
             >
               {remainingCash >= 0 ? `+${formatRupiah(remainingCash)}` : formatRupiah(remainingCash)}
@@ -285,7 +285,7 @@ export function ExecutiveWealthBento({
             {/* Row 1: Pemasukan Kas */}
             <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 p-2.5 px-3">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="size-6 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <div className="size-6 rounded-lg bg-success/10 text-success flex items-center justify-center shrink-0">
                   <ArrowDownLeft className="size-3.5" />
                 </div>
                 <div className="min-w-0">
@@ -306,7 +306,7 @@ export function ExecutiveWealthBento({
             {/* Row 2: Pengeluaran Kas */}
             <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 p-2.5 px-3">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="size-6 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <div className="size-6 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
                   <ArrowUpRight className="size-3.5" />
                 </div>
                 <div className="min-w-0">

@@ -98,6 +98,8 @@ export const onboardingVaultAndLiabilityStepSchema = z.object({
 export const onboardingSchema = z.object({
   defaultBaseSalary: z.coerce.number().int().min(0).default(0),
   emergencyFundTarget: z.coerce.number().int().min(0).default(0),
+  initialFreeSavings: z.coerce.number().int().min(0).default(0),
+  initialEmergencyFund: z.coerce.number().int().min(0).default(0),
   budgetTemplates: onboardingTemplatesListSchema.default([]),
   liabilities: z.array(onboardingInitialLiabilityItemSchema).default([]),
   createInitialMonth: z.boolean().default(true).optional(),

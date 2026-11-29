@@ -55,7 +55,7 @@ export function WealthHeroCard({
       {/* 1. Header Row: Label, Safety Months Badge & Action Link */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3.5 relative z-10">
         <div className="flex items-center gap-2.5">
-          <div className="size-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 flex items-center justify-center shrink-0">
+          <div className="size-8 rounded-xl bg-success/10 text-success border border-success/25 flex items-center justify-center shrink-0">
             <ShieldCheck className="size-4" />
           </div>
           <div>
@@ -74,9 +74,9 @@ export function WealthHeroCard({
             className={cn(
               "rounded-full text-[11px] font-semibold gap-1 px-2.5 py-0.5 shrink-0",
               vault.safetyMonths >= 3
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                ? "border-success/30 bg-success/10 text-success"
                 : vault.safetyMonths > 0
-                ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                ? "border-warning/30 bg-warning/10 text-warning"
                 : "border-border/70 bg-muted/30 text-muted-foreground"
             )}
           >
@@ -112,7 +112,7 @@ export function WealthHeroCard({
         {/* Sub-Vault Inset Chips (F-07) */}
         <div className="flex items-center gap-2 flex-wrap">
           <div className="rounded-xl border border-border/70 bg-muted/20 px-3 py-1.5 flex items-center gap-2 text-xs">
-            <Wallet className="size-3.5 text-blue-500 shrink-0" />
+            <Wallet className="size-3.5 text-primary shrink-0" />
             <div>
               <span className="text-[10px] text-muted-foreground block font-medium">
                 Tabungan Bebas
@@ -123,14 +123,14 @@ export function WealthHeroCard({
             </div>
             <Badge
               variant="outline"
-              className="text-[9px] px-1 py-0 ml-1 border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400"
+              className="text-[9px] px-1 py-0 ml-1 border-primary/30 bg-primary/10 text-primary"
             >
               Likuid
             </Badge>
           </div>
 
           <div className="rounded-xl border border-border/70 bg-muted/20 px-3 py-1.5 flex items-center gap-2 text-xs">
-            <Lock className="size-3.5 text-amber-500 shrink-0" />
+            <Lock className="size-3.5 text-warning shrink-0" />
             <div>
               <span className="text-[10px] text-muted-foreground block font-medium">
                 Dana Darurat
@@ -141,7 +141,7 @@ export function WealthHeroCard({
             </div>
             <Badge
               variant="outline"
-              className="text-[9px] px-1 py-0 ml-1 border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+              className="text-[9px] px-1 py-0 ml-1 border-warning/30 bg-warning/10 text-warning"
             >
               {vault.percentageOfTarget}% Target
             </Badge>

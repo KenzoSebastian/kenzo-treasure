@@ -107,7 +107,7 @@ export function AnalyticsDashboard({ data }: AnalyticsDashboardProps) {
   return (
     <div className="space-y-6">
       {/* Header Filter Periode Tahunan */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card px-4 py-3.5 shadow-xs">
+      <div className="brutal-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3.5">
         <div className="flex items-center gap-2.5">
           <div className="size-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <Calendar className="size-4" />

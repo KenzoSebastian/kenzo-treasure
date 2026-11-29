@@ -102,7 +102,7 @@ export function BentoFeatures() {
             return (
               <div
                 key={idx}
-                className="rounded-2xl border bg-card p-6 sm:p-7 flex flex-col justify-between shadow-xs hover:border-foreground/20 transition-colors"
+                className="brutal-card-interactive rounded-2xl bg-card p-6 sm:p-7 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between">

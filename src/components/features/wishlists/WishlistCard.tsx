@@ -184,30 +184,30 @@ export function WishlistCard({
 
   if (wishlist.isPurchased) {
     milestoneText = "Sudah Terbeli";
-    milestoneStyle = "bg-emerald-600 text-white border-emerald-600";
+    milestoneStyle = "bg-success text-success-foreground border-success";
   } else if (progressPct >= 100) {
     milestoneText = "100% Tercapai!";
     milestoneStyle =
-      "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30";
+      "bg-success/15 text-success border-success/30";
   } else if (progressPct >= 95) {
     milestoneText = "95% Hampir Lunas!";
     milestoneStyle =
-      "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30";
+      "bg-warning/15 text-warning border-warning/30";
   } else if (progressPct >= 90) {
     milestoneText = "Milestone 90%";
     milestoneStyle =
-      "bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30";
+      "bg-warning/15 text-warning border-warning/30";
   } else if (progressPct >= 75) {
     milestoneText = "Milestone 75%";
     milestoneStyle =
-      "bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30";
+      "bg-primary/15 text-primary border-primary/30";
   } else if (progressPct >= 50) {
     milestoneText = "Milestone 50%";
     milestoneStyle = "bg-primary/10 text-primary border-primary/30";
   }
 
   return (
-    <Card className="pt-0 rounded-2xl border border-border/80 bg-card overflow-hidden flex flex-col justify-between shadow-xs transition-all hover:border-foreground/25">
+    <Card className="brutal-card-interactive pt-0 rounded-2xl bg-card overflow-hidden flex flex-col justify-between">
       <div>
         {/* Area Foto Barang Impian */}
         <div className="relative h-44 w-full bg-muted/40 border-b border-border/60 overflow-hidden flex items-center justify-center">
@@ -289,7 +289,7 @@ export function WishlistCard({
               <div
                 className={cn(
                   "h-full rounded-full transition-all duration-500",
-                  progressPct >= 100 ? "bg-emerald-500" : "bg-amber-500"
+                  progressPct >= 100 ? "bg-success" : "bg-warning"
                 )}
                 style={{
                   width: `${Math.min(100, progressPct)}%`,
@@ -331,7 +331,7 @@ export function WishlistCard({
                 disabled={isMarking}
                 onClick={() => setShowPurchaseConfirm(true)}
                 aria-label={`Tandai terbeli ${wishlist.name}`}
-                className="h-9 px-3 rounded-xl gap-1 text-xs font-semibold border-emerald-500/40 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 cursor-pointer"
+                className="h-9 px-3 rounded-xl gap-1 text-xs font-semibold border-success/40 text-success hover:bg-success/10 cursor-pointer"
               >
                 {isMarking ? (
                   <Loader2 className="size-3.5 animate-spin" />
@@ -343,7 +343,7 @@ export function WishlistCard({
             )}
           </>
         ) : (
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 py-1">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-success py-1">
             <Trophy className="size-4" />
             <span>Barang impian ini telah tercapai & dibeli</span>
           </div>
@@ -379,7 +379,7 @@ export function WishlistCard({
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Dana Terkumpul</span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                <span className="font-bold text-success tabular-nums">
                   {formatRupiah(wishlist.savedAmount)} (100%)
                 </span>
               </div>
@@ -407,7 +407,7 @@ export function WishlistCard({
                 setShowPurchaseConfirm(false);
                 handleMarkPurchased();
               }}
-              className="rounded-xl gap-1.5 font-semibold cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+              className="rounded-xl gap-1.5 font-semibold cursor-pointer bg-success hover:bg-success/90 text-success-foreground shadow-xs"
             >
               {isMarking ? (
                 <Loader2 className="size-3.5 animate-spin" />
@@ -574,7 +574,7 @@ export function WishlistCard({
             </div>
 
             {wishlist.savedAmount > 0 && !wishlist.isPurchased && (
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">
+              <div className="rounded-xl border border-success/30 bg-success/10 p-3 text-xs text-success leading-relaxed">
                 <strong>Penyelamatan Dana Otomatis:</strong> Dana sebesar{" "}
                 <span className="font-bold tabular-nums">
                   {formatRupiah(wishlist.savedAmount)}
@@ -711,9 +711,9 @@ export function WishlistGrid({
   return (
     <div className="space-y-5">
       {/* Banner Ringkasan Sinking Fund & Tombol Tambah */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card p-5 shadow-xs">
+      <div className="brutal-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-card p-5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-semibold text-amber-600 dark:text-amber-400">
+          <div className="flex items-center gap-2 text-xs font-semibold text-warning">
             <Sparkles className="size-4" />
             <span>Saldo Tabungan Bebas Siap Alokasi</span>
           </div>
@@ -791,7 +791,7 @@ export function WishlistGrid({
                     />
                   </label>
                   {compressedInfo && (
-                    <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    <p className="text-[11px] font-medium text-success tabular-nums">
                       {compressedInfo}
                     </p>
                   )}

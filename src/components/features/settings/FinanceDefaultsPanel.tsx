@@ -146,7 +146,7 @@ export function FinanceDefaultsPanel({
               htmlFor="settings-emergency-target"
               className="text-xs font-semibold flex items-center gap-1.5"
             >
-              <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+              <ShieldCheck className="size-3.5 text-success" />
               <span>Target Ideal Dana Darurat (Rp)</span>
             </Label>
             <Input
@@ -187,7 +187,7 @@ export function FinanceDefaultsPanel({
                       setEmergencyRaw(String(opt.val));
                       setErrorMsg(null);
                     }}
-                    className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 tabular-nums cursor-pointer transition-colors"
+                    className="rounded-lg border border-success/30 bg-success/10 hover:bg-success/20 px-2 py-0.5 text-[11px] font-medium text-success tabular-nums cursor-pointer transition-colors"
                   >
                     {opt.label} ({formatRupiah(opt.val)})
                   </button>

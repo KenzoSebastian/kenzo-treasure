@@ -203,9 +203,9 @@ export function CreateMonthDialog({
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 w-full m-0 p-0">
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
             {unclosedWarning && (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 space-y-2.5">
-                <div className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300">
-                  <AlertCircle className="size-4 shrink-0 text-amber-600 mt-0.5" />
+              <div className="rounded-xl border border-warning/30 bg-warning/10 p-3.5 space-y-2.5">
+                <div className="flex items-start gap-2 text-xs text-warning">
+                  <AlertCircle className="size-4 shrink-0 text-warning mt-0.5" />
                   <span className="leading-relaxed">{unclosedWarning}</span>
                 </div>
                 <div className="flex items-center justify-end gap-2 pt-1">
@@ -223,7 +223,7 @@ export function CreateMonthDialog({
                     size="sm"
                     disabled={isPending}
                     onClick={() => executeCreateMonth(true)}
-                    className="rounded-lg h-7 px-2.5 text-[11px] font-semibold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer shadow-xs"
+                    className="rounded-lg h-7 px-2.5 text-[11px] font-semibold bg-warning hover:bg-warning/90 text-warning-foreground cursor-pointer shadow-xs"
                   >
                     Tetap Buat (Lompati Tutup Buku)
                   </Button>
@@ -292,7 +292,7 @@ export function CreateMonthDialog({
             </div>
 
             {isBeforeLatestMonth && (
-              <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+              <p className="text-[11px] font-medium text-destructive">
                 Tidak dapat memilih bulan sebelum siklus terakhir ({INDONESIAN_MONTH_NAMES[(latestMonth?.monthIndex ?? 1) - 1]} {latestMonth?.year}).
               </p>
             )}
@@ -351,8 +351,8 @@ export function CreateMonthDialog({
             </div>
 
             {/* 4. Swiss Infobox: Penegasan Invarian Otomasi */}
-            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-900 dark:text-amber-200">
-              <AlertCircle className="size-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-warning/10 border border-warning/20 text-warning">
+              <AlertCircle className="size-4 shrink-0 mt-0.5 text-warning" />
               <div className="text-[11px] leading-relaxed">
                 <strong>Cicilan Lunas:</strong> Cicilan yang sudah{" "}
                 <span className="inline-flex items-center gap-0.5 font-semibold">

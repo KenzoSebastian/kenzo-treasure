@@ -63,12 +63,12 @@ const WISHLIST_MODE_OPTIONS: Array<{
   {
     value: "allocate",
     label: "Setor ke Wishlist",
-    icon: <ArrowUpRight className="size-3.5 text-emerald-600" />,
+    icon: <ArrowUpRight className="size-3.5 text-success" />,
   },
   {
     value: "withdraw",
     label: "Tarik ke Tabungan",
-    icon: <ArrowDownLeft className="size-3.5 text-amber-600" />,
+    icon: <ArrowDownLeft className="size-3.5 text-warning" />,
   },
 ];
 
@@ -228,7 +228,7 @@ export function AllocateWishlistDrawer({
 
       <DialogContent className="sm:max-w-lg max-h-[90dvh]">
         <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-warning">
             <Sparkles className="size-3.5" />
             <span>Tabungan Barang Impian</span>
           </div>
@@ -261,7 +261,7 @@ export function AllocateWishlistDrawer({
               <span className="text-muted-foreground block text-[11px]">
                 Saldo Tabungan Bebas Tersedia
               </span>
-              <span className="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
+              <span className="text-sm font-extrabold text-success tabular-nums">
                 {formatRupiah(freeSavingsBalance)}
               </span>
             </div>
@@ -348,7 +348,7 @@ export function AllocateWishlistDrawer({
                     setErrorMsg(null);
                     setAmountRaw(String(maxAllocate));
                   }}
-                  className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors cursor-pointer"
+                  className="rounded-full border border-success/30 bg-success/10 px-3 py-1 text-[11px] font-semibold text-success hover:bg-success/20 transition-colors cursor-pointer"
                 >
                   Lunasi ({formatRupiah(maxAllocate)})
                 </button>
@@ -419,8 +419,8 @@ export function AllocateWishlistDrawer({
                         className={cn(
                           "tabular-nums text-[11px] font-bold shrink-0",
                           isPositive
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                            : "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                            ? "border-success/30 bg-success/10 text-success"
+                            : "border-warning/30 bg-warning/10 text-warning"
                         )}
                       >
                         {isPositive

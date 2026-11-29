@@ -23,7 +23,7 @@ export function MobileShowcase() {
           {/* Left Text / Specs */}
           <div className="lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border bg-muted/50 px-3 py-1 text-xs font-semibold">
-              <Zap className="size-3.5 text-amber-500" />
+              <Zap className="size-3.5 text-warning" />
               <span>Pencatatan Secepat Kilat</span>
             </div>
 
@@ -204,12 +204,12 @@ export function MobileShowcase() {
                       </Button>
 
                       {/* 5-Second Undo Toast */}
-                      <div className="rounded-lg border border-emerald-500/30 bg-card p-2 shadow-xs flex items-center justify-between text-[11px]">
+                      <div className="rounded-lg border border-success/30 bg-card p-2 shadow-xs flex items-center justify-between text-[11px]">
                         <div className="flex items-center gap-1.5 truncate">
-                          <Check className="size-3 text-emerald-500 shrink-0" />
+                          <Check className="size-3 text-success shrink-0" />
                           <span className="text-foreground truncate font-medium">Tersimpan di Pos Bensin</span>
                         </div>
-                        <span className="flex items-center gap-1 font-bold text-emerald-600 dark:text-emerald-400 shrink-0 ml-1">
+                        <span className="flex items-center gap-1 font-bold text-success shrink-0 ml-1">
                           <RotateCcw className="size-3" />
                           Batal (5d)
                         </span>

@@ -59,7 +59,7 @@ export function DashboardHubCard({
   return (
     <Card
       className={cn(
-        "rounded-2xl border border-border/80 bg-card p-5 shadow-xs flex flex-col justify-between space-y-4",
+        "brutal-card-interactive rounded-2xl bg-card p-5 flex flex-col justify-between space-y-4",
         className
       )}
     >

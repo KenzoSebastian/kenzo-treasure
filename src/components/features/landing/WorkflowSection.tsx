@@ -58,7 +58,7 @@ export function WorkflowSection() {
             return (
               <div
                 key={idx}
-                className="rounded-2xl border bg-card p-6 flex flex-col justify-between relative shadow-xs"
+                className="brutal-card-interactive rounded-2xl bg-card p-6 flex flex-col justify-between relative"
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
@@ -77,7 +77,7 @@ export function WorkflowSection() {
                   </p>
                 </div>
 
-                <div className="mt-6 pt-4 border-t flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                <div className="mt-6 pt-4 border-t flex items-center gap-1.5 text-[11px] font-semibold text-success">
                   <CheckCircle className="size-3.5" />
                   <span>Otomatis & Teratur</span>
                 </div>

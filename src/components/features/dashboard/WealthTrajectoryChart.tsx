@@ -232,8 +232,8 @@ export function WealthTrajectoryChart({
                 className={cn(
                   "inline-flex items-center gap-0.5 text-[11px] font-semibold tabular-nums px-1.5 py-0.5 rounded-md",
                   hoveredPoint.delta > 0
-                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                    : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                    ? "bg-success/10 text-success"
+                    : "bg-destructive/10 text-destructive"
                 )}
               >
                 {hoveredPoint.delta > 0 ? (
@@ -291,12 +291,12 @@ export function WealthTrajectoryChart({
                 <linearGradient id="wealthGradient" x1="0" y1="0" x2="0" y2="1">
                   <stop
                     offset="5%"
-                    stopColor="#059669"
+                    stopColor="var(--chart-1)"
                     stopOpacity={0.22}
                   />
                   <stop
                     offset="95%"
-                    stopColor="#059669"
+                    stopColor="var(--chart-1)"
                     stopOpacity={0.01}
                   />
                 </linearGradient>
@@ -351,13 +351,13 @@ export function WealthTrajectoryChart({
               <Area
                 type="monotone"
                 dataKey="totalWealth"
-                stroke="#059669"
+                stroke="var(--chart-1)"
                 strokeWidth={2.5}
                 fillOpacity={1}
                 fill="url(#wealthGradient)"
                 activeDot={{
                   r: 5,
-                  fill: "#059669",
+                  fill: "var(--chart-1)",
                   stroke: "var(--card)",
                   strokeWidth: 2,
                 }}
@@ -417,7 +417,7 @@ export function WealthTrajectoryChart({
 
               <Bar
                 dataKey="totalWealth"
-                fill="#059669"
+                fill="var(--chart-1)"
                 radius={[4, 4, 0, 0]}
                 maxBarSize={32}
               />

@@ -238,7 +238,7 @@ describe("CashflowCockpitCard (Full-Width Tier 2 Overview)", () => {
     const html = stripHtmlComments(rawHtml);
 
     expect(html).toContain("Mendekati Batas &gt;70%");
-    expect(html).toContain("border-amber-500");
+    expect(html).toContain("border-warning");
     expect(html).toContain("+Rp 1.000.000");
   });
 
@@ -256,7 +256,7 @@ describe("CashflowCockpitCard (Full-Width Tier 2 Overview)", () => {
     const html = stripHtmlComments(rawHtml);
 
     expect(html).toContain("Defisit Kas");
-    expect(html).toContain("border-rose-500");
-    expect(html).toContain("text-rose-600");
+    expect(html).toContain("border-destructive");
+    expect(html).toContain("text-destructive");
   });
 });

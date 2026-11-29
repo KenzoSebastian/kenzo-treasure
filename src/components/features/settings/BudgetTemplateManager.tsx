@@ -506,7 +506,7 @@ export function BudgetTemplateManager({
                             Math.round(
                               (parseRupiah(targetRaw) / defaultBaseSalary) * 100
                             ) === pct
-                              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold"
+                              ? "border-success/40 bg-success/10 text-success font-bold"
                               : "border-border/60 bg-muted/30 text-muted-foreground hover:bg-muted hover:text-foreground"
                           )}
                         >

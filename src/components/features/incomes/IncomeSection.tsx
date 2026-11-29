@@ -221,7 +221,7 @@ export function IncomeSection({
                 size="sm"
                 className="h-9 px-3.5 rounded-xl gap-1.5 text-xs font-semibold self-start sm:self-auto"
               >
-                <Plus className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                <Plus className="size-3.5 text-success" />
                 <span>Tambah Pemasukan Tambahan</span>
               </Button>
             </DialogTrigger>
@@ -245,8 +245,8 @@ export function IncomeSection({
                 <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
 
                 {/* Notifikasi Buffer Otomatis */}
-                <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-300">
-                  <Sparkles className="size-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+                <div className="flex items-start gap-2.5 rounded-xl border border-success/25 bg-success/10 p-3 text-xs text-success">
+                  <Sparkles className="size-4 shrink-0 mt-0.5 text-success" />
                   <p className="leading-relaxed">
                     Pemasukan tambahan ini otomatis menambah kuota{" "}
                     <strong>Uang Bebas / Tabungan</strong> tanpa mengubah alokasi
@@ -396,7 +396,7 @@ export function IncomeSection({
               variant="secondary"
               className="rounded-full text-[10px] font-semibold gap-1 px-2.5 py-0.5"
             >
-              <ShieldCheck className="size-3 text-emerald-600 dark:text-emerald-400" />
+              <ShieldCheck className="size-3 text-success" />
               <span>Terikat Pos Rutin</span>
             </Badge>
           </div>
@@ -410,7 +410,7 @@ export function IncomeSection({
         <Card className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 space-y-3 shadow-xs">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <div className="flex size-10 items-center justify-center rounded-xl bg-success/10 text-success">
                 <ArrowUpRight className="size-5" />
               </div>
               <div>
@@ -424,7 +424,7 @@ export function IncomeSection({
             </div>
             <Badge
               variant="outline"
-              className="rounded-full text-[10px] font-semibold border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+              className="rounded-full text-[10px] font-semibold border-success/30 bg-success/10 text-success"
             >
               {extraIncomes.length} Sumber
             </Badge>
@@ -452,7 +452,7 @@ export function IncomeSection({
                     </span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    <span className="font-bold text-success tabular-nums">
                       {`+${formatRupiah(inc.amount)}`}
                     </span>
                     {!isClosed && (
@@ -565,7 +565,7 @@ export function IncomeSection({
       >
         <DialogContent className="sm:max-w-md max-h-[90dvh]">
           <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
-            <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
+            <div className="flex items-center gap-2 text-destructive">
               <AlertTriangle className="size-5 shrink-0" />
               <DialogTitle className="text-base font-bold text-foreground">
                 Peringatan Defisit Anggaran!
@@ -578,7 +578,7 @@ export function IncomeSection({
 
           {deficitWarning && (
             <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3.5 min-h-0 text-xs">
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 space-y-2">
+              <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Pemasukan Dihapus</span>
                   <span className="font-bold text-foreground">
@@ -591,7 +591,7 @@ export function IncomeSection({
                     {formatRupiah(deficitWarning.amount)}
                   </span>
                 </div>
-                <div className="pt-1.5 border-t border-rose-500/20 flex items-center justify-between text-rose-600 dark:text-rose-400">
+                <div className="pt-1.5 border-t border-destructive/20 flex items-center justify-between text-destructive">
                   <span className="font-semibold">Potensi Defisit Anggaran</span>
                   <span className="font-black tabular-nums text-sm">
                     {`-${formatRupiah(deficitWarning.shockDeficit)}`}
@@ -628,7 +628,7 @@ export function IncomeSection({
                   handleDeleteIncome(id, source, amount, true);
                 }
               }}
-              className="rounded-xl gap-1.5 font-semibold cursor-pointer shadow-xs bg-rose-600 hover:bg-rose-700 text-white"
+              className="rounded-xl gap-1.5 font-semibold cursor-pointer shadow-xs bg-destructive hover:bg-destructive/90 text-destructive-foreground"
             >
               {deletingId === deficitWarning?.id ? (
                 <Loader2 className="size-3.5 animate-spin" />

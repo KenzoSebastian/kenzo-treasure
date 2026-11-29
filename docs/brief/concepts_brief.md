@@ -1,79 +1,74 @@
-# Full-Width Wealth Hero Card & Historical Wealth Trajectory Chart
+# UI & Theme Refactor Brief — Kenzo Treasury (Light & Dark Mode)
 
-* **Author:** Kenzo Sebastian
-* **Date:** 2026-11-24
+> **Status:** `BRAINSTORMING — STEP 1 (CLARIFICATION)`  
+> **Design Read:** Calm, precision personal treasury cockpit using calibrated dual-mode surface hierarchy (distinct canvas vs. card elevation), a single disciplined emerald financial accent, crisp 1px hairlines, and zero decorative blur blobs.
 
-## Overview
+---
 
-Transform the Tier 1 Dashboard Hero section from an asymmetric 65:35 Bento grid into an authoritative, full-width, viewport-fitted Wealth Cockpit. The top card showcases the headline Total Brankas Simpanan alongside an interactive Historical Wealth Trajectory chart spanning Daily, Weekly, Monthly, and Yearly intervals. Users can toggle between Cumulative Line (Area gradient) and Periodic Growth Bar visualizations, with interactive 2-axis dashed crosshairs projecting to the Y-axis Rupiah value on hover. The monthly Cashflow Cockpit shifts directly beneath the Wealth Hero card as a full-width Tier 2 control panel.
+## 1. Diagnosis: Why the Current Light Mode Looks Flat / Unrefined
 
-## Analysis
+Inspection of [`src/app/globals.css`](file:///Users/macbook/project/kenzo-treasure/src/app/globals.css) and the current `/dashboard` Light Mode render reveals four concrete root causes:
 
-### 1. Viewport Ergonomics & Mobile Clamping
-* **Desktop (`lg:`):** The Wealth Hero card spans 100% width with a responsive height clamp (`min-h-[460px]` up to `h-[520px]`). This commands the viewport below the Navbar and Header, offering a dedicated ~300px canvas height for the chart and clear headline figures.
-* **Mobile PWA (`< sm`):** Setting a strict `calc(100dvh - ...)` on mobile screens (667–844px) would push the primary daily operational tool (the monthly Cashflow Cockpit and discretionary Uang Bebas quota) entirely below the fold. Mobile height is clamped to `h-[360px]` (chart canvas ~`200px`), allowing the top border of the Cashflow Cockpit to remain visible above the initial fold.
+1. **Zero Surface Separation (`#FFFFFF` on `#FFFFFF`):**
+   Both `--background` and `--card` in `:root` are set to `oklch(1 0 0)` (`#FFFFFF`). Cards sit on a pure white background with no tonal contrast, making the layout feel flat and clinical.
+2. **Muddy Ambient Blur Blobs:**
+   `WealthHeroCard` and `CashflowCockpitCard` render decorative `blur-3xl opacity-20` corner circles (`bg-emerald-500`). On dark mode these look subtle; on light mode they read as washed-out green smudges.
+3. **Generic Grayscale Tokens vs. Undelivered Design System:**
+   `docs/DESIGN-SYSTEM.md` defined surface separation, but `globals.css` kept default shadcn neutral grays (`0.97`, `0.922`, `0.205`).
+4. **Heavy Visual Weight on Secondary Elements:**
+   Navbar borders, card borders, and inset chips compete at similar contrast levels instead of establishing clear visual hierarchy (Canvas → Card → Inset Surface).
 
-### 2. Chart Engine: Zero-Bloat Recharts vs. External Libraries
-* **Verdict:** Retain and optimize **Recharts (v3.10.1)**. Recharts is already installed, deeply integrated with Tailwind CSS dark/light theme tokens, proven in `AnalyticsDashboard.tsx`, and eliminates React 19 / Next.js 16 SSR canvas hydration hazards.
-* **Two-Axis Dashed Crosshair:** Achieved natively in Recharts using the vertical cursor (`cursor={{ strokeDasharray: '4 4' }}`) paired with an active horizontal SVG `<ReferenceLine y={hoveredY} strokeDasharray="4 4" />` triggered during tooltip hover, keeping bundle bloat to zero.
+---
 
-### 3. Data Persistence & Time-Series Engine
-* **`savings_snapshots` Table (`src/db/schema.ts`):** An append-only time-series ledger capturing:
-  - `id`: UUID Primary Key
-  - `userId`: Foreign Key to `users.id`
-  - `snapshotDate`: Date
-  - `freeSavingsBalance`: Integer Rupiah
-  - `emergencyFundBalance`: Integer Rupiah
-  - `totalBalance`: Integer Rupiah (Sum of free + emergency)
-  - `deltaAmount`: Integer (+/- change from previous record)
-  - `sourceEvent`: String (`initial` | `month_sweep` | `month_reopen` | `top_up` | `emergency_transfer` | `emergency_withdraw` | `wishlist_allocate` | `wishlist_withdraw`)
-  - `createdAt`: Timestamp with timezone
-* **Forward-Fill Gap Interpolation:** Personal savings accounts do not mutate every single day. A forward-fill utility (`forwardFillSnapshots`) in `src/lib/queries/savings-snapshots.ts` fills sparse data gaps between active mutation dates, ensuring smooth, continuous curves across 30-day views instead of erratic step plateaus.
-* **Historical Backfill Migration:** Baseline snapshots will be seeded automatically from existing closed cycles (`months.swept_amount`) and current balances, ensuring existing accounts do not display blank charts.
+## 2. Three Calibrated Palette & Theme Directions
 
-### 4. Component Architecture & Modularization
-To adhere to the Thin Orchestrator pattern (keeping `src/app/(dashboard)/dashboard/(overview)/page.tsx` under 300 lines), the monolithic `ExecutiveWealthBento.tsx` splits into two focused feature components:
-* `WealthHeroCard.tsx`: Houses the balance callouts, safety months badge, timeframe/mode toggles, and `WealthTrajectoryChart.tsx`.
-* `CashflowCockpitCard.tsx`: Houses the current monthly cashflow health, surplus callout, inflow/outflow breakdown, and budget absorption progress bar.
+All options maintain **strict 4.5:1+ WCAG AA contrast**, a **single primary financial accent**, and **zero monospace on numbers**.
 
-## Goals vs. Non-Goals
+### Option A — Cold Swiss Mineral (Linear / Mercury / Apple Finance style)
+*Best for crisp, high-precision financial clarity.*
+- **Light Mode:**
+  - Canvas (`--background`): `#F4F5F7` (Cool Mineral Gray)
+  - Card Surface (`--card`): `#FFFFFF` (Crisp White — clear lift off canvas)
+  - Inset / Muted Surface (`--muted`): `#EBEEF2`
+  - Hairline Border (`--border`): `#E2E5EA`
+  - Primary Text (`--foreground`): `#111827` (Deep Slate Ink)
+  - Primary Action (`--primary`): `#111827` (Sharp Charcoal button)
+  - Financial Accent: `#059669` (Calibrated Emerald, < 80% saturation)
+- **Dark Mode:**
+  - Canvas (`--background`): `#0B0D10` (Deep Obsidian Slate)
+  - Card Surface (`--card`): `#13161B`
+  - Inset / Muted Surface (`--muted`): `#1C2027`
+  - Hairline Border (`--border`): `rgba(255, 255, 255, 0.08)`
 
-### In-Scope Goals
-* **Full-Width Viewport-Clamped Wealth Hero Card:**
-  - 100% full width (`w-full`).
-  - Desktop height clamped to `min-h-[460px]` / `h-[520px]`; mobile clamped to `h-[360px]`.
-* **Interactive Chart Component (`WealthTrajectoryChart.tsx`):**
-  - Dual visualization modes: **Garis (Line / Area Gradient)** and **Batang (Bar)**.
-  - Multi-timeframe tabs: **Harian (30D)**, **Mingguan (12W)**, **Bulanan (12M)**, **Tahunan (All/3Y)**.
-  - 2-Axis Dashed Crosshair locking to the active Y-axis Rupiah value and X-axis date.
-  - Zero monospace font (`font-mono` = 0); 100% sans-serif with `tabular-nums`.
-* **Database & Query Layer:**
-  - `savings_snapshots` table definition and Drizzle migration.
-  - Centralized atomic helper `recordSavingsSnapshot(tx, ...)` integrated into existing server actions.
-  - Server-side forward-fill interpolation utility.
-* **Layout Adjustment:**
-  - Cashflow Cockpit repositioned directly beneath the Wealth Hero card.
+### Option B — Warm Editorial Stone (Notion / Wise / Swiss Print style)
+*Best for a calm, paper-like personal ledger that reduces eye strain.*
+- **Light Mode:**
+  - Canvas (`--background`): `#F6F6F3` (Soft Off-White Paper)
+  - Card Surface (`--card`): `#FFFFFF`
+  - Inset / Muted Surface (`--muted`): `#ECECE7`
+  - Hairline Border (`--border`): `#E0E0DA`
+  - Primary Text (`--foreground`): `#1C1E1B` (Warm Charcoal)
+  - Primary Action (`--primary`): `#1C1E1B`
+  - Financial Accent: `#15803D` (Forest Emerald)
+- **Dark Mode:**
+  - Canvas (`--background`): `#121412` (Deep Forest Charcoal)
+  - Card Surface (`--card`): `#1A1D1A`
+  - Inset / Muted Surface (`--muted`): `#232723`
+  - Hairline Border (`--border`): `rgba(255, 255, 255, 0.09)`
 
-### Out-of-Scope Non-Goals
-* **Candlestick (OHLC) Charts:** Officially eliminated per Kenzo's decision due to the lack of intraday price volatility in personal treasury accounts.
-* **External Trading Indicators:** No RSI, MACD, or stock market ticker widgets.
-* **Real-time WebSocket Streaming:** Updates remain event-driven upon Server Action mutations and Next.js route revalidation.
+### Option C — Crisp Monochrome + Deep Cobalt Accent (Modern Fintech / Stripe style)
+*Best if you want emerald strictly for "money positive/surplus" and a distinct cobalt blue for interactive controls/primary focus.*
+- **Light Mode:**
+  - Canvas (`--background`): `#F8FAFC` (Ice Slate)
+  - Card Surface (`--card`): `#FFFFFF`
+  - Inset / Muted Surface (`--muted`): `#F1F5F9`
+  - Hairline Border (`--border`): `#E2E8F0`
+  - Primary Action (`--primary`): `#0F172A`
+  - Interactive Accent: `#2563EB` (Cobalt) | Positive/Wealth: `#059669` (Emerald)
 
-## Alternatives Weighed
+---
 
-1. **Adopting TradingView Lightweight Charts (`lightweight-charts`):**
-   - *Technical Trade-off:* Offers out-of-the-box crosshairs, but adds ~45KB bundle size, operates imperatively outside React's declarative state, and introduces hydration/resizing friction with Next.js 16 and CSS variable theme switching.
-   - *Rejected in favor of:* Recharts v3 with an active SVG `ReferenceLine` crosshair, maintaining complete zero-dependency architectural consistency.
-2. **Candlestick Aggregation on Personal Savings:**
-   - *Technical Trade-off:* Evaluated grouping transactions into weekly/monthly OHLC buckets. Rejected by Kenzo during problem drilling in favor of clean Line and Bar modes.
-3. **Calculating Historical Balances Dynamically on Every Request (Event Sourcing):**
-   - *Technical Trade-off:* Summing all historical transactions, incomes, and sweeps on-the-fly causes unbounded O(N) query degradation as user records grow.
-   - *Rejected in favor of:* Dedicated indexed `savings_snapshots` table with O(1) interval queries.
-
-## Key Decisions & Staging for Next Steps
-
-1. **Decision 1 (Layout):** Implement full-width `WealthHeroCard` clamped responsively on desktop (`lg:min-h-[460px]`) and mobile (`h-[360px]`).
-2. **Decision 2 (Chart Visualizations):** Support Line (Area) and Bar modes via `SlidingSegmentedControl`. Default active view: Bulanan (12M).
-3. **Decision 3 (Library Reuse):** Build the interactive 2-axis dashed crosshair using Recharts native cursor and dynamic `ReferenceLine`.
-4. **Decision 4 (Schema Migration):** Create `savings_snapshots` table with foreign key to `users.id`, indexes on `(userId, snapshotDate)`, and a centralized mutation hook.
-5. **Decision 5 (Next Step):** Proceed to formal planning and execution document (`docs/plans/PLANWEALTHCHART.md` or `/egm-draft`).
+## 3. Structural UI Cleanups (Independent of Palette)
+1. Remove decorative corner `blur-3xl` blobs in `WealthHeroCard` & `CashflowCockpitCard` — replace with crisp `1px` borders and clean surface contrast.
+2. Add subtle card elevation in Light Mode (`shadow-[0_1px_2px_rgba(0,0,0,0.04)]`) so white cards pop naturally off the tinted canvas.
+3. Calibrate navbar (`AppHeader`) so it feels anchored and clean on Light Mode without heavy gray clutter.

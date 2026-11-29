@@ -57,8 +57,8 @@ export function CashflowCockpitCard({
   let healthStatus: BudgetHealth = "healthy";
   let statusBadgeLabel = "Anggaran Sehat";
   let statusBadgeColor =
-    "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30";
-  let statusBarColor = "bg-emerald-500";
+    "bg-success/10 text-success border-success/30";
+  let statusBarColor = "bg-success";
   let statusAdvice =
     "Kondisi kas prima, pengeluaran terkendali di bawah 70% pemasukan.";
 
@@ -66,16 +66,16 @@ export function CashflowCockpitCard({
     healthStatus = "overbudget";
     statusBadgeLabel = totalSpent > totalIncome ? "Defisit Kas" : "Overbudget";
     statusBadgeColor =
-      "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30";
-    statusBarColor = "bg-rose-500";
+      "bg-destructive/10 text-destructive border-destructive/30";
+    statusBarColor = "bg-destructive";
     statusAdvice =
       "Pengeluaran melampaui batas aman. Tahan belanja untuk mencegah defisit kas.";
   } else if (usageRatio > 70) {
     healthStatus = "warning";
     statusBadgeLabel = "Mendekati Batas >70%";
     statusBadgeColor =
-      "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30";
-    statusBarColor = "bg-amber-500";
+      "bg-warning/10 text-warning border-warning/30";
+    statusBarColor = "bg-warning";
     statusAdvice =
       "Waspada: Belanja telah menyerap lebih dari 70% batas kas bulan ini.";
   }
@@ -125,9 +125,7 @@ export function CashflowCockpitCard({
           <div
             className={cn(
               "text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums",
-              remainingCash >= 0
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-rose-600 dark:text-rose-400"
+              remainingCash >= 0 ? "text-success" : "text-destructive"
             )}
           >
             {remainingCash >= 0 ? `+${formatRupiah(remainingCash)}` : formatRupiah(remainingCash)}
@@ -142,7 +140,7 @@ export function CashflowCockpitCard({
           {/* Row 1: Pemasukan Kas */}
           <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 p-2.5 px-3">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="size-6 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <div className="size-6 rounded-lg bg-success/10 text-success flex items-center justify-center shrink-0">
                 <ArrowDownLeft className="size-3.5" />
               </div>
               <div className="min-w-0">
@@ -163,7 +161,7 @@ export function CashflowCockpitCard({
           {/* Row 2: Pengeluaran Kas */}
           <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 p-2.5 px-3">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="size-6 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <div className="size-6 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
                 <ArrowUpRight className="size-3.5" />
               </div>
               <div className="min-w-0">

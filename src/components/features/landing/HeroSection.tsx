@@ -22,7 +22,7 @@ export function HeroSection({ isLoggedIn = false }: HeroSectionProps) {
         {/* Top Announcement Pill */}
         <div className="flex justify-center">
           <div className="inline-flex items-center gap-2 rounded-full border bg-muted/50 px-3.5 py-1 text-xs font-medium text-foreground transition-all hover:bg-muted">
-            <span className="flex size-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="flex size-2 rounded-full bg-success animate-pulse" />
             <span className="text-muted-foreground text-[11px]">v1.0</span>
             <span className="h-3 w-px bg-border" />
             <span>Aplikasi Keuangan Pribadi Siap Pakai di Ponsel</span>
@@ -65,22 +65,22 @@ export function HeroSection({ isLoggedIn = false }: HeroSectionProps) {
           {/* Guarantee / Value Microcopy */}
           <div className="mt-6 flex flex-wrap items-center justify-center gap-6 text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle2 className="size-3.5 text-success" />
               <span>100% Bebas Iklan</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle2 className="size-3.5 text-success" />
               <span>Catat Cepat di Kasir (&lt; 5 Detik)</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle2 className="size-3.5 text-success" />
               <span>Data Tersimpan Privat</span>
             </div>
           </div>
         </div>
 
         {/* Dashboard Visual Mockup (Swiss Functional Minimalism) */}
-        <div className="mt-14 sm:mt-18 rounded-2xl border bg-card p-3 sm:p-6 shadow-xl shadow-black/5 dark:shadow-black/20">
+        <div className="brutal-surface mt-14 sm:mt-18 rounded-2xl bg-card p-3 sm:p-6">
           {/* Mockup Header Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
             <div className="flex items-center gap-3">
@@ -90,8 +90,8 @@ export function HeroSection({ isLoggedIn = false }: HeroSectionProps) {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-bold tracking-tight">Lembar Kerja Finansial</span>
-                  <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-semibold gap-1.5">
-                    <span className="size-1.5 rounded-full bg-emerald-500" />
+                  <Badge variant="outline" className="border-success/30 bg-success/10 text-success text-[10px] font-semibold gap-1.5">
+                    <span className="size-1.5 rounded-full bg-success" />
                     <span>Aktif Berjalan</span>
                   </Badge>
                 </div>
@@ -135,12 +135,12 @@ export function HeroSection({ isLoggedIn = false }: HeroSectionProps) {
               </p>
             </div>
 
-            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
-              <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+            <div className="rounded-xl border border-success/20 bg-success/5 p-4">
+              <span className="text-xs font-medium text-success">
                 Sisa Anggaran Bebas & Tabungan
               </span>
               <div className="mt-1.5 flex items-baseline gap-2">
-                <span className="text-xl sm:text-2xl font-bold tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
+                <span className="text-xl sm:text-2xl font-bold tracking-tight tabular-nums text-success">
                   Rp 6.300.000
                 </span>
               </div>
@@ -170,7 +170,7 @@ export function HeroSection({ isLoggedIn = false }: HeroSectionProps) {
               </div>
               <div className="text-right">
                 <span className="font-medium tabular-nums">Rp 3.500.000 / Rp 3.500.000</span>
-                <Badge variant="outline" className="ml-2 text-[10px] text-emerald-600 border-emerald-500/20">
+                <Badge variant="outline" className="ml-2 text-[10px] text-success border-success/20">
                   100% Terpenuhi
                 </Badge>
               </div>

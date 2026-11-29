@@ -121,10 +121,10 @@ export function BudgetDisciplineSection({
                         className={cn(
                           "text-[10px] px-1.5 py-0 rounded-full tabular-nums",
                           isOver
-                            ? "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                            ? "border-destructive/30 bg-destructive/10 text-destructive"
                             : isWarn
-                            ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                            : "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                            ? "border-warning/30 bg-warning/10 text-warning"
+                            : "border-success/30 bg-success/10 text-success"
                         )}
                       >
                         {usagePct}%
@@ -136,10 +136,10 @@ export function BudgetDisciplineSection({
                       className={cn(
                         "h-full rounded-full transition-all duration-300",
                         isOver
-                          ? "bg-rose-500"
+                          ? "bg-destructive"
                           : isWarn
-                          ? "bg-amber-500"
-                          : "bg-emerald-500"
+                          ? "bg-warning"
+                          : "bg-success"
                       )}
                       style={{ width: `${Math.min(100, Math.max(0, usagePct))}%` }}
                     />
@@ -156,7 +156,7 @@ export function BudgetDisciplineSection({
         <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-3.5">
           <div>
             <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-              <TrendingUp className="size-4 text-emerald-500" />
+              <TrendingUp className="size-4 text-success" />
               <span>Tren Savings Rate ({selectedYear})</span>
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
@@ -165,7 +165,7 @@ export function BudgetDisciplineSection({
           </div>
           <Badge
             variant="outline"
-            className="text-[10px] rounded-full border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0"
+            className="text-[10px] rounded-full border-success/30 bg-success/10 text-success tabular-nums shrink-0"
           >
             Rata-rata: {averageSavingsRate}%
           </Badge>
@@ -189,8 +189,8 @@ export function BudgetDisciplineSection({
               >
                 <defs>
                   <linearGradient id="savingsRateGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid
@@ -227,13 +227,13 @@ export function BudgetDisciplineSection({
                 <Area
                   type="monotone"
                   dataKey="savingsRate"
-                  stroke="#10b981"
+                  stroke="var(--chart-1)"
                   strokeWidth={2.5}
                   fill="url(#savingsRateGrad)"
                   activeDot={{
                     r: 5,
-                    fill: "#10b981",
-                    stroke: "var(--background)",
+                    fill: "var(--chart-1)",
+                    stroke: "var(--card)",
                     strokeWidth: 2,
                   }}
                 />
@@ -258,7 +258,7 @@ function SavingsRateTooltip({ active, payload }: any) {
       </div>
       <div className="flex justify-between items-center gap-4">
         <span className="text-muted-foreground">Savings Rate:</span>
-        <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+        <span className="font-bold text-success tabular-nums">
           {pt.savingsRate}%
         </span>
       </div>

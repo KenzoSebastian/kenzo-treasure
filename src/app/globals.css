@@ -5,74 +5,86 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #f4f5f7;
-  --foreground: #111827;
+  --background: #faf9f6;
+  --foreground: #111111;
   --card: #ffffff;
-  --card-foreground: #111827;
+  --card-foreground: #111111;
   --popover: #ffffff;
-  --popover-foreground: #111827;
-  --primary: #111827;
+  --popover-foreground: #111111;
+  --primary: #c2410c;
   --primary-foreground: #ffffff;
-  --secondary: #ebeef2;
-  --secondary-foreground: #1f2937;
-  --muted: #ebeef2;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #111111;
+  --muted: #f1f0eb;
   --muted-foreground: #4b5563;
-  --accent: #eef2f6;
-  --accent-foreground: #111827;
+  --accent: #ffedd5;
+  --accent-foreground: #111111;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #e2e5ea;
-  --input: #d5dae2;
-  --ring: #059669;
-  --radius: 0.625rem;
-  --chart-1: #059669;
+  --success: #c2410c;
+  --success-foreground: #ffffff;
+  --warning: #d97706;
+  --border: #d4d4d8;
+  --input: #c2410c;
+  --ring: #c2410c;
+  --brutal-border: #c2410c;
+  --brutal-shadow: #c2410c;
+  --radius: 0.75rem;
+  --chart-1: #c2410c;
   --chart-2: #2563eb;
   --chart-3: #d97706;
   --chart-4: #7c3aed;
-  --chart-5: #e11d48;
+  --chart-5: #dc2626;
+  --chart-muted: #64748b;
   --sidebar: #ffffff;
-  --sidebar-foreground: #111827;
-  --sidebar-primary: #111827;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #ebeef2;
-  --sidebar-accent-foreground: #111827;
-  --sidebar-border: #e2e5ea;
-  --sidebar-ring: #059669;
+  --sidebar-foreground: #111111;
+  --sidebar-primary: #facc15;
+  --sidebar-primary-foreground: #111111;
+  --sidebar-accent: #f1f0eb;
+  --sidebar-accent-foreground: #111111;
+  --sidebar-border: #111111;
+  --sidebar-ring: #111111;
 }
 
 .dark {
-  --background: #0b0d10;
-  --foreground: #f3f4f6;
-  --card: #13161b;
-  --card-foreground: #f3f4f6;
-  --popover: #161a20;
-  --popover-foreground: #f3f4f6;
-  --primary: #f3f4f6;
-  --primary-foreground: #0b0d10;
-  --secondary: #1c2027;
-  --secondary-foreground: #f3f4f6;
-  --muted: #1c2027;
-  --muted-foreground: #9ca3af;
-  --accent: #1e232b;
-  --accent-foreground: #f3f4f6;
-  --destructive: #ef4444;
+  --background: #111317;
+  --foreground: #f4f4f5;
+  --card: #1a1d24;
+  --card-foreground: #f4f4f5;
+  --popover: #1e222a;
+  --popover-foreground: #f4f4f5;
+  --primary: #ea580c;
+  --primary-foreground: #ffffff;
+  --secondary: #232730;
+  --secondary-foreground: #f4f4f5;
+  --muted: #232730;
+  --muted-foreground: #a1a1aa;
+  --accent: #272c37;
+  --accent-foreground: #f4f4f5;
+  --destructive: #f87171;
   --destructive-foreground: #ffffff;
-  --border: rgba(255, 255, 255, 0.09);
-  --input: rgba(255, 255, 255, 0.14);
-  --ring: #10b981;
-  --chart-1: #10b981;
-  --chart-2: #3b82f6;
-  --chart-3: #f59e0b;
-  --chart-4: #8b5cf6;
-  --chart-5: #f43f5e;
-  --sidebar: #13161b;
-  --sidebar-foreground: #f3f4f6;
-  --sidebar-primary: #10b981;
-  --sidebar-primary-foreground: #0b0d10;
-  --sidebar-accent: #1c2027;
-  --sidebar-accent-foreground: #f3f4f6;
-  --sidebar-border: rgba(255, 255, 255, 0.09);
-  --sidebar-ring: #10b981;
+  --success: #fb923c;
+  --success-foreground: #111111;
+  --warning: #fbbf24;
+  --border: rgba(255, 255, 255, 0.14);
+  --input: #ea580c;
+  --ring: #ea580c;
+  --brutal-border: #ea580c;
+  --brutal-shadow: #ea580c;
+  --chart-1: #fb923c;
+  --chart-2: #60a5fa;
+  --chart-3: #fbbf24;
+  --chart-4: #a78bfa;
+  --chart-5: #f87171;
+  --chart-muted: #94a3b8;
+  --sidebar: #1a1d24;
+  --sidebar-foreground: #f4f4f5;
+  --sidebar-primary: #facc15;
+  --sidebar-primary-foreground: #111111;
+  --sidebar-accent: #232730;
+  --sidebar-accent-foreground: #f4f4f5;
+  --sidebar-border: #4b5563;
+  --sidebar-ring: #facc15;
 }
 
 @theme inline {
@@ -92,6 +104,9 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -117,14 +132,6 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-}
-
-* {
-  border-color: var(--border);
-}
-
-body {
-  background-color: var(--background);
 }
 
 @layer base {
@@ -167,9 +174,60 @@ body {
   animation: float-shadow 4s ease-in-out infinite;
 }
 
+@layer components {
+  .brutal-card {
+    border: 2px solid var(--brutal-border) !important;
+    box-shadow: 4px 4px 0px 0px var(--brutal-shadow) !important;
+  }
+
+  .brutal-card-interactive {
+    border: 2px solid var(--brutal-border) !important;
+    box-shadow: 4px 4px 0px 0px var(--brutal-shadow) !important;
+    transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 150ms ease;
+  }
+
+  .brutal-card-interactive:hover {
+    transform: translate(4px, 4px);
+    box-shadow: 0px 0px 0px 0px var(--brutal-shadow) !important;
+  }
+
+  .brutal-btn {
+    border: 2px solid var(--brutal-border) !important;
+    box-shadow: 3px 3px 0px 0px var(--brutal-shadow) !important;
+    transition: transform 90ms ease, box-shadow 90ms ease,
+      background-color 150ms ease;
+  }
+
+  .brutal-btn:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 0px 0px 0px 0px var(--brutal-shadow) !important;
+  }
+
+  .brutal-surface {
+    border: 2px solid var(--brutal-border) !important;
+    box-shadow: 6px 6px 0px 0px var(--brutal-shadow) !important;
+  }
+
+  .brutal-input {
+    border: 2px solid var(--brutal-border) !important;
+    transition: box-shadow 150ms ease, border-color 150ms ease;
+  }
+
+  .brutal-input:focus,
+  .brutal-input:focus-visible {
+    box-shadow: 2px 2px 0px 0px var(--brutal-shadow);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float,
   .animate-float-shadow {
     animation: none !important;
+  }
+  .brutal-card,
+  .brutal-btn {
+    transition: none !important;
   }
 }

@@ -93,8 +93,8 @@ export function ExecutiveSummaryCard({
   let healthStatus: BudgetHealth = "healthy";
   let statusBadgeLabel = "Anggaran Sehat";
   let statusBadgeColor =
-    "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30";
-  let statusDotColor = "bg-emerald-500";
+    "bg-success/10 text-success border-success/30";
+  let statusDotColor = "bg-success";
   let statusIcon = ShieldCheck;
   let summaryAdvice =
     "Kondisi arus kas sangat prima. Pengeluaran terkendali di bawah 70% pemasukan, surplus kas siap dialokasikan ke tabungan.";
@@ -103,8 +103,8 @@ export function ExecutiveSummaryCard({
     healthStatus = "overbudget";
     statusBadgeLabel = totalSpent > totalIncome ? "Defisit Kas" : "Overbudget";
     statusBadgeColor =
-      "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30";
-    statusDotColor = "bg-rose-500";
+      "bg-destructive/10 text-destructive border-destructive/30";
+    statusDotColor = "bg-destructive";
     statusIcon = ShieldAlert;
     summaryAdvice =
       "Peringatan: Realisasi pengeluaran melampaui batas aman. Tahan pengeluaran pos bebas untuk mencegah penarikan dana darurat.";
@@ -112,8 +112,8 @@ export function ExecutiveSummaryCard({
     healthStatus = "warning";
     statusBadgeLabel = "Mendekati Batas (70%+)";
     statusBadgeColor =
-      "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30";
-    statusDotColor = "bg-amber-500";
+      "bg-warning/10 text-warning border-warning/30";
+    statusDotColor = "bg-warning";
     statusIcon = AlertTriangle;
     summaryAdvice =
       "Waspada: Pengeluaran telah menyerap lebih dari 70% pemasukan. Prioritaskan pos wajib hingga akhir periode siklus.";
@@ -133,9 +133,9 @@ export function ExecutiveSummaryCard({
       <div
         className={cn(
           "absolute -top-16 -right-16 size-48 rounded-full blur-3xl pointer-events-none opacity-20",
-          healthStatus === "healthy" && "bg-emerald-500",
-          healthStatus === "warning" && "bg-amber-500",
-          healthStatus === "overbudget" && "bg-rose-500"
+          healthStatus === "healthy" && "bg-success",
+          healthStatus === "warning" && "bg-warning",
+          healthStatus === "overbudget" && "bg-destructive"
         )}
       />
 
@@ -176,7 +176,7 @@ export function ExecutiveSummaryCard({
         {/* 1. Total Pemasukan */}
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-            <div className="size-5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <div className="size-5 rounded-md bg-success/10 text-success flex items-center justify-center">
               <ArrowDownLeft className="size-3.5" />
             </div>
             <span>Total Pemasukan</span>
@@ -189,7 +189,7 @@ export function ExecutiveSummaryCard({
               <>
                 Gaji: <span className="tabular-nums font-medium text-foreground/80">{formatRupiah(baseSalary)}</span>
                 {additionalIncomes > 0 && (
-                  <> • Freelance: <span className="tabular-nums font-medium text-emerald-600 dark:text-emerald-400">{`+${formatRupiah(additionalIncomes)}`}</span></>
+                  <> • Freelance: <span className="tabular-nums font-medium text-success">{`+${formatRupiah(additionalIncomes)}`}</span></>
                 )}
               </>
             ) : (
@@ -201,7 +201,7 @@ export function ExecutiveSummaryCard({
         {/* 2. Total Pengeluaran */}
         <div className="space-y-1.5 sm:border-x sm:border-border/60 sm:px-6">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-            <div className="size-5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+            <div className="size-5 rounded-md bg-destructive/10 text-destructive flex items-center justify-center">
               <ArrowUpRight className="size-3.5" />
             </div>
             <span>Realisasi Kas Keluar</span>
@@ -226,8 +226,8 @@ export function ExecutiveSummaryCard({
             className={cn(
               "text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums",
               netSavings >= 0
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-rose-600 dark:text-rose-400"
+                ? "text-success"
+                : "text-destructive"
             )}
           >
             {netSavings >= 0 ? `+${formatRupiah(netSavings)}` : formatRupiah(netSavings)}
@@ -258,9 +258,9 @@ export function ExecutiveSummaryCard({
           <div
             className={cn(
               "h-full rounded-full transition-all duration-500 ease-out",
-              healthStatus === "healthy" && "bg-emerald-500",
-              healthStatus === "warning" && "bg-amber-500",
-              healthStatus === "overbudget" && "bg-rose-500"
+              healthStatus === "healthy" && "bg-success",
+              healthStatus === "warning" && "bg-warning",
+              healthStatus === "overbudget" && "bg-destructive"
             )}
             style={{ width: `${progressPercent}%` }}
           />
@@ -271,13 +271,13 @@ export function ExecutiveSummaryCard({
           <p className="leading-relaxed flex-1">{summaryAdvice}</p>
           <div className="flex items-center gap-3 shrink-0 text-[10px] text-muted-foreground/80">
             <span className="flex items-center gap-1">
-              <span className="size-1.5 rounded-full bg-emerald-500" /> &le;70% Sehat
+              <span className="size-1.5 rounded-full bg-success" /> &le;70% Sehat
             </span>
             <span className="flex items-center gap-1">
-              <span className="size-1.5 rounded-full bg-amber-500" /> &gt;70% Waspada
+              <span className="size-1.5 rounded-full bg-warning" /> &gt;70% Waspada
             </span>
             <span className="flex items-center gap-1">
-              <span className="size-1.5 rounded-full bg-rose-500" /> &gt;90% Defisit
+              <span className="size-1.5 rounded-full bg-destructive" /> &gt;90% Defisit
             </span>
           </div>
         </div>

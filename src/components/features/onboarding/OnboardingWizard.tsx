@@ -90,6 +90,8 @@ export function OnboardingWizard({
   const [emergencyRaw, setEmergencyRaw] = React.useState(
     String(Math.max(0, initialEmergencyFundTarget ?? 0))
   );
+  const [initialFreeSavingsRaw, setInitialFreeSavingsRaw] = React.useState("0");
+  const [initialEmergencyRaw, setInitialEmergencyRaw] = React.useState("0");
   const [templates, setTemplates] = React.useState<OnboardingTemplateItem[]>([]);
   const [liabilities, setLiabilities] = React.useState<
     OnboardingLiabilityItem[]
@@ -103,6 +105,8 @@ export function OnboardingWizard({
 
   const baseSalary = parseRupiah(salaryRaw);
   const emergencyFundTarget = parseRupiah(emergencyRaw);
+  const initialFreeSavings = parseRupiah(initialFreeSavingsRaw);
+  const initialEmergencyFund = parseRupiah(initialEmergencyRaw);
 
   const allocatedFixedBudget = React.useMemo(() => {
     const tplSum = templates
@@ -276,6 +280,8 @@ export function OnboardingWizard({
       const res = await completeOnboarding({
         defaultBaseSalary: baseSalary,
         emergencyFundTarget,
+        initialFreeSavings,
+        initialEmergencyFund,
         budgetTemplates: validTemplates,
         liabilities: liabilities.map((l) => ({
           name: l.name.trim(),
@@ -356,7 +362,7 @@ export function OnboardingWizard({
                 isCurrent
                   ? "border-primary bg-primary/10 text-foreground"
                   : isDone
-                  ? "border-emerald-500/40 bg-emerald-500/5 text-emerald-700 dark:text-emerald-400 cursor-pointer"
+                  ? "border-success/40 bg-success/5 text-success cursor-pointer"
                   : "border-border/60 bg-muted/20 text-muted-foreground"
               )}
             >
@@ -425,7 +431,7 @@ export function OnboardingWizard({
                     htmlFor="onboard-emergency"
                     className="text-xs font-semibold flex items-center gap-1.5"
                   >
-                    <ShieldCheck className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <ShieldCheck className="size-3.5 text-success" />
                     <span>Target Dana Darurat Ideal (Rp)</span>
                   </Label>
                   <Input
@@ -454,13 +460,79 @@ export function OnboardingWizard({
                           key={opt.label}
                           type="button"
                           onClick={() => setEmergencyRaw(String(opt.val))}
-                          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 tabular-nums cursor-pointer"
+                          className="rounded-lg border border-success/30 bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success tabular-nums cursor-pointer"
                         >
                           {opt.label} ({formatRupiah(opt.val)})
                         </button>
                       ))}
                     </div>
                   )}
+                </div>
+              </div>
+
+              {/* Simpanan Awal (Opening Balance — Opsional) */}
+              <div className="rounded-xl border border-border/70 bg-muted/20 p-4 space-y-3">
+                <div>
+                  <h3 className="text-xs font-bold text-foreground">
+                    Simpanan Awal Anda (Opsional)
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">
+                    Sudah punya tabungan sebelumnya? Masukkan di sini agar langsung tercatat di Brankas & grafik kekayaan, tanpa terhitung sebagai pemasukan bulan ini.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="onboard-initial-free-savings"
+                      className="text-xs font-semibold flex items-center gap-1.5"
+                    >
+                      <Wallet className="size-3.5 text-primary" />
+                      <span>Tabungan Bebas Saat Ini (Rp)</span>
+                    </Label>
+                    <Input
+                      id="onboard-initial-free-savings"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="0"
+                      value={
+                        initialFreeSavings > 0
+                          ? initialFreeSavings.toLocaleString("id-ID")
+                          : ""
+                      }
+                      onChange={(e) => {
+                        setInitialFreeSavingsRaw(String(parseRupiah(e.target.value)));
+                        setErrorMsg(null);
+                      }}
+                      className="h-10 rounded-xl text-sm font-bold tabular-nums"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label
+                      htmlFor="onboard-initial-emergency-fund"
+                      className="text-xs font-semibold flex items-center gap-1.5"
+                    >
+                      <ShieldCheck className="size-3.5 text-warning" />
+                      <span>Dana Darurat Saat Ini (Rp)</span>
+                    </Label>
+                    <Input
+                      id="onboard-initial-emergency-fund"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="0"
+                      value={
+                        initialEmergencyFund > 0
+                          ? initialEmergencyFund.toLocaleString("id-ID")
+                          : ""
+                      }
+                      onChange={(e) => {
+                        setInitialEmergencyRaw(String(parseRupiah(e.target.value)));
+                        setErrorMsg(null);
+                      }}
+                      className="h-10 rounded-xl text-sm font-bold tabular-nums"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -494,8 +566,8 @@ export function OnboardingWizard({
                     className={cn(
                       "font-bold",
                       remainingUnallocated < 0
-                        ? "text-rose-600 dark:text-rose-400"
-                        : "text-emerald-600 dark:text-emerald-400"
+                        ? "text-destructive"
+                        : "text-success"
                     )}
                   >
                     Sisa Uang Bebas: {formatRupiah(remainingUnallocated)}
@@ -506,8 +578,8 @@ export function OnboardingWizard({
                     className={cn(
                       "h-full rounded-full transition-all duration-300",
                       remainingUnallocated < 0
-                        ? "bg-rose-500"
-                        : "bg-emerald-500"
+                        ? "bg-destructive"
+                        : "bg-success"
                     )}
                     style={{ width: `${allocationPercent}%` }}
                   />
@@ -600,8 +672,8 @@ export function OnboardingWizard({
 
                           <div className="w-full sm:w-auto shrink-0 flex items-center">
                             {isFreeBudget ? (
-                              <div className="flex h-9 w-full sm:w-auto items-center justify-between gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                                <span className="text-[11px] font-semibold text-emerald-700/80 dark:text-emerald-400/80">
+                              <div className="flex h-9 w-full sm:w-auto items-center justify-between gap-2.5 rounded-xl border border-success/30 bg-success/10 px-3 text-xs font-bold text-success tabular-nums">
+                                <span className="text-[11px] font-semibold text-success/80">
                                   Sisa Otomatis:
                                 </span>
                                 <div className="flex items-center gap-1.5">
@@ -611,7 +683,7 @@ export function OnboardingWizard({
                                     )}
                                   </span>
                                   {baseSalary > 0 && (
-                                    <span className="text-[10px] font-medium text-emerald-700/70 dark:text-emerald-400/70">
+                                    <span className="text-[10px] font-medium text-success/70">
                                       (≈{" "}
                                       {Math.min(
                                         100,

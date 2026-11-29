@@ -61,7 +61,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 flex flex-col w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-popover p-0 gap-0 text-sm text-popover-foreground border border-border/80 shadow-xl duration-100 outline-none sm:max-w-md overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 left-1/2 z-50 flex flex-col w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-primary bg-popover p-0 gap-0 text-sm text-popover-foreground shadow-xl duration-100 outline-none sm:max-w-md overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className
         )}
         {...props}
@@ -70,9 +70,9 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
-              variant="ghost"
-              className="absolute top-4 right-4 size-8 rounded-xl opacity-70 hover:opacity-100 hover:bg-muted/60 transition-all cursor-pointer z-50 text-muted-foreground hover:text-foreground"
-              size="icon"
+              variant="outline"
+              className="absolute top-3.5 right-3.5 size-8 rounded-xl z-50 text-foreground"
+              size="icon-sm"
             >
               <XIcon className="size-4" />
               <span className="sr-only">Close</span>

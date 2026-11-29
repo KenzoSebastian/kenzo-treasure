@@ -112,7 +112,7 @@ export function MonthSelector({
                   className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-md shrink-0 ${
                     selectedMonth.isClosed
                       ? "bg-muted text-muted-foreground"
-                      : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                      : "bg-success/10 text-success"
                   }`}
                 >
                   {selectedMonth.isClosed ? (
@@ -122,7 +122,7 @@ export function MonthSelector({
                     </>
                   ) : (
                     <>
-                      <span className="size-1.5 rounded-full bg-emerald-500" />
+                      <span className="size-1.5 rounded-full bg-success" />
                       <span>Aktif</span>
                     </>
                   )}
@@ -157,11 +157,11 @@ export function MonthSelector({
                   className="flex items-center justify-between text-xs py-2 px-2.5 rounded-lg cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="size-2 rounded-full bg-emerald-500" />
+                    <span className="size-2 rounded-full bg-success" />
                     <span className="font-medium text-foreground">{m.name}</span>
                   </div>
                   {isSelected && (
-                    <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <Check className="size-3.5 text-success" />
                   )}
                 </DropdownMenuItem>
               );

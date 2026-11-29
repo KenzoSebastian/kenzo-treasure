@@ -114,7 +114,7 @@ export function DataExportPanel(_props: DataExportPanelProps) {
             {downloadingFormat === "csv" ? (
               <Loader2 className="size-4 animate-spin text-primary" />
             ) : (
-              <Download className="size-4 text-emerald-600 dark:text-emerald-400" />
+              <Download className="size-4 text-success" />
             )}
             <span>Download CSV Transaksi Bulanan</span>
           </div>
@@ -134,7 +134,7 @@ export function DataExportPanel(_props: DataExportPanelProps) {
             {downloadingFormat === "excel" ? (
               <Loader2 className="size-4 animate-spin text-primary" />
             ) : (
-              <FileSpreadsheet className="size-4 text-blue-600 dark:text-blue-400" />
+              <FileSpreadsheet className="size-4 text-primary" />
             )}
             <span>Download Excel (.xlsx) Rekap Keuangan</span>
           </div>
@@ -154,7 +154,7 @@ export function DataExportPanel(_props: DataExportPanelProps) {
             {downloadingFormat === "json" ? (
               <Loader2 className="size-4 animate-spin text-primary" />
             ) : (
-              <FileJson className="size-4 text-amber-600 dark:text-amber-400" />
+              <FileJson className="size-4 text-warning" />
             )}
             <span>Backup Penuh (JSON)</span>
           </div>
@@ -167,11 +167,11 @@ export function DataExportPanel(_props: DataExportPanelProps) {
       {/* Feedback Status Unduhan */}
       {lastDownloaded && (
         <div
-          className="flex items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-800 dark:text-emerald-300"
+          className="flex items-center justify-between gap-2 rounded-xl border border-success/30 bg-success/10 px-4 py-2.5 text-xs text-success"
           role="status"
         >
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2 className="size-4 shrink-0 text-success" />
             <span>
               Unduhan terakhir berhasil:{" "}
               <strong>{lastDownloaded.fileName}</strong>

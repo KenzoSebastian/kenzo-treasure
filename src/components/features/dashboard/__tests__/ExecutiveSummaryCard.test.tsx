@@ -24,7 +24,7 @@ describe("ExecutiveSummaryCard (Fase F6)", () => {
 
     // Verifikasi badge status sehat
     expect(html).toContain("Anggaran Sehat");
-    expect(html).toContain("bg-emerald-500");
+    expect(html).toContain("bg-success");
   });
 
   it("renders warning status when spending is between 71% and 90%", () => {
@@ -36,7 +36,7 @@ describe("ExecutiveSummaryCard (Fase F6)", () => {
     );
 
     expect(html).toContain("Mendekati Batas (70%+)");
-    expect(html).toContain("bg-amber-500");
+    expect(html).toContain("bg-warning");
     expect(html).toContain("80%");
     expect(html).toContain("dari total pemasukan");
   });
@@ -50,7 +50,7 @@ describe("ExecutiveSummaryCard (Fase F6)", () => {
     );
 
     expect(html).toContain("Defisit Kas");
-    expect(html).toContain("bg-rose-500");
+    expect(html).toContain("bg-destructive");
     expect(html).toContain("-Rp 500.000");
   });
 
@@ -63,7 +63,7 @@ describe("ExecutiveSummaryCard (Fase F6)", () => {
     );
 
     expect(html).toContain("Overbudget");
-    expect(html).toContain("bg-rose-500");
+    expect(html).toContain("bg-destructive");
   });
 
   it("displays salary and freelance breakdown correctly when provided", () => {

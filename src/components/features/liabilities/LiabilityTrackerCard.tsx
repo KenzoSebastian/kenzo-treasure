@@ -553,16 +553,16 @@ export function LiabilityTrackerCard({
               <Card
                 key={item.id}
                 className={cn(
-                  "rounded-2xl border border-border/80 bg-card p-5 space-y-4 shadow-xs transition-all",
+                  "brutal-card-interactive rounded-2xl bg-card p-5 space-y-4",
                   item.isSettled &&
-                    "border-emerald-500/40 bg-emerald-500/5"
+                    "border-success/40 bg-success/5"
                 )}
               >
                 {/* Header */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     {item.isSettled ? (
-                      <div className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                      <div className="flex size-10 items-center justify-center rounded-xl bg-success/15 text-success">
                         <Trophy className="size-5" />
                       </div>
                     ) : (
@@ -595,7 +595,7 @@ export function LiabilityTrackerCard({
                                 setDeletingItem(item);
                                 setDeleteError(null);
                               }}
-                              className="inline-flex items-center justify-center size-5 rounded-md text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                              className="inline-flex items-center justify-center size-5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
                               title={`Hapus cicilan ${item.name}`}
                               aria-label={`Hapus cicilan ${item.name}`}
                             >
@@ -611,7 +611,7 @@ export function LiabilityTrackerCard({
                   </div>
 
                   {item.isSettled ? (
-                    <Badge className="rounded-full bg-emerald-600 text-white hover:bg-emerald-600 text-[10px] font-bold gap-1 px-2.5 py-0.5">
+                    <Badge className="rounded-full bg-success text-success-foreground hover:bg-success text-[10px] font-bold gap-1 px-2.5 py-0.5">
                       <Trophy className="size-3 shrink-0" />
                       <span>100% LUNAS</span>
                     </Badge>
@@ -620,9 +620,9 @@ export function LiabilityTrackerCard({
                       {isPaidThisMonth && (
                         <Badge
                           variant="outline"
-                          className="rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25 text-[10px] font-semibold gap-1 px-2.5 py-0.5"
+                          className="rounded-full bg-success/10 text-success border-success/25 text-[10px] font-semibold gap-1 px-2.5 py-0.5"
                         >
-                          <CheckCircle2 className="size-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <CheckCircle2 className="size-3 text-success shrink-0" />
                           <span>Sudah Dibayar Bulan Ini</span>
                         </Badge>
                       )}
@@ -630,7 +630,7 @@ export function LiabilityTrackerCard({
                         variant="outline"
                         className="rounded-full text-[10px] font-semibold gap-1 px-2.5 py-0.5 tabular-nums"
                       >
-                        <CalendarClock className="size-3 text-amber-500" />
+                        <CalendarClock className="size-3 text-warning" />
                         <span>{`${item.remainingMonths} Bulan Tersisa`}</span>
                       </Badge>
                     </div>
@@ -651,7 +651,7 @@ export function LiabilityTrackerCard({
                     <div
                       className={cn(
                         "h-full rounded-full transition-all duration-500",
-                        item.isSettled ? "bg-emerald-500" : "bg-amber-500"
+                        item.isSettled ? "bg-success" : "bg-warning"
                       )}
                       style={{
                         width: `${Math.min(100, item.percentage)}%`,
@@ -671,7 +671,7 @@ export function LiabilityTrackerCard({
                       <span className="text-muted-foreground block">
                         Sudah Dibayar
                       </span>
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                      <span className="font-semibold text-success">
                         {formatRupiah(item.paidAmount)}
                       </span>
                     </div>
@@ -689,7 +689,7 @@ export function LiabilityTrackerCard({
                 {/* Footer Action / Settled Banner */}
                 <div className="pt-2 border-t border-border/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   {item.isSettled ? (
-                    <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
+                    <p className="text-[11px] text-success font-medium">
                       Kewajiban ini telah lunas penuh dan tidak lagi memotong gaji
                       bulan berikutnya.
                     </p>
@@ -700,7 +700,7 @@ export function LiabilityTrackerCard({
                           Tenor: {item.totalMonths ?? Math.ceil(item.totalAmount / Math.max(1, item.monthlyPayment))} bln ({item.remainingMonths} bln tersisa)
                         </span>
                         {isPaidThisMonth && isFreeBudgetInsufficient && (
-                          <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400 tabular-nums">
+                          <span className="text-[10px] font-medium text-warning tabular-nums">
                             Sisa Uang Bebas ({formatRupiah(freeBudgetRemaining ?? 0)}) tidak cukup untuk bayar ekstra
                           </span>
                         )}
@@ -743,7 +743,7 @@ export function LiabilityTrackerCard({
                             {payingId === item.id ? (
                               <Loader2 className="size-3.5 animate-spin" />
                             ) : (
-                              <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                              <CheckCircle2 className="size-3.5 text-success" />
                             )}
                             <span>
                               Bayar {formatRupiah(payAmount)}
@@ -989,8 +989,8 @@ export function LiabilityTrackerCard({
           </DialogHeader>
 
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
-            <div className="flex items-start gap-2 rounded-xl border border-rose-500/20 bg-rose-500/5 p-3 text-xs text-foreground/85 leading-relaxed">
-              <Info className="size-4 text-rose-500 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-xs text-foreground/85 leading-relaxed">
+              <Info className="size-4 text-destructive shrink-0 mt-0.5" />
               <span>
                 Jika pos cicilan ini di bulan berjalan belum memiliki transaksi riil,
                 pos tersebut akan otomatis dihapus dan jatah anggarannya dikembalikan
@@ -1096,7 +1096,7 @@ export function LiabilityTrackerCard({
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">Sisa Uang Bebas Sesudah Bayar</span>
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                      <span className="font-semibold text-success tabular-nums">
                         {formatRupiah(
                           Math.max(
                             0,
@@ -1116,7 +1116,7 @@ export function LiabilityTrackerCard({
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Sisa Pokok Sesudah Bayar</span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  <span className="font-bold text-success tabular-nums">
                     {formatRupiah(
                       Math.max(
                         0,
@@ -1158,7 +1158,7 @@ export function LiabilityTrackerCard({
                   handlePayInstallment(target, isExtra);
                 }
               }}
-              className="rounded-xl gap-1.5 font-semibold cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+              className="rounded-xl gap-1.5 font-semibold cursor-pointer bg-success hover:bg-success/90 text-success-foreground shadow-xs"
             >
               {payingId === payItem?.item.id ? (
                 <Loader2 className="size-3.5 animate-spin" />

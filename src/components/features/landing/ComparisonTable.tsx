@@ -100,14 +100,14 @@ export function ComparisonTable() {
   function renderStatusIcon(status: boolean | "warn") {
     if (status === true) {
       return (
-        <div className="flex size-5 shrink-0 aspect-square items-center justify-center rounded-full p-px bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+        <div className="flex size-5 shrink-0 aspect-square items-center justify-center rounded-full p-px bg-success/15 text-success">
           <Check className="size-3 shrink-0" strokeWidth={2.5} />
         </div>
       );
     }
     if (status === "warn") {
       return (
-        <div className="flex size-5 shrink-0 aspect-square items-center justify-center rounded-full p-px bg-amber-500/15 text-amber-600 dark:text-amber-400">
+        <div className="flex size-5 shrink-0 aspect-square items-center justify-center rounded-full p-px bg-warning/15 text-warning">
           <AlertTriangle className="size-3 shrink-0" strokeWidth={2.5} />
         </div>
       );
@@ -136,7 +136,7 @@ export function ComparisonTable() {
         </div>
 
         {/* Comparison Table with deliberate horizontal scroll on mobile */}
-        <div className="mt-14 overflow-x-auto rounded-2xl border bg-card shadow-xs">
+        <div className="brutal-surface mt-14 overflow-x-auto rounded-2xl bg-card">
           <table className="w-full text-left text-xs sm:text-sm border-collapse">
             <thead>
               <tr className="border-b bg-muted/50">

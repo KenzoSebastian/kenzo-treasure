@@ -43,10 +43,10 @@ export function AnalyticsKpiGrid({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
       {/* 1. Rata-rata Savings Rate */}
-      <Card className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 space-y-2 shadow-xs">
+      <Card className="brutal-card-interactive rounded-2xl bg-card p-4 sm:p-5 space-y-2">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span className="font-medium">Rata-rata Savings Rate</span>
-          <div className="size-7 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+          <div className="size-7 rounded-lg bg-success/10 text-success flex items-center justify-center shrink-0">
             <Percent className="size-3.5" />
           </div>
         </div>
@@ -61,15 +61,15 @@ export function AnalyticsKpiGrid({
       </Card>
 
       {/* 2. Surplus Bersih Tahunan */}
-      <Card className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 space-y-2 shadow-xs">
+      <Card className="brutal-card-interactive rounded-2xl bg-card p-4 sm:p-5 space-y-2">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span className="font-medium">Surplus Bersih ({selectedYear})</span>
           <div
             className={cn(
               "size-7 rounded-lg flex items-center justify-center shrink-0",
               isSurplus
-                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                ? "bg-success/10 text-success"
+                : "bg-destructive/10 text-destructive"
             )}
           >
             <TrendingUp className="size-3.5" />
@@ -78,9 +78,7 @@ export function AnalyticsKpiGrid({
         <div
           className={cn(
             "text-2xl font-extrabold tracking-tight tabular-nums",
-            isSurplus
-              ? "text-emerald-600 dark:text-emerald-400"
-              : "text-rose-600 dark:text-rose-400"
+            isSurplus ? "text-success" : "text-destructive"
           )}
         >
           {isSurplus && totalNetSavings > 0
@@ -93,10 +91,10 @@ export function AnalyticsKpiGrid({
       </Card>
 
       {/* 3. Rata-rata Belanja / Bulan */}
-      <Card className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 space-y-2 shadow-xs">
+      <Card className="brutal-card-interactive rounded-2xl bg-card p-4 sm:p-5 space-y-2">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span className="font-medium">Rata-rata Belanja / Bulan</span>
-          <div className="size-7 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+          <div className="size-7 rounded-lg bg-warning/10 text-warning flex items-center justify-center shrink-0">
             <Flame className="size-3.5" />
           </div>
         </div>
@@ -109,7 +107,7 @@ export function AnalyticsKpiGrid({
       </Card>
 
       {/* 4. Pos Pengeluaran Terbesar */}
-      <Card className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 space-y-2 shadow-xs">
+      <Card className="brutal-card-interactive rounded-2xl bg-card p-4 sm:p-5 space-y-2">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span className="font-medium">Pos Terbesar</span>
           <div className="size-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">

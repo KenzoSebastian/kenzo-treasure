@@ -41,6 +41,7 @@ import {
   INDONESIAN_MONTH_NAMES,
 } from "@/lib/month-generator";
 import { resolveDefaultCycleDate } from "@/lib/financial-calculations";
+import { recordSavingsSnapshot } from "@/lib/savings-snapshots";
 import { months, incomes } from "@/db/schema";
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
@@ -417,6 +418,8 @@ export async function completeOnboarding(
       const {
         defaultBaseSalary,
         emergencyFundTarget,
+        initialFreeSavings,
+        initialEmergencyFund,
         budgetTemplates,
         liabilities: initialLiabilities,
         createInitialMonth,
@@ -435,17 +438,29 @@ export async function completeOnboarding(
           .insert(savingsAccount)
           .values({
             userId,
-            balance: 0,
+            balance: initialFreeSavings,
             emergencyFundTarget,
-            emergencyFundBalance: 0,
+            emergencyFundBalance: initialEmergencyFund,
           })
           .onConflictDoUpdate({
             target: savingsAccount.userId,
             set: {
+              balance: initialFreeSavings,
               emergencyFundTarget,
+              emergencyFundBalance: initialEmergencyFund,
               updatedAt: now,
             },
           });
+
+        if (initialFreeSavings > 0 || initialEmergencyFund > 0) {
+          await recordSavingsSnapshot(tx, {
+            userId,
+            freeSavingsBalance: initialFreeSavings,
+            emergencyFundBalance: initialEmergencyFund,
+            deltaAmount: initialFreeSavings + initialEmergencyFund,
+            sourceEvent: "initial",
+          });
+        }
 
         if (budgetTemplates.length > 0) {
           await tx

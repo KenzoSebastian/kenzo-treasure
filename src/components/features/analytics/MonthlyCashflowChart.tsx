@@ -117,14 +117,14 @@ export function MonthlyCashflowChart({
               <Bar
                 dataKey="income"
                 name="Pemasukan"
-                fill="#10b981"
+                fill="var(--chart-1)"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={36}
               />
               <Bar
                 dataKey="expense"
                 name="Pengeluaran"
-                fill="#f43f5e"
+                fill="var(--chart-5)"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={36}
               />
@@ -150,13 +150,13 @@ function CashflowTooltip({ active, payload }: any) {
       <div className="space-y-1">
         <div className="flex justify-between items-center gap-4 text-muted-foreground">
           <span>Pemasukan:</span>
-          <span className="font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+          <span className="font-semibold text-success tabular-nums">
             {formatRupiah(pt.income)}
           </span>
         </div>
         <div className="flex justify-between items-center gap-4 text-muted-foreground">
           <span>Pengeluaran:</span>
-          <span className="font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
+          <span className="font-semibold text-destructive tabular-nums">
             {formatRupiah(pt.expense)}
           </span>
         </div>
@@ -165,9 +165,7 @@ function CashflowTooltip({ active, payload }: any) {
           <span
             className={cn(
               "tabular-nums",
-              isSurplus
-                ? "text-emerald-600 dark:text-emerald-400"
-                : "text-rose-600 dark:text-rose-400"
+              isSurplus ? "text-success" : "text-destructive"
             )}
           >
             {isSurplus && pt.netSavings > 0
