@@ -28,19 +28,19 @@ Seluruh warna UI, angka surplus, progress bar, badge status, dan grafik **wajib*
 
 | Peran token | Light (`:root`) | Dark (`.dark`) | Pemakaian |
 |---|---|---|---|
-| `background` | `#faf9f6` | `#111317` | Kanvas aplikasi |
-| `foreground` | `#111111` | `#f4f4f5` | Teks utama |
-| `card` | `#ffffff` | `#1a1d24` | Panel data, modal |
-| `card-foreground` | `#111111` | `#f4f4f5` | Teks dalam panel |
+| `background` | `#faf9f6` | `#141210` | Kanvas aplikasi (warm off-white / warm charcoal) |
+| `foreground` | `#111111` | `#fafaf9` | Teks utama |
+| `card` | `#ffffff` | `#1c1917` | Panel data, modal |
+| `card-foreground` | `#111111` | `#fafaf9` | Teks dalam panel |
 | `primary` | `#c2410c` | `#ea580c` | Aksi utama, aksen brand, border brutalism |
 | `primary-foreground` | `#ffffff` | `#ffffff` | Teks putih pada tombol/badge `bg-primary` |
 | `success` | `#c2410c` | `#fb923c` | Angka surplus, progress bar sehat, status lunas/aktif |
-| `success-foreground` | `#ffffff` | `#111111` | Teks kontras pada latar `bg-success` |
+| `success-foreground` | `#ffffff` | `#141210` | Teks kontras pada latar `bg-success` |
 | `warning` | `#d97706` | `#fbbf24` | Status waspada, cicilan berjalan, alert perhatian |
 | `destructive` | `#dc2626` | `#f87171` | Overbudget, defisit, aksi hapus/batal |
-| `muted-foreground` | `#4b5563` | `#a1a1aa` | Keterangan sekunder |
+| `muted-foreground` | `#4b5563` | `#a8a29e` | Keterangan sekunder |
 | `brutal-border` / `brutal-shadow` | `#c2410c` | `#ea580c` | Border & offset shadow Neo-Brutalism |
-| `chart-1..5`, `chart-muted` | `#c2410c`..`#64748b` | `#fb923c`..`#94a3b8` | Seri grafik Recharts & Donut |
+| `chart-1..5`, `chart-muted` | `#c2410c`..`#64748b` | `#fb923c`..`#a8a29e` | Seri grafik Recharts & Donut |
 
 - Status keuangan memakai warna semantik yang konsisten (`success`, `warning`, `destructive`, `primary`); jangan gunakan warna saja untuk menyampaikan makna — sertakan teks atau ikon yang jelas.
 - Hindari pure-black luas, gradient dekoratif, glassmorphism, neon, dan glow.
