@@ -68,9 +68,10 @@ export function LandingNavbar({ isLoggedIn = false }: LandingNavbarProps) {
     <>
       <header
         className={cn(
-          "fixed top-0 left-0 right-0 z-50 w-full bg-background transition-transform duration-300 ease-in-out",
+          "fixed top-0 left-0 right-0 z-50 w-full bg-background/95 backdrop-blur-md transition-all duration-300 ease-in-out",
           isVisible ? "translate-y-0" : "-translate-y-full",
-          isScrolled && "shadow-xs"
+          isScrolled &&
+            "border-b border-border/80 bg-card/95 shadow-[0_1px_2px_rgba(17,24,39,0.04)] dark:shadow-none"
         )}
       >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">

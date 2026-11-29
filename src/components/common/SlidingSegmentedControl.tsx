@@ -75,7 +75,7 @@ export function SlidingSegmentedControl<T extends string = string>({
       role={role}
       aria-label={ariaLabel}
       className={cn(
-        "relative inline-flex items-center border border-border/70 bg-muted/40 p-1 select-none",
+        "relative inline-flex items-center border border-border/80 bg-muted/80 p-1 select-none",
         radiusClass,
         fullWidth && "flex w-full",
         className
@@ -91,7 +91,8 @@ export function SlidingSegmentedControl<T extends string = string>({
             indicatorRadiusClass,
             !prefersReducedMotion &&
               "transition-[transform,width,background-color] duration-200 ease-out",
-            activeOption?.activeClassName ?? "bg-background shadow-xs"
+            activeOption?.activeClassName ??
+              "bg-card shadow-[0_1px_2px_rgba(17,24,39,0.08)] dark:shadow-xs"
           )}
         />
       )}
@@ -99,7 +100,8 @@ export function SlidingSegmentedControl<T extends string = string>({
       {options.map((option) => {
         const isActive = option.value === value;
         const fallbackActiveClass = !hasMeasured && isActive
-          ? option.activeClassName ?? "bg-background text-foreground shadow-xs"
+          ? option.activeClassName ??
+            "bg-card text-foreground shadow-[0_1px_2px_rgba(17,24,39,0.08)] dark:shadow-xs"
           : "";
 
         return (

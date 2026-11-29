@@ -33,8 +33,8 @@ flowchart TD
 - [x] Kalibrasi warna garis & gradien `src/components/features/dashboard/WealthTrajectoryChart.tsx` untuk Light & Dark Mode.
 - [x] Verifikasi `bun run typecheck` & `bun test` PASS.
 
-### [ ] Fase U3 — Visual Audit Halaman Lain
-- [ ] Audit dan rapikan warna/surface/kontras pada `src/components/features/landing/*`, `onboarding/`, `wishlists/`, `savings/`, dan `settings/`.
+### [x] Fase U3 — Visual Audit Halaman Lain
+- [x] Audit dan rapikan warna/surface/kontras pada `src/components/features/landing/*`, `onboarding/`, `wishlists/`, `savings/`, dan `settings/`.
 
 ### [ ] Fase U4 — Copywriting Simplification (Anti-Jargon & Ringkas), Tests & Docs
 - [ ] Pangkas teks bertele-tele dan hapus istilah teknis (`Database-First Setup`, `Zero-Based Budgeting`, `Sinking Fund`, `Dynamic Freedom Buffer`, `Safety Months Meter`, `Kedaulatan Data`, dll.) menjadi bahasa sehari-hari yang singkat dan jelas di seluruh halaman & modal.
