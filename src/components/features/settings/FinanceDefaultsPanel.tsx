@@ -103,7 +103,7 @@ export function FinanceDefaultsPanel({
           variant="outline"
           className="rounded-full text-[10px] self-start sm:self-auto"
         >
-          Database-First Setup
+          Pengaturan Dasar
         </Badge>
       </div>
 

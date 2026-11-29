@@ -34,7 +34,7 @@ export default async function SettingsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-5">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-            Pengaturan Keuangan & Kedaulatan Data
+            Pengaturan &amp; Backup Data
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
             Kelola gaji pokok default, target dana darurat, template pos

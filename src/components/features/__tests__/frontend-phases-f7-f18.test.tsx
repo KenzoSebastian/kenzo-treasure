@@ -573,7 +573,7 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
     const exportHtml = renderToString(<DataExportPanel />);
     expect(exportHtml).toContain("Download CSV Transaksi Bulanan");
     expect(exportHtml).toContain("Download Excel (.xlsx) Rekap Keuangan");
-    expect(exportHtml).toContain("Full JSON Backup (Kedaulatan Data)");
+    expect(exportHtml).toContain("Backup Penuh (JSON)");
     expect(exportHtml).not.toContain(FORBIDDEN_MONO_CLASS);
   });
 

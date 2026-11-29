@@ -88,17 +88,16 @@ export function DataExportPanel(_props: DataExportPanelProps) {
           </div>
           <div>
             <h2 className="text-base font-bold tracking-tight text-foreground">
-              Ekspor Data & Kedaulatan Backup Mandiri
+              Ekspor &amp; Backup Data
             </h2>
             <p className="text-xs text-muted-foreground">
-              Unduh seluruh riwayat transaksi, rekap anggaran, dan cadangan
-              database kapan saja tanpa penguncian ekosistem.
+              Unduh riwayat transaksi dan cadangan data keuangan Anda kapan saja.
             </p>
           </div>
         </div>
 
         <Badge variant="secondary" className="rounded-full text-[10px] self-start sm:self-auto">
-          100% Data Sovereignty
+          Data Milik Anda
         </Badge>
       </div>
 
@@ -157,10 +156,10 @@ export function DataExportPanel(_props: DataExportPanelProps) {
             ) : (
               <FileJson className="size-4 text-amber-600 dark:text-amber-400" />
             )}
-            <span>Full JSON Backup (Kedaulatan Data)</span>
+            <span>Backup Penuh (JSON)</span>
           </div>
           <span className="text-[11px] text-muted-foreground font-normal">
-            Snapshot penuh seluruh tabel keuangan pribadi Anda
+            Salinan lengkap seluruh data keuangan Anda
           </span>
         </Button>
       </div>

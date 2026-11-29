@@ -101,7 +101,7 @@ export function CashflowCockpitCard({
                 Arus Kas {monthName ?? "Bulan Ini"}
               </span>
               <span className="text-xs text-muted-foreground">
-                {isClosed ? "Arsip Tutup Buku" : "Zero-Based Budgeting"}
+                {isClosed ? "Arsip Bulan Lalu" : "Ringkasan Bulan Ini"}
               </span>
             </div>
           </div>
@@ -133,7 +133,7 @@ export function CashflowCockpitCard({
             {remainingCash >= 0 ? `+${formatRupiah(remainingCash)}` : formatRupiah(remainingCash)}
           </div>
           <p className="text-[11px] text-muted-foreground">
-            Dana yang belum terpakai dan siap disapu ke tabungan di akhir bulan.
+            Sisa dana bulan ini yang siap masuk tabungan.
           </p>
         </div>
 

@@ -186,17 +186,17 @@ export function CreateMonthDialog({
         <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14 space-y-1">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <Sparkles className="size-3.5 text-foreground/80" />
-            <span>Zero-Based Budgeting</span>
+            <span>Siklus Bulanan</span>
           </div>
           <DialogTitle className="text-xl font-bold tracking-tight text-foreground">
             Buat Lembar Bulan Baru
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
             {latestMonth
-              ? "Mewarisi konfigurasi pos anggaran bulan terakhir beserta penyesuaian otomatis cicilan dari database."
+              ? "Menyalin pos anggaran dan cicilan aktif dari bulan sebelumnya."
               : templateCount > 0
-              ? `Inisialisasi Bulan 1 menggunakan ${templateCount} template pos anggaran pribadi Anda.`
-              : "Inisialisasi siklus bulan baru dengan alokasi kuota dinamis dari database."}
+              ? `Membuat Bulan 1 dari ${templateCount} template pos anggaran Anda.`
+              : "Buat lembar anggaran baru untuk bulan ini."}
           </DialogDescription>
         </DialogHeader>
 
@@ -354,14 +354,12 @@ export function CreateMonthDialog({
             <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-900 dark:text-amber-200">
               <AlertCircle className="size-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
               <div className="text-[11px] leading-relaxed">
-                <strong>Otomasi Utang Lunas:</strong> Pos cicilan yang sudah
-                berstatus{" "}
+                <strong>Cicilan Lunas:</strong> Cicilan yang sudah{" "}
                 <span className="inline-flex items-center gap-0.5 font-semibold">
                   <CheckCircle2 className="size-3 inline shrink-0" />
                   Lunas
                 </span>{" "}
-                di database tidak akan dimunculkan lagi, dan kuotanya dialihkan
-                untuk memperbesar pos Uang Bebas.
+                tidak akan muncul lagi di bulan baru.
               </div>
             </div>
           </div>

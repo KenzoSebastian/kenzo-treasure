@@ -63,7 +63,7 @@ export function WealthHeroCard({
               Total Brankas Simpanan
             </span>
             <span className="text-xs text-muted-foreground">
-              Akumulasi kekayaan kas riil
+              Tabungan bebas &amp; dana darurat
             </span>
           </div>
         </div>
@@ -105,7 +105,7 @@ export function WealthHeroCard({
             {formatRupiah(vault.totalVaultBalance)}
           </div>
           <p className="text-xs text-muted-foreground">
-            Total aset kas likuid dan dana darurat yang tersimpan di brankas.
+            Total simpanan Anda saat ini.
           </p>
         </div>
 

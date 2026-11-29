@@ -1,8 +1,8 @@
 # PLANUI — Cold Swiss Mineral UI & Theme Overhaul
 
-> **Status:** PLANNING — AWAITING APPROVAL  
+> **Status:** COMPLETED ✅  
 > **Goal:** Merombak tampilan visual Kenzo Treasury di Light Mode dan Dark Mode menggunakan sistem **Cold Swiss Mineral** (Kanvas `#F4F5F7` + Kartu `#FFFFFF` di Light Mode; Obsidian Slate `#0B0D10` + Kartu `#13161B` di Dark Mode; aksen tunggal Emerald `#059669`), menyempurnakan seluruh primitives (`Card`, `Button`, `Input`, `Dialog`), navbar, chart, serta menyelaraskan Landing, Onboarding, Dashboard, Wishlists, Vault, Analytics, dan Settings.  
-> **Aturan eksekusi:** 1 fase per iterasi → `IMPLEMENTED — AWAITING APPROVAL` → approve Ken (ceklis kotak) → lanjut ke fase berikutnya hanya bila diinstruksikan.
+> **Aturan eksekusi:** 1 fase per iterasi → `IMPLEMENTED — AWAITING APPROVAL` → approve Ken (ceklis kotak) → lanjut ke fase berikutnya hanya bila diinstruksikan. (Batch authorization executed for Fase U1–U4).
 
 ---
 
@@ -36,7 +36,7 @@ flowchart TD
 ### [x] Fase U3 — Visual Audit Halaman Lain
 - [x] Audit dan rapikan warna/surface/kontras pada `src/components/features/landing/*`, `onboarding/`, `wishlists/`, `savings/`, dan `settings/`.
 
-### [ ] Fase U4 — Copywriting Simplification (Anti-Jargon & Ringkas), Tests & Docs
-- [ ] Pangkas teks bertele-tele dan hapus istilah teknis (`Database-First Setup`, `Zero-Based Budgeting`, `Sinking Fund`, `Dynamic Freedom Buffer`, `Safety Months Meter`, `Kedaulatan Data`, dll.) menjadi bahasa sehari-hari yang singkat dan jelas di seluruh halaman & modal.
-- [ ] Selaraskan unit test yang terpengaruh perubahan copy, lalu jalankan `bun run typecheck && bun test && bun run build` (semua PASS).
-- [ ] Perbarui `.changelog/` dan `laporan.md`.
+### [x] Fase U4 — Copywriting Simplification (Anti-Jargon & Ringkas), Tests & Docs
+- [x] Pangkas teks bertele-tele dan hapus istilah teknis (`Database-First Setup`, `Zero-Based Budgeting`, `Sinking Fund`, `Dynamic Freedom Buffer`, `Safety Months Meter`, `Kedaulatan Data`, dll.) menjadi bahasa sehari-hari yang singkat dan jelas di seluruh halaman & modal.
+- [x] Selaraskan unit test yang terpengaruh perubahan copy, lalu jalankan `bun run typecheck && bun test && bun run build` (semua PASS).
+- [x] Perbarui `.changelog/` dan `laporan.md`.

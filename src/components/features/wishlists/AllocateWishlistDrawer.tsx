@@ -230,7 +230,7 @@ export function AllocateWishlistDrawer({
         <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
             <Sparkles className="size-3.5" />
-            <span>Sinking Fund Barang Impian</span>
+            <span>Tabungan Barang Impian</span>
           </div>
           <DialogTitle className="text-lg font-bold text-foreground">
             {wishlist.name}
@@ -378,7 +378,7 @@ export function AllocateWishlistDrawer({
             <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <History className="size-3.5" />
-                <span>Riwayat Mutasi Sinking Fund</span>
+                <span>Riwayat Mutasi</span>
               </span>
               <span className="tabular-nums">
                 {wishlist.allocations.length} Catatan

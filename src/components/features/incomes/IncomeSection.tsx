@@ -248,8 +248,7 @@ export function IncomeSection({
                 <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-300">
                   <Sparkles className="size-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
                   <p className="leading-relaxed">
-                    Dana tambahan ini otomatis dialokasikan sebagai{" "}
-                    <strong>Dynamic Freedom Buffer</strong> untuk memperbesar kuota{" "}
+                    Pemasukan tambahan ini otomatis menambah kuota{" "}
                     <strong>Uang Bebas / Tabungan</strong> tanpa mengubah alokasi
                     pos wajib Anda.
                   </p>
@@ -416,7 +415,7 @@ export function IncomeSection({
               </div>
               <div>
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Dynamic Freedom Buffer
+                  Penambah Uang Bebas
                 </span>
                 <h3 className="text-sm font-bold text-foreground tabular-nums">
                   {`Freelance & Bonus: +${formatRupiah(totalExtra)}`}

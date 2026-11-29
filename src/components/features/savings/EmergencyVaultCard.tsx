@@ -183,8 +183,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Terpisah dari Sinking Fund Wishlist agar ketahanan darurat tidak
-              tergerus belanja impulsif.
+              Dana darurat terkunci aman dan terpisah dari belanja harian.
             </p>
           </div>
         </div>
@@ -419,14 +418,14 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
             {formatRupiah(vault.freeSavingsBalance)}
           </div>
           <span className="text-[11px] text-muted-foreground block">
-            Siap dialokasikan ke Sinking Fund Wishlist
+            Siap dialokasikan ke Wishlist Impian
           </span>
         </div>
 
         <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4 space-y-1">
           <span className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 font-semibold">
             <ShieldCheck className="size-3.5" />
-            <span>Safety Months Meter</span>
+            <span>Ketahanan Dana Darurat</span>
           </span>
           <div className="text-xl sm:text-2xl font-extrabold text-foreground tabular-nums">
             {`${safetyMonthsLabel} Bulan`}

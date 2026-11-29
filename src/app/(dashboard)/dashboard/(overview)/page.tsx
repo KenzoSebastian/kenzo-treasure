@@ -269,8 +269,7 @@ async function DashboardMonthContent({
               <span>
                 {currentMonthDetail
                   ? currentMonthDetail.name
-                  : "Belum Ada Siklus Aktif"}{" "}
-                • Siklus Mandiri
+                  : "Belum Ada Bulan Aktif"}
               </span>
               <span className="text-border">•</span>
               {currentMonthDetail?.isClosed ? (
@@ -291,8 +290,7 @@ async function DashboardMonthContent({
               Halo, {firstName}
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
-              Ikhtisar arus kas, alokasi pos anggaran, dan ketahanan dana
-              darurat Anda bulan ini.
+              Pantau pemasukan, pos belanja, dan tabungan Anda bulan ini.
             </p>
           </div>
 
@@ -531,7 +529,7 @@ async function DashboardMonthContent({
           <DashboardHubCard
             icon={<Sparkles className="size-4 text-amber-500" />}
             title="Wishlist Barang Impian"
-            description="Sinking fund mandiri yang terkumpul bertahap dari sisa uang bebas tanpa menyentuh dana darurat."
+            description="Sisihkan tabungan secara bertahap untuk barang impian Anda."
             href="/dashboard/wishlists"
             linkText="Buka Hub"
           >

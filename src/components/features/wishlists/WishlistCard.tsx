@@ -223,7 +223,7 @@ export function WishlistCard({
               <AppCategoryIcon iconKey={wishlist.icon} size="lg" />
               <span className="inline-flex items-center gap-1.5 text-[11px] font-medium">
                 <ImageIcon className="size-3.5 opacity-60" />
-                <span>Sinking Fund Impian</span>
+                <span>Tabungan Impian</span>
               </span>
             </div>
           )}
