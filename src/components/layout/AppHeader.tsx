@@ -107,7 +107,7 @@ export function AppHeader({ user }: AppHeaderProps) {
   const initial = displayName.trim().charAt(0).toUpperCase() || "K";
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/70 bg-background/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-card/95 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
         {/* Sisi Kiri: Branding & Logo */}
         <div className="flex items-center gap-3">
@@ -148,7 +148,7 @@ export function AppHeader({ user }: AppHeaderProps) {
           ref={(node) => {
             containerRef.current = node;
           }}
-          className="relative hidden md:flex items-center gap-1 rounded-full border border-border/60 bg-muted/40 p-1 text-xs"
+          className="relative hidden md:flex items-center gap-1 rounded-full border border-border/70 bg-muted/80 p-1 text-xs"
           aria-label="Navigasi Utama"
         >
           {hasMeasured && (
@@ -156,7 +156,7 @@ export function AppHeader({ user }: AppHeaderProps) {
               aria-hidden="true"
               style={indicatorStyle}
               className={cn(
-                "pointer-events-none absolute top-1 bottom-1 left-0 z-0 rounded-full bg-background shadow-xs",
+                "pointer-events-none absolute top-1 bottom-1 left-0 z-0 rounded-full bg-card shadow-[0_1px_2px_rgba(17,24,39,0.08)] dark:shadow-xs",
                 !prefersReducedMotion &&
                   "transition-[transform,width] duration-200 ease-out"
               )}

@@ -89,16 +89,6 @@ export function CashflowCockpitCard({
         className
       )}
     >
-      {/* Ambient Glow Sesuai Status Kesehatan */}
-      <div
-        className={cn(
-          "absolute -top-16 -right-16 size-48 rounded-full blur-3xl pointer-events-none opacity-20",
-          healthStatus === "healthy" && "bg-emerald-500",
-          healthStatus === "warning" && "bg-amber-500",
-          healthStatus === "overbudget" && "bg-rose-500"
-        )}
-      />
-
       <div className="space-y-4 relative z-10">
         {/* Header Row: Nama Siklus & Badge Kesehatan */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3.5">

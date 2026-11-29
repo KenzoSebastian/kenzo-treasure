@@ -291,13 +291,13 @@ export function WealthTrajectoryChart({
                 <linearGradient id="wealthGradient" x1="0" y1="0" x2="0" y2="1">
                   <stop
                     offset="5%"
-                    stopColor="hsl(142.1 76.2% 36.3%)"
-                    stopOpacity={0.35}
+                    stopColor="#059669"
+                    stopOpacity={0.22}
                   />
                   <stop
                     offset="95%"
-                    stopColor="hsl(142.1 76.2% 36.3%)"
-                    stopOpacity={0.0}
+                    stopColor="#059669"
+                    stopOpacity={0.01}
                   />
                 </linearGradient>
               </defs>
@@ -351,14 +351,14 @@ export function WealthTrajectoryChart({
               <Area
                 type="monotone"
                 dataKey="totalWealth"
-                stroke="hsl(142.1 76.2% 36.3%)"
+                stroke="#059669"
                 strokeWidth={2.5}
                 fillOpacity={1}
                 fill="url(#wealthGradient)"
                 activeDot={{
                   r: 5,
-                  fill: "hsl(142.1 76.2% 36.3%)",
-                  stroke: "var(--background)",
+                  fill: "#059669",
+                  stroke: "var(--card)",
                   strokeWidth: 2,
                 }}
               />
@@ -417,7 +417,7 @@ export function WealthTrajectoryChart({
 
               <Bar
                 dataKey="totalWealth"
-                fill="hsl(142.1 76.2% 36.3%)"
+                fill="#059669"
                 radius={[4, 4, 0, 0]}
                 maxBarSize={32}
               />

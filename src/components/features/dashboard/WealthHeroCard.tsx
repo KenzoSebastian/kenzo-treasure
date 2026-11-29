@@ -52,9 +52,6 @@ export function WealthHeroCard({
         className
       )}
     >
-      {/* Ambient Subtle Accent Glow */}
-      <div className="absolute -top-16 -left-16 size-56 rounded-full blur-3xl pointer-events-none opacity-20 bg-emerald-500" />
-
       {/* 1. Header Row: Label, Safety Months Badge & Action Link */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3.5 relative z-10">
         <div className="flex items-center gap-2.5">

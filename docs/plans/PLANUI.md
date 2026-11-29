@@ -27,11 +27,11 @@ flowchart TD
 - [x] Perbarui `src/components/ui/dialog.tsx` (backdrop `bg-black/40 dark:bg-black/65`, shadow & border tegas).
 - [x] Verifikasi `bun run typecheck` PASS.
 
-### [ ] Fase U2 — Navigation, Dashboard Cards & Chart Calibration
-- [ ] Perbarui `src/components/layout/AppHeader.tsx` (surface `bg-card/95`, active pill contrast di Light Mode).
-- [ ] Perbarui `src/components/features/dashboard/WealthHeroCard.tsx` & `CashflowCockpitCard.tsx` (hapus decorative `blur-3xl` corner blobs).
-- [ ] Kalibrasi warna garis & gradien `src/components/features/dashboard/WealthTrajectoryChart.tsx` untuk Light & Dark Mode.
-- [ ] Verifikasi `bun run typecheck` & `bun test` PASS.
+### [x] Fase U2 — Navigation, Dashboard Cards & Chart Calibration
+- [x] Perbarui `src/components/layout/AppHeader.tsx` (surface `bg-card/95`, active pill contrast di Light Mode).
+- [x] Perbarui `src/components/features/dashboard/WealthHeroCard.tsx` & `CashflowCockpitCard.tsx` (hapus decorative `blur-3xl` corner blobs).
+- [x] Kalibrasi warna garis & gradien `src/components/features/dashboard/WealthTrajectoryChart.tsx` untuk Light & Dark Mode.
+- [x] Verifikasi `bun run typecheck` & `bun test` PASS.
 
 ### [ ] Fase U3 — Visual Audit Halaman Lain
 - [ ] Audit dan rapikan warna/surface/kontras pada `src/components/features/landing/*`, `onboarding/`, `wishlists/`, `savings/`, dan `settings/`.
