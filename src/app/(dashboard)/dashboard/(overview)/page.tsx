@@ -278,8 +278,8 @@ async function DashboardMonthContent({
                   Tutup Buku (Arsip)
                 </span>
               ) : currentMonthDetail ? (
-                <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                  <span className="size-1.5 rounded-full bg-emerald-500" />
+                <span className="inline-flex items-center gap-1 text-success">
+                  <span className="size-1.5 rounded-full bg-success" />
                   Aktif Berjalan
                 </span>
               ) : (
@@ -320,7 +320,7 @@ async function DashboardMonthContent({
                     size="sm"
                     className="h-9 px-2 rounded-xl gap-1 text-xs font-semibold w-full justify-center border-border/80 bg-background hover:bg-muted/50 text-foreground shadow-2xs"
                   >
-                    <Plus className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <Plus className="size-3.5 text-success shrink-0" />
                     <span className="truncate">Bulan Baru</span>
                   </Button>
                 }
@@ -341,9 +341,9 @@ async function DashboardMonthContent({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-9 px-2 rounded-xl gap-1 text-xs font-semibold border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10 text-foreground shadow-2xs w-full justify-center"
+                      className="h-9 px-2 rounded-xl gap-1 text-xs font-semibold border-warning/30 bg-warning/5 hover:bg-warning/10 text-foreground shadow-2xs w-full justify-center"
                     >
-                      <Sparkles className="size-3.5 text-amber-500 shrink-0" />
+                      <Sparkles className="size-3.5 text-warning shrink-0" />
                       <span className="truncate">Evaluasi AI</span>
                     </Button>
                   }
@@ -407,9 +407,9 @@ async function DashboardMonthContent({
 
         {/* 1b. Incomplete Setup Warning Card atau Zero-State Banner */}
         {isSetupIncomplete && (
-          <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-2xl border border-warning/40 bg-warning/5 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning/15 text-warning">
                 <AlertTriangle className="size-5" />
               </div>
               <div className="space-y-1">
@@ -527,7 +527,7 @@ async function DashboardMonthContent({
         {/* 6. Seksi Hub Sinking Fund & Analitik */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
           <DashboardHubCard
-            icon={<Sparkles className="size-4 text-amber-500" />}
+            icon={<Sparkles className="size-4 text-primary" />}
             title="Wishlist Barang Impian"
             description="Sisihkan tabungan secara bertahap untuk barang impian Anda."
             href="/dashboard/wishlists"
@@ -550,9 +550,13 @@ async function DashboardMonthContent({
                 </div>
                 <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-amber-500"
+                    className={`h-full rounded-full ${
+                      topWishlist.progress.percentage >= 100
+                        ? "bg-success"
+                        : "bg-warning"
+                    }`}
                     style={{
-                      width: `${topWishlist.progress.percentage}%`,
+                      width: `${Math.min(100, topWishlist.progress.percentage)}%`,
                     }}
                   />
                 </div>
@@ -570,7 +574,7 @@ async function DashboardMonthContent({
           </DashboardHubCard>
 
           <DashboardHubCard
-            icon={<BarChart3 className="size-4 text-blue-500" />}
+            icon={<BarChart3 className="size-4 text-primary" />}
             title="Analitik & Historis Kas"
             description="Pantau kestabilan rasio tabungan, tren pengeluaran mingguan, dan proyeksi pelunasan cicilan Anda."
             href="/dashboard/analytics"
@@ -599,7 +603,7 @@ async function DashboardMonthContent({
                 <span className="text-[11px] text-muted-foreground block">
                   Ketahanan Darurat
                 </span>
-                <span className="text-base font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                <span className="text-base font-bold text-success tabular-nums">
                   {activeVault.safetyMonths.toLocaleString("id-ID")} Bln
                 </span>
               </div>
