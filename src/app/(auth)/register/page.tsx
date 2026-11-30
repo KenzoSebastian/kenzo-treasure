@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { register } from "@/actions/auth";
 import { registerSchema } from "@/schemas/auth.schema";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { AuthBackground } from "@/components/features/auth/AuthBackground";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -73,11 +74,12 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center p-4">
-      <div className="absolute top-4 right-4">
+    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden p-4">
+      <AuthBackground />
+      <div className="absolute top-4 right-4 z-10">
         <ThemeToggle className="brutal-btn size-9 rounded-full bg-card" />
       </div>
-      <div className="brutal-card w-full max-w-sm rounded-2xl bg-card p-6 sm:p-7">
+      <div className="brutal-card relative z-10 w-full max-w-sm rounded-2xl bg-card p-6 sm:p-7">
         <div className="mb-6 text-center">
           <div className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold tracking-wide text-primary">
             Kenzo Treasury

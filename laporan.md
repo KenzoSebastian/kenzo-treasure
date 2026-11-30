@@ -40,7 +40,16 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 
 ## 📝 Log Checkpoint Terbaru (Maksimal 5 Checkpoint Aktif)
 
-### Checkpoint 1: Neo-Brutalism Theme, Sentralisasi Warna CSS Variables & Circular Theme Reveal (2026-11-29 08:08 WIB)
+### Checkpoint 1: Auth Neo-Brutalism + DotGrid, Full-Viewport Hero & React Bits ShapeGrid Background (2026-11-30 20:54 WIB)
+- **Status:** `COMPLETED ✅ — Approved by Kenzo`
+- **Agent:** Antigravity
+- **Capaian Utama:**
+  1. **Halaman Login & Register (`/login`, `/register`):** Menerapkan `.brutal-card`, `.brutal-input`, `.brutal-btn`, badge `primary`, `ThemeToggle`, serta background `DotGrid` (`src/components/ui/dot-grid.tsx`) + `AuthBackground.tsx` berbasis CSS variables `globals.css`.
+  2. **Full-Viewport Hero & ShapeGrid Background (`/`):** Mengatur intro Hero Section menjadi `min-h-[calc(100dvh-4rem)]` dan menambahkan latar `ShapeGrid` (`src/components/ui/shape-grid.tsx`) + `HeroBackground.tsx` yang membaca `--border` dan `--primary` dinamis dari `globals.css`.
+  3. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 121/121 PASS (634 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
+- **File Changelog:** [`2026-11-30_auth_brutalism_hero_shapegrid.md`](.changelog/2026-11-30_auth_brutalism_hero_shapegrid.md).
+
+### Checkpoint 2: Neo-Brutalism Theme, Sentralisasi Warna CSS Variables & Circular Theme Reveal (2026-11-29 08:08 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo`
 - **Agent:** Antigravity
 - **Capaian Utama:**
@@ -51,7 +60,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   5. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 121/121 PASS (634 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
 - **File Changelog:** [`2026-11-29_neo_brutalism_semantic_colors_and_theme_transition.md`](.changelog/2026-11-29_neo_brutalism_semantic_colors_and_theme_transition.md).
 
-### Checkpoint 2: Perombakan UI Cold Swiss Mineral & Penyederhanaan Copywriting (PLANUI Fase U1–U4) (2026-11-29 07:16 WIB)
+### Checkpoint 3: Perombakan UI Cold Swiss Mineral & Penyederhanaan Copywriting (PLANUI Fase U1–U4) (2026-11-29 07:16 WIB)
 - **Status:** `COMPLETED ✅ — Batch Authorized by Kenzo`
 - **Agent:** Antigravity
 - **Capaian Utama:**
@@ -61,7 +70,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   4. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 121/121 PASS (634 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
 - **File Changelog:** [`2026-11-29_cold_swiss_mineral_ui_overhaul.md`](.changelog/2026-11-29_cold_swiss_mineral_ui_overhaul.md).
 
-### Checkpoint 3: Perombakan Halaman Analitik Finansial 4-Tier (`/dashboard/analytics`) (PLANANALYTICS Fase A1–A3) (2026-11-25 20:56 WIB)
+### Checkpoint 4: Perombakan Halaman Analitik Finansial 4-Tier (`/dashboard/analytics`) (PLANANALYTICS Fase A1–A3) (2026-11-25 20:56 WIB)
 - **Status:** `COMPLETED ✅ — Batch Authorized by Kenzo`
 - **Agent:** Antigravity
 - **Capaian Utama:**
@@ -71,7 +80,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   4. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 121/121 PASS (634 expect calls across 11 test suites), Turbopack build PASS (11/11 routes), 0 monospace utility, 0 literal emojis.
 - **File Changelog:** [`2026-11-25_redesign_analytics_4_tier.md`](.changelog/2026-11-25_redesign_analytics_4_tier.md).
 
-### Checkpoint 4: Refactor Dashboard Tier 1 — Full-Width Wealth Hero Card & Historical Wealth Trajectory Chart (PLANWEALTHCHART Fase 1–7) (2026-11-24 21:30 WIB)
+### Checkpoint 5: Refactor Dashboard Tier 1 — Full-Width Wealth Hero Card & Historical Wealth Trajectory Chart (PLANWEALTHCHART Fase 1–7) (2026-11-24 21:30 WIB)
 - **Status:** `COMPLETED ✅ — Batch Authorized by Kenzo`
 - **Agent:** Antigravity
 - **Capaian Utama:**
@@ -82,21 +91,13 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   5. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 118/118 PASS (608 expect calls across 10 test suites), Turbopack build PASS (11/11 routes), 0 monospace utility font, 0 literal emojis.
 - **File Changelog:** [`2026-11-24_wealth_trajectory_chart.md`](.changelog/2026-11-24_wealth_trajectory_chart.md).
 
-### Checkpoint 5: Skenario SC-16 — Preservasi Soft-Delete Permanen Transaksi untuk Jejak Audit Finansial (2026-11-23 20:22 WIB)
-- **Status:** `COMPLETED ✅ — Approved by Kenzo (Explicit batch authorization)`
-- **Agent:** Antigravity
-- **Capaian Utama:**
-  1. **Audit & Penyelamatan Jejak Audit Finansial (*Audit Trail Integrity*):** Menutup celah di mana transaksi yang melewati jendela undo dimusnahkan secara permanen dari database (`DELETE FROM transactions`).
-  2. **Invarian Soft-Delete Permanen (`src/actions/transactions.ts`):** Mengeliminasi query hard-delete fisik dan menggantikannya dengan preservasi record `isDeleted = true` permanen, mengembalikan `deletedCount: 0` dan `archivedCount` sebagai jaminan rekonsiliasi audit tahunan.
-  3. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 106/106 PASS (474 expect calls across 7 test files), Turbopack build PASS (11/11 routes), 0 `font-mono`, 0 literal emojis.
-- **File Changelog:** [`2026-11-23_sc16_permanent_soft_delete_audit_trail.md`](.changelog/2026-11-23_sc16_permanent_soft_delete_audit_trail.md).
-
 ---
 
 ## 📚 Rekapitulasi Arsip Milestone Lengkap
 
 | Milestone / Fase | Tanggal Selesai | Ringkasan Capaian Utama | Berkas Changelog |
 | :--- | :--- | :--- | :--- |
+| **Skenario SC-16: Preservasi Soft-Delete Permanen Transaksi** | 2026-11-23 | Mengeliminasi hard-delete fisik dan mempertahankan record `isDeleted = true` permanen untuk jejak audit finansial. | [`2026-11-23_sc16_permanent_soft_delete_audit_trail.md`](.changelog/2026-11-23_sc16_permanent_soft_delete_audit_trail.md) |
 | **Skenario SC-15: Proteksi Transfer Brankas Dana Darurat** | 2026-11-23 | Memblokir transfer jika target Rp 0 dan meminta konfirmasi sadar saat target 100% tercapai. | [`2026-11-23_sc15_guard_emergency_fund_transfer_zero_or_full_target.md`](.changelog/2026-11-23_sc15_guard_emergency_fund_transfer_zero_or_full_target.md) |
 | **Skenario SC-13: Proteksi Pembuatan Siklus Bulan Baru** | 2026-11-23 | Memblokir pembuatan bulan baru jika siklus aktif belum tutup buku tanpa konfirmasi sadar. | [`2026-11-23_sc13_guard_month_creation_unclosed_previous_cycle.md`](.changelog/2026-11-23_sc13_guard_month_creation_unclosed_previous_cycle.md) |
 | **Skenario SC-12: Realokasi Kuota Belanja Pelunasan Cicilan** | 2026-11-23 | Realokasi dinamis sisa kuota cicilan yang ditandai lunas di bulan aktif ke Uang Bebas secara atomik. | [`2026-11-23_sc12_reallocate_unspent_quota_when_liability_settled.md`](.changelog/2026-11-23_sc12_reallocate_unspent_quota_when_liability_settled.md) |

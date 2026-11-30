@@ -10,6 +10,7 @@ import {
   Laptop,
   PiggyBank,
 } from "lucide-react";
+import { HeroBackground } from "@/components/features/landing/HeroBackground";
 
 interface HeroSectionProps {
   isLoggedIn?: boolean;
@@ -17,70 +18,76 @@ interface HeroSectionProps {
 
 export function HeroSection({ isLoggedIn = false }: HeroSectionProps) {
   return (
-    <section className="relative overflow-hidden pt-12 pb-20 sm:pt-20 sm:pb-28">
+    <section className="relative overflow-hidden pb-20 sm:pb-28">
+      {/* Full-Viewport Hero Intro with Interactive ShapeGrid Background */}
+      <div className="relative flex min-h-[calc(100dvh-4rem)] w-full flex-col items-center justify-center py-12 pb-20">
+        <HeroBackground />
+        <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
+          {/* Top Announcement Pill */}
+          <div className="flex justify-center">
+            <div className="inline-flex items-center gap-2 rounded-full border bg-background/90 px-3.5 py-1 text-xs font-medium text-foreground transition-all hover:bg-muted">
+              <span className="flex size-2 rounded-full bg-success animate-pulse" />
+              <span className="text-muted-foreground text-[11px]">v1.0</span>
+              <span className="h-3 w-px bg-border" />
+              <span>Aplikasi Keuangan Pribadi Siap Pakai di Ponsel</span>
+              <ArrowRight className="size-3 text-muted-foreground" />
+            </div>
+          </div>
+
+          {/* Headline & Subheadline */}
+          <div className="mt-8 text-center">
+            <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl max-w-4xl mx-auto leading-[1.12]">
+              Atur Anggaran Bulanan Lebih Tenang{" "}
+              <span className="underline decoration-muted-foreground/30 underline-offset-8">
+                Tanpa Takut Uang Bocor
+              </span>
+              .
+            </h1>
+            <p className="mt-6 text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+              Kunci pos kebutuhan wajib di awal bulan, pantau sisa jatah belanja harian secara otomatis,
+              dan amankan tabungan saat tutup buku. Praktis dicatat dari ponsel dalam hitungan detik.
+            </p>
+
+            {/* CTA Buttons */}
+            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Button asChild size="lg" className="w-full sm:w-auto font-medium gap-2 px-6">
+                <Link href={isLoggedIn ? "/dashboard" : "/register"}>
+                  {isLoggedIn ? "Buka Dashboard Saya" : "Mulai Atur Keuangan Gratis"}
+                  <ArrowRight className="size-4" />
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="w-full sm:w-auto font-medium"
+              >
+                <a href="#fitur">Lihat Fitur Utama</a>
+              </Button>
+            </div>
+
+            {/* Guarantee / Value Microcopy */}
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-6 text-xs text-muted-foreground">
+              <div className="flex items-center gap-1.5">
+                <CheckCircle2 className="size-3.5 text-success" />
+                <span>100% Bebas Iklan</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <CheckCircle2 className="size-3.5 text-success" />
+                <span>Catat Cepat di Kasir (&lt; 5 Detik)</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <CheckCircle2 className="size-3.5 text-success" />
+                <span>Data Tersimpan Privat</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Dashboard Visual Mockup (Swiss Functional Minimalism) */}
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        {/* Top Announcement Pill */}
-        <div className="flex justify-center">
-          <div className="inline-flex items-center gap-2 rounded-full border bg-muted/50 px-3.5 py-1 text-xs font-medium text-foreground transition-all hover:bg-muted">
-            <span className="flex size-2 rounded-full bg-success animate-pulse" />
-            <span className="text-muted-foreground text-[11px]">v1.0</span>
-            <span className="h-3 w-px bg-border" />
-            <span>Aplikasi Keuangan Pribadi Siap Pakai di Ponsel</span>
-            <ArrowRight className="size-3 text-muted-foreground" />
-          </div>
-        </div>
-
-        {/* Headline & Subheadline */}
-        <div className="mt-8 text-center">
-          <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl max-w-4xl mx-auto leading-[1.12]">
-            Atur Anggaran Bulanan Lebih Tenang{" "}
-            <span className="underline decoration-muted-foreground/30 underline-offset-8">
-              Tanpa Takut Uang Bocor
-            </span>
-            .
-          </h1>
-          <p className="mt-6 text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Kunci pos kebutuhan wajib di awal bulan, pantau sisa jatah belanja harian secara otomatis,
-            dan amankan tabungan saat tutup buku. Praktis dicatat dari ponsel dalam hitungan detik.
-          </p>
-
-          {/* CTA Buttons */}
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Button asChild size="lg" className="w-full sm:w-auto font-medium gap-2 px-6">
-              <Link href={isLoggedIn ? "/dashboard" : "/register"}>
-                {isLoggedIn ? "Buka Dashboard Saya" : "Mulai Atur Keuangan Gratis"}
-                <ArrowRight className="size-4" />
-              </Link>
-            </Button>
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-              className="w-full sm:w-auto font-medium"
-            >
-              <a href="#fitur">Lihat Fitur Utama</a>
-            </Button>
-          </div>
-
-          {/* Guarantee / Value Microcopy */}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-6 text-xs text-muted-foreground">
-            <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="size-3.5 text-success" />
-              <span>100% Bebas Iklan</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="size-3.5 text-success" />
-              <span>Catat Cepat di Kasir (&lt; 5 Detik)</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="size-3.5 text-success" />
-              <span>Data Tersimpan Privat</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Dashboard Visual Mockup (Swiss Functional Minimalism) */}
-        <div className="brutal-surface mt-14 sm:mt-18 rounded-2xl bg-card p-3 sm:p-6">
+        <div className="brutal-surface mt-4 rounded-2xl bg-card p-3 sm:p-6">
           {/* Mockup Header Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
             <div className="flex items-center gap-3">
