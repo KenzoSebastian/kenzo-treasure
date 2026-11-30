@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { login } from "@/actions/auth";
 import { loginSchema } from "@/schemas/auth.schema";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -68,10 +69,13 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-xl border bg-card p-6 shadow-sm">
+    <div className="relative flex min-h-dvh items-center justify-center p-4">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle className="brutal-btn size-9 rounded-full bg-card" />
+      </div>
+      <div className="brutal-card w-full max-w-sm rounded-2xl bg-card p-6 sm:p-7">
         <div className="mb-6 text-center">
-          <div className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold tracking-wide text-muted-foreground">
+          <div className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold tracking-wide text-primary">
             Kenzo Treasury
           </div>
           <h1 className="mt-3 text-2xl font-bold tracking-tight">
@@ -84,7 +88,7 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           {errors.form && (
-            <div className="rounded-md border border-destructive/20 bg-destructive/10 p-2.5 text-xs text-destructive">
+            <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive">
               {errors.form}
             </div>
           )}
@@ -92,7 +96,7 @@ export default function LoginPage() {
           <div>
             <label
               htmlFor="email"
-              className="block text-xs font-medium text-foreground mb-1"
+              className="block text-xs font-semibold text-foreground mb-1.5"
             >
               Email
             </label>
@@ -103,10 +107,10 @@ export default function LoginPage() {
               placeholder="nama@email.com"
               value={formData.email}
               onChange={(e) => handleInputChange("email", e.target.value)}
-              className={`w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 disabled:opacity-50 transition-colors ${
+              className={`w-full rounded-xl bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 transition-all ${
                 errors.email
-                  ? "border-destructive focus:ring-destructive"
-                  : "border-border focus:ring-primary"
+                  ? "border-2 border-destructive focus:ring-2 focus:ring-destructive/30"
+                  : "brutal-input"
               }`}
             />
             {errors.email && (
@@ -117,7 +121,7 @@ export default function LoginPage() {
           <div>
             <label
               htmlFor="password"
-              className="block text-xs font-medium text-foreground mb-1"
+              className="block text-xs font-semibold text-foreground mb-1.5"
             >
               Password
             </label>
@@ -128,10 +132,10 @@ export default function LoginPage() {
               placeholder="••••••••"
               value={formData.password}
               onChange={(e) => handleInputChange("password", e.target.value)}
-              className={`w-full rounded-md border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 disabled:opacity-50 transition-colors ${
+              className={`w-full rounded-xl bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 transition-all ${
                 errors.password
-                  ? "border-destructive focus:ring-destructive"
-                  : "border-border focus:ring-primary"
+                  ? "border-2 border-destructive focus:ring-2 focus:ring-destructive/30"
+                  : "brutal-input"
               }`}
             />
             {errors.password && (
@@ -142,7 +146,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isPending}
-            className="w-full rounded-md bg-primary py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            className="brutal-btn w-full rounded-xl bg-primary py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
           >
             {isPending ? "Memproses..." : "Masuk"}
           </button>
