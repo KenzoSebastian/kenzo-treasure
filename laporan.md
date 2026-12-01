@@ -40,7 +40,26 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 
 ## 📝 Log Checkpoint Terbaru (Maksimal 5 Checkpoint Aktif)
 
-### Checkpoint 1: Auth Neo-Brutalism + DotGrid, Full-Viewport Hero & React Bits ShapeGrid Background (2026-11-30 20:54 WIB)
+### Checkpoint 1: Penyederhanaan Onboarding, Fix Premature Submit, Hydration & Redirect Guard (2026-12-01 21:50 WIB)
+- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-01 21:51 WIB)`
+- **Agent:** Antigravity
+- **Capaian Utama:**
+  1. **Opsi Pos Hanya `Pos Wajib` | `Kebutuhan` (`OnboardingWizard.tsx`, `BudgetTemplateManager.tsx`):** Menghapus opsi `Uang Bebas` dan kartu redundan karena `Sisa Uang Bebas` sudah tampil di progress bar dan pos `"Uang Bebas / Tabungan"` dibuat otomatis.
+  2. **Fix Premature Submit Langkah 2 → 3:** Memberi `key` unik pada tombol footer serta guard `if (step < 3)` di `handleComplete`.
+  3. **Redirect Guard & Idempotensi (`onboarding/page.tsx`, `actions/onboarding.ts`):** Redirect otomatis `/onboarding` → `/dashboard` bila `onboardingCompletedAt` sudah terisi, hydrate `initialTemplates`, dan proteksi idempoten pada `completeOnboarding`/`skipOnboarding`.
+  4. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 122/122 PASS (637 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
+- **File Changelog:** [`2026-12-01_onboarding_readonly_uang_bebas.md`](.changelog/2026-12-01_onboarding_readonly_uang_bebas.md).
+
+### Checkpoint 2: Reveal Password Toggle, Konfirmasi Password & Disable Autocomplete Halaman Auth (2026-12-01 21:27 WIB)
+- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-01 21:51 WIB)`
+- **Agent:** Antigravity
+- **Capaian Utama:**
+  1. **Reusable `PasswordInput` (`src/components/features/auth/PasswordInput.tsx`):** Input password Neo-Brutalism dengan ikon mata toggle reveal di kanan, `pr-11` agar password panjang tidak menabrak ikon, dan default `autoComplete="off"`.
+  2. **Konfirmasi Password & Nonaktif Suggestion (`/register`, `/login`):** Tambah field konfirmasi password (`registerFormSchema`) serta matikan browser suggestion (`autoComplete="off"`, `autoCorrect="off"`, `spellCheck={false}`) pada form & seluruh input auth.
+  3. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 122/122 PASS (637 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
+- **File Changelog:** [`2026-12-01_auth_password_reveal_and_confirm.md`](.changelog/2026-12-01_auth_password_reveal_and_confirm.md).
+
+### Checkpoint 3: Auth Neo-Brutalism + DotGrid, Full-Viewport Hero & React Bits ShapeGrid Background (2026-11-30 20:54 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo`
 - **Agent:** Antigravity
 - **Capaian Utama:**
@@ -49,7 +68,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   3. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 121/121 PASS (634 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
 - **File Changelog:** [`2026-11-30_auth_brutalism_hero_shapegrid.md`](.changelog/2026-11-30_auth_brutalism_hero_shapegrid.md).
 
-### Checkpoint 2: Neo-Brutalism Theme, Sentralisasi Warna CSS Variables & Circular Theme Reveal (2026-11-29 08:08 WIB)
+### Checkpoint 4: Neo-Brutalism Theme, Sentralisasi Warna CSS Variables & Circular Theme Reveal (2026-11-29 08:08 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo`
 - **Agent:** Antigravity
 - **Capaian Utama:**
@@ -60,7 +79,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   5. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 121/121 PASS (634 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
 - **File Changelog:** [`2026-11-29_neo_brutalism_semantic_colors_and_theme_transition.md`](.changelog/2026-11-29_neo_brutalism_semantic_colors_and_theme_transition.md).
 
-### Checkpoint 3: Perombakan UI Cold Swiss Mineral & Penyederhanaan Copywriting (PLANUI Fase U1–U4) (2026-11-29 07:16 WIB)
+### Checkpoint 5: Perombakan UI Cold Swiss Mineral & Penyederhanaan Copywriting (PLANUI Fase U1–U4) (2026-11-29 07:16 WIB)
 - **Status:** `COMPLETED ✅ — Batch Authorized by Kenzo`
 - **Agent:** Antigravity
 - **Capaian Utama:**
@@ -70,33 +89,14 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   4. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 121/121 PASS (634 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
 - **File Changelog:** [`2026-11-29_cold_swiss_mineral_ui_overhaul.md`](.changelog/2026-11-29_cold_swiss_mineral_ui_overhaul.md).
 
-### Checkpoint 4: Perombakan Halaman Analitik Finansial 4-Tier (`/dashboard/analytics`) (PLANANALYTICS Fase A1–A3) (2026-11-25 20:56 WIB)
-- **Status:** `COMPLETED ✅ — Batch Authorized by Kenzo`
-- **Agent:** Antigravity
-- **Capaian Utama:**
-  1. **Query Layer Multi-Bulan (`src/lib/queries/analytics.ts`):** Memperluas `getAnalyticsDashboardData` dengan `availableMonths` dan `categoryDistributionByMonth` (per `monthId` & `"all"`) dalam 1 batch query paralel.
-  2. **Arsitektur 4-Tier Bebas Redundansi (`src/components/features/analytics/`):** Menghapus toggle global Bar/Line & grafik Pertumbuhan Tabungan yang tumpang tindih dengan Dashboard utama, menggantinya dengan Filter Tahun terpadu, 4 KPI Ringkas (`AnalyticsKpiGrid`), Grouped Bar Arus Kas (`MonthlyCashflowChart`), Donut + Ranking Pos dengan selector bulan instan (`ExpenseDonutSection`), dan Disiplin Anggaran + Tren Savings Rate (`BudgetDisciplineSection`).
-  3. **Penyelarasan Page & Skeleton:** Menambahkan `searchParams.year` + `<Suspense>` di `src/app/(dashboard)/dashboard/analytics/page.tsx` dan menyelaraskan `AnalyticsSkeleton.tsx`.
-  4. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 121/121 PASS (634 expect calls across 11 test suites), Turbopack build PASS (11/11 routes), 0 monospace utility, 0 literal emojis.
-- **File Changelog:** [`2026-11-25_redesign_analytics_4_tier.md`](.changelog/2026-11-25_redesign_analytics_4_tier.md).
-
-### Checkpoint 5: Refactor Dashboard Tier 1 — Full-Width Wealth Hero Card & Historical Wealth Trajectory Chart (PLANWEALTHCHART Fase 1–7) (2026-11-24 21:30 WIB)
-- **Status:** `COMPLETED ✅ — Batch Authorized by Kenzo`
-- **Agent:** Antigravity
-- **Capaian Utama:**
-  1. **Visualisasi Time-Series Interaktif:** Mengimplementasikan `WealthTrajectoryChart.tsx` bertenaga Recharts v3 dengan dual mode (Area Gradient Monotone vs Volume Bar), 4 timeframe responsif (Harian 30D, Mingguan 12W, Bulanan 12M, Tahunan All), dan 2-axis dashed crosshair (`ReferenceLine y={hoveredValue}`) yang memproyeksikan nominal Rupiah aktif ke sumbu Y saat kursor melayang (*hover*).
-  2. **Skema & Query Engine Snapshot Finansial:** Membangun tabel `savings_snapshots` dengan RLS & indexing ganda, centralized mutation hooks pada seluruh Server Actions mutasi tabungan/darurat/sweep, serta query time-series murni dengan *same-day collision collapse*, *baseline seeding*, dan *forward-fill gap interpolation*.
-  3. **Modular Primitives Tier 1 & Tier 2:** Merombak layout dashboard menjadi kartu lebar penuh (*Full-Width Viewport-Fitted*): `WealthHeroCard.tsx` di posisi teratas Tier 1 (dengan sub-vault inset chips dan tautan ke detail brankas) dan mereposisi `CashflowCockpitCard.tsx` tepat di bawahnya sebagai Tier 2 (dengan indikator kesehatan anggaran dan progress bar penyerapan kas).
-  4. **Penyelarasan Server Component & Skeleton:** Mengintegrasikan query snapshot ke `src/app/(dashboard)/dashboard/(overview)/page.tsx` secara paralel (`Promise.all`), menerapkan responsive height clamping (`lg:min-h-[480px]` desktop, adaptif mobile), dan memperbarui `DashboardSkeleton.tsx` untuk proteksi zero CLS.
-  5. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 118/118 PASS (608 expect calls across 10 test suites), Turbopack build PASS (11/11 routes), 0 monospace utility font, 0 literal emojis.
-- **File Changelog:** [`2026-11-24_wealth_trajectory_chart.md`](.changelog/2026-11-24_wealth_trajectory_chart.md).
-
 ---
 
 ## 📚 Rekapitulasi Arsip Milestone Lengkap
 
 | Milestone / Fase | Tanggal Selesai | Ringkasan Capaian Utama | Berkas Changelog |
 | :--- | :--- | :--- | :--- |
+| **PLANANALYTICS Fase A1–A3: Halaman Analitik Finansial 4-Tier** | 2026-11-25 | Merombak `/dashboard/analytics` menjadi 4 tier terfokus dengan filter tahun, KPI ringkas, Grouped Bar, Donut, dan Budget Discipline. | [`2026-11-25_redesign_analytics_4_tier.md`](.changelog/2026-11-25_redesign_analytics_4_tier.md) |
+| **PLANWEALTHCHART Fase 1–7: Wealth Hero Card & Trajectory Chart** | 2026-11-24 | Mengimplementasikan `WealthHeroCard`, grafik time-series `WealthTrajectoryChart`, dan snapshot `savings_snapshots` di dashboard Tier 1. | [`2026-11-24_wealth_trajectory_chart.md`](.changelog/2026-11-24_wealth_trajectory_chart.md) |
 | **Skenario SC-16: Preservasi Soft-Delete Permanen Transaksi** | 2026-11-23 | Mengeliminasi hard-delete fisik dan mempertahankan record `isDeleted = true` permanen untuk jejak audit finansial. | [`2026-11-23_sc16_permanent_soft_delete_audit_trail.md`](.changelog/2026-11-23_sc16_permanent_soft_delete_audit_trail.md) |
 | **Skenario SC-15: Proteksi Transfer Brankas Dana Darurat** | 2026-11-23 | Memblokir transfer jika target Rp 0 dan meminta konfirmasi sadar saat target 100% tercapai. | [`2026-11-23_sc15_guard_emergency_fund_transfer_zero_or_full_target.md`](.changelog/2026-11-23_sc15_guard_emergency_fund_transfer_zero_or_full_target.md) |
 | **Skenario SC-13: Proteksi Pembuatan Siklus Bulan Baru** | 2026-11-23 | Memblokir pembuatan bulan baru jika siklus aktif belum tutup buku tanpa konfirmasi sadar. | [`2026-11-23_sc13_guard_month_creation_unclosed_previous_cycle.md`](.changelog/2026-11-23_sc13_guard_month_creation_unclosed_previous_cycle.md) |

@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { register } from "@/actions/auth";
-import { registerSchema } from "@/schemas/auth.schema";
+import { registerFormSchema } from "@/schemas/auth.schema";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { AuthBackground } from "@/components/features/auth/AuthBackground";
+import { PasswordInput } from "@/components/features/auth/PasswordInput";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -16,34 +17,42 @@ export default function RegisterPage() {
     fullName: "",
     email: "",
     password: "",
+    confirmPassword: "",
   });
   const [errors, setErrors] = React.useState<{
     fullName?: string;
     email?: string;
     password?: string;
+    confirmPassword?: string;
     form?: string;
   }>({});
 
   function handleInputChange(
-    field: "fullName" | "email" | "password",
+    field: "fullName" | "email" | "password" | "confirmPassword",
     value: string
   ) {
     setFormData((prev) => ({ ...prev, [field]: value }));
-    if (errors[field] || errors.form) {
-      setErrors((prev) => ({ ...prev, [field]: undefined, form: undefined }));
+    if (errors[field] || errors.form || (field === "password" && errors.confirmPassword)) {
+      setErrors((prev) => ({
+        ...prev,
+        [field]: undefined,
+        ...(field === "password" ? { confirmPassword: undefined } : {}),
+        form: undefined,
+      }));
     }
   }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
-    const validation = registerSchema.safeParse(formData);
+    const validation = registerFormSchema.safeParse(formData);
     if (!validation.success) {
       const fieldErrors = validation.error.flatten().fieldErrors;
       setErrors({
         fullName: fieldErrors.fullName?.[0],
         email: fieldErrors.email?.[0],
         password: fieldErrors.password?.[0],
+        confirmPassword: fieldErrors.confirmPassword?.[0],
       });
       return;
     }
@@ -51,7 +60,8 @@ export default function RegisterPage() {
     setErrors({});
 
     startTransition(async () => {
-      const result = await register(formData);
+      const { fullName, email, password } = validation.data;
+      const result = await register({ fullName, email, password });
 
       if (!result.success) {
         if (result.fieldErrors) {
@@ -92,7 +102,7 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate autoComplete="off" className="space-y-4">
           {errors.form && (
             <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive">
               {errors.form}
@@ -109,6 +119,9 @@ export default function RegisterPage() {
             <input
               id="fullName"
               type="text"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
               disabled={isPending}
               placeholder="Nama Lengkap Anda"
               value={formData.fullName}
@@ -134,6 +147,10 @@ export default function RegisterPage() {
             <input
               id="email"
               type="email"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
               disabled={isPending}
               placeholder="nama@email.com"
               value={formData.email}
@@ -156,21 +173,40 @@ export default function RegisterPage() {
             >
               Password
             </label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
               disabled={isPending}
               placeholder="Minimal 6 karakter"
               value={formData.password}
               onChange={(e) => handleInputChange("password", e.target.value)}
-              className={`w-full rounded-xl bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 transition-all ${
-                errors.password
-                  ? "border-2 border-destructive focus:ring-2 focus:ring-destructive/30"
-                  : "brutal-input"
-              }`}
+              hasError={Boolean(errors.password)}
+              autoComplete="off"
             />
             {errors.password && (
               <p className="mt-1 text-xs text-destructive">{errors.password}</p>
+            )}
+          </div>
+
+          <div>
+            <label
+              htmlFor="confirmPassword"
+              className="block text-xs font-semibold text-foreground mb-1.5"
+            >
+              Konfirmasi Password
+            </label>
+            <PasswordInput
+              id="confirmPassword"
+              disabled={isPending}
+              placeholder="Ulangi password"
+              value={formData.confirmPassword}
+              onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
+              hasError={Boolean(errors.confirmPassword)}
+              autoComplete="off"
+            />
+            {errors.confirmPassword && (
+              <p className="mt-1 text-xs text-destructive">
+                {errors.confirmPassword}
+              </p>
             )}
           </div>
 

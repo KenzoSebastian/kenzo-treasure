@@ -38,5 +38,17 @@ export const registerSchema = z.object({
     .min(6, { message: "Password minimal 6 karakter" }),
 });
 
+export const registerFormSchema = registerSchema
+  .extend({
+    confirmPassword: z
+      .string({ message: "Konfirmasi password wajib diisi" })
+      .min(1, { message: "Konfirmasi password wajib diisi" }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Konfirmasi password tidak cocok",
+    path: ["confirmPassword"],
+  });
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
+export type RegisterFormInput = z.infer<typeof registerFormSchema>;

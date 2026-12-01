@@ -63,7 +63,6 @@ const TEMPLATE_GROUP_OPTIONS: Array<{
 }> = [
   { value: "pos_wajib", label: "Pos Wajib" },
   { value: "kebutuhan", label: "Kebutuhan" },
-  { value: "uang_bebas_tabungan", label: "Uang Bebas" },
 ];
 
 const GROUP_LABELS: Record<CategoryGroup, string> = {

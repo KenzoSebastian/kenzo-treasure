@@ -358,6 +358,21 @@ export async function skipOnboarding(
       };
     }
 
+    const [existingUser] = await db
+      .select({ onboardingCompletedAt: users.onboardingCompletedAt })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+
+    if (existingUser?.onboardingCompletedAt) {
+      return {
+        success: true,
+        data: {
+          skippedAt: existingUser.onboardingCompletedAt.toISOString(),
+        },
+      };
+    }
+
     const now = new Date();
     await db
       .update(users)
@@ -398,6 +413,21 @@ export async function completeOnboarding(
       return {
         success: false,
         error: "Pengguna tidak terautentikasi.",
+      };
+    }
+
+    const [existingUser] = await db
+      .select({ onboardingCompletedAt: users.onboardingCompletedAt })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+
+    if (existingUser?.onboardingCompletedAt) {
+      return {
+        success: true,
+        data: {
+          completedAt: existingUser.onboardingCompletedAt.toISOString(),
+        },
       };
     }
 

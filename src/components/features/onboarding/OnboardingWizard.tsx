@@ -20,7 +20,6 @@ import { useRouter } from "next/navigation";
 import {
   Wallet,
   ShieldCheck,
-  Layers,
   CreditCard,
   Plus,
   Trash2,
@@ -69,18 +68,27 @@ export interface OnboardingWizardProps {
   userName?: string;
   initialBaseSalary?: number | null;
   initialEmergencyFundTarget?: number;
+  initialTemplates?: Array<{
+    id: string;
+    name: string;
+    icon: string;
+    group: CategoryGroup;
+    targetBudget: number;
+    sortOrder: number;
+    isActive?: boolean;
+  }>;
 }
 
 const GROUP_OPTIONS: Array<{ value: CategoryGroup; label: string }> = [
   { value: "pos_wajib", label: "Pos Wajib" },
   { value: "kebutuhan", label: "Kebutuhan" },
-  { value: "uang_bebas_tabungan", label: "Uang Bebas" },
 ];
 
 export function OnboardingWizard({
   userName,
   initialBaseSalary,
   initialEmergencyFundTarget,
+  initialTemplates,
 }: OnboardingWizardProps) {
   const router = useRouter();
   const [step, setStep] = React.useState<1 | 2 | 3>(1);
@@ -92,7 +100,27 @@ export function OnboardingWizard({
   );
   const [initialFreeSavingsRaw, setInitialFreeSavingsRaw] = React.useState("0");
   const [initialEmergencyRaw, setInitialEmergencyRaw] = React.useState("0");
-  const [templates, setTemplates] = React.useState<OnboardingTemplateItem[]>([]);
+  const [templates, setTemplates] = React.useState<OnboardingTemplateItem[]>(
+    () =>
+      (initialTemplates ?? [])
+        .filter((t) => t.isActive !== false && t.group !== "uang_bebas_tabungan")
+        .map((t, idx) => {
+          const base = Math.max(0, initialBaseSalary ?? 0);
+          return {
+            id: t.id,
+            name: t.name,
+            icon: t.icon,
+            group: t.group,
+            targetBudget: t.targetBudget,
+            sortOrder: t.sortOrder ?? idx + 1,
+            targetMode: "rp",
+            targetPercent:
+              base > 0
+                ? Math.min(100, Math.round((t.targetBudget / base) * 100))
+                : 0,
+          };
+        })
+  );
   const [liabilities, setLiabilities] = React.useState<
     OnboardingLiabilityItem[]
   >([]);
@@ -151,18 +179,7 @@ export function OnboardingWizard({
     patch: Partial<OnboardingTemplateItem>
   ) => {
     setTemplates((prev) =>
-      prev.map((item) => {
-        if (item.id === id) {
-          return { ...item, ...patch };
-        }
-        if (
-          patch.group === "uang_bebas_tabungan" &&
-          item.group === "uang_bebas_tabungan"
-        ) {
-          return { ...item, group: "kebutuhan" };
-        }
-        return item;
-      })
+      prev.map((item) => (item.id === id ? { ...item, ...patch } : item))
     );
     setErrorMsg(null);
   };
@@ -197,7 +214,8 @@ export function OnboardingWizard({
     setErrorMsg(null);
   };
 
-  const handleNextStep = () => {
+  const handleNextStep = (e?: React.MouseEvent<HTMLButtonElement>) => {
+    e?.preventDefault();
     setErrorMsg(null);
     if (step === 1) {
       if (baseSalary < 0 || emergencyFundTarget < 0) {
@@ -209,10 +227,10 @@ export function OnboardingWizard({
     }
 
     if (step === 2) {
-      const cleaned = templates.filter((t) => t.name.trim().length >= 2);
-      if (cleaned.length === 0) {
+      const hasInvalidRow = templates.some((t) => t.name.trim().length < 2);
+      if (hasInvalidRow) {
         setErrorMsg(
-          "Tambahkan minimal 1 template pos anggaran dengan nama minimal 2 karakter."
+          "Setiap pos anggaran wajib memiliki nama minimal 2 karakter atau hapus baris kosong."
         );
         return;
       }
@@ -236,26 +254,28 @@ export function OnboardingWizard({
 
   const handleComplete = (e: React.FormEvent) => {
     e.preventDefault();
+    if (step < 3) {
+      handleNextStep();
+      return;
+    }
     setErrorMsg(null);
 
-    const validTemplates = templates
-      .map((tpl, idx) => ({
-        name: tpl.name.trim(),
-        icon: tpl.icon || "wallet",
-        group: tpl.group,
-        targetBudget:
-          tpl.group === "uang_bebas_tabungan"
-            ? Math.max(0, remainingUnallocated)
-            : Math.max(0, tpl.targetBudget),
-        sortOrder: idx + 1,
-      }))
-      .filter((tpl) => tpl.name.length >= 2);
-
-    if (validTemplates.length === 0) {
-      setErrorMsg("Minimal 1 template pos anggaran wajib memiliki nama valid.");
+    const hasInvalidRow = templates.some((tpl) => tpl.name.trim().length < 2);
+    if (hasInvalidRow) {
+      setErrorMsg(
+        "Setiap pos anggaran wajib memiliki nama minimal 2 karakter atau hapus baris kosong."
+      );
       setStep(2);
       return;
     }
+
+    const validTemplates = templates.map((tpl, idx) => ({
+      name: tpl.name.trim(),
+      icon: tpl.icon || "wallet",
+      group: tpl.group === "pos_wajib" ? ("pos_wajib" as const) : ("kebutuhan" as const),
+      targetBudget: Math.max(0, tpl.targetBudget),
+      sortOrder: idx + 1,
+    }));
 
     for (const liab of liabilities) {
       if (liab.name.trim().length < 2) {
@@ -586,22 +606,10 @@ export function OnboardingWizard({
                 </div>
               </div>
 
-              {/* Daftar Baris Pos Anggaran (2 Baris per Card) atau Empty State */}
-              {templates.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border/70 bg-muted/15 p-6 text-center space-y-1.5">
-                  <Layers className="size-6 mx-auto text-muted-foreground/60" />
-                  <p className="text-xs font-semibold text-foreground">
-                    Belum ada pos anggaran rutin
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Mulai susun dari kosong sesuai kebutuhan finansial Anda.
-                    Klik tombol di bawah untuk menambah pos anggaran pertama.
-                  </p>
-                </div>
-              ) : (
+              {/* Daftar Baris Pos Anggaran Tambahan User */}
+              {templates.length > 0 && (
                 <div className="space-y-3">
                   {templates.map((tpl) => {
-                    const isFreeBudget = tpl.group === "uang_bebas_tabungan";
                     const isPickingIcon = activeIconRowId === tpl.id;
                     return (
                       <div
@@ -671,41 +679,7 @@ export function OnboardingWizard({
                           </div>
 
                           <div className="w-full sm:w-auto shrink-0 flex items-center">
-                            {isFreeBudget ? (
-                              <div className="flex h-9 w-full sm:w-auto items-center justify-between gap-2.5 rounded-xl border border-success/30 bg-success/10 px-3 text-xs font-bold text-success tabular-nums">
-                                <span className="text-[11px] font-semibold text-success/80">
-                                  Sisa Otomatis:
-                                </span>
-                                <div className="flex items-center gap-1.5">
-                                  <span>
-                                    {formatRupiah(
-                                      Math.max(0, remainingUnallocated)
-                                    )}
-                                  </span>
-                                  {baseSalary > 0 && (
-                                    <span className="text-[10px] font-medium text-success/70">
-                                      (≈{" "}
-                                      {Math.min(
-                                        100,
-                                        Math.max(
-                                          0,
-                                          Math.round(
-                                            (Math.max(
-                                              0,
-                                              remainingUnallocated
-                                            ) /
-                                              baseSalary) *
-                                              100
-                                          )
-                                        )
-                                      )}
-                                      %)
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="flex h-9 w-full sm:w-64 shrink-0 items-center rounded-xl border border-input bg-transparent dark:bg-input/30 overflow-hidden focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40 transition-all shadow-2xs">
+                            <div className="flex h-9 w-full sm:w-64 shrink-0 items-center rounded-xl border border-input bg-transparent dark:bg-input/30 overflow-hidden focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40 transition-all shadow-2xs">
                                 {/* Toggle Mode: Rp vs % Gaji dengan Animasi Transisi Sliding Pill */}
                                 <div className="relative inline-flex h-full items-center bg-muted/40 p-1 border-r border-border/60 shrink-0 select-none">
                                   {/* Sliding Indicator Pill */}
@@ -893,7 +867,6 @@ export function OnboardingWizard({
                                   </div>
                                 )}
                               </div>
-                            )}
                           </div>
                         </div>
 
@@ -1101,6 +1074,7 @@ export function OnboardingWizard({
 
             {step < 3 ? (
               <Button
+                key="btn-next-step"
                 type="button"
                 size="sm"
                 onClick={handleNextStep}
@@ -1111,6 +1085,7 @@ export function OnboardingWizard({
               </Button>
             ) : (
               <Button
+                key="btn-submit-onboarding"
                 type="submit"
                 size="sm"
                 disabled={isSubmitting || isSkipping}

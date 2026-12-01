@@ -8,6 +8,7 @@ import { login } from "@/actions/auth";
 import { loginSchema } from "@/schemas/auth.schema";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { AuthBackground } from "@/components/features/auth/AuthBackground";
+import { PasswordInput } from "@/components/features/auth/PasswordInput";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -88,7 +89,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate autoComplete="off" className="space-y-4">
           {errors.form && (
             <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive">
               {errors.form}
@@ -105,6 +106,10 @@ export default function LoginPage() {
             <input
               id="email"
               type="email"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
               disabled={isPending}
               placeholder="nama@email.com"
               value={formData.email}
@@ -127,18 +132,14 @@ export default function LoginPage() {
             >
               Password
             </label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
               disabled={isPending}
               placeholder="••••••••"
               value={formData.password}
               onChange={(e) => handleInputChange("password", e.target.value)}
-              className={`w-full rounded-xl bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 transition-all ${
-                errors.password
-                  ? "border-2 border-destructive focus:ring-2 focus:ring-destructive/30"
-                  : "brutal-input"
-              }`}
+              hasError={Boolean(errors.password)}
+              autoComplete="off"
             />
             {errors.password && (
               <p className="mt-1 text-xs text-destructive">{errors.password}</p>

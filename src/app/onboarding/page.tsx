@@ -32,12 +32,17 @@ export default async function OnboardingPage() {
     () => null
   );
 
+  if (setup?.onboardingCompletedAt) {
+    redirect("/dashboard");
+  }
+
   return (
     <main className="min-h-dvh bg-background text-foreground">
       <OnboardingWizard
         userName={setup?.name ?? sessionResult.data.name}
         initialBaseSalary={setup?.defaultBaseSalary ?? 0}
         initialEmergencyFundTarget={setup?.emergencyFundTarget ?? 0}
+        initialTemplates={setup?.templates ?? []}
       />
     </main>
   );

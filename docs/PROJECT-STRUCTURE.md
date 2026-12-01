@@ -97,7 +97,8 @@ kenzo-treasure/
 │   │   │   └── index.ts
 │   │   └── features/
 │   │       ├── __tests__/            # frontend-phases-f7-f18.test.tsx
-│   │       ├── landing/              # Komponen Halaman Depan Publik (Fase F3 & R2)
+│   │       ├── auth/                 # AuthBackground (DotGrid), PasswordInput (reveal toggle)
+│   │       ├── landing/              # Komponen Halaman Depan Publik + HeroBackground (ShapeGrid) (Fase F3 & R2)
 │   │       ├── onboarding/           # OnboardingWizard, index.ts (Fase R3 & R10)
 │   │       ├── months/               # MonthSelector, CreateMonthDialog, MonthNavigationContext, DashboardMonthShell, index.ts (Fase F5, R5 & R10)
 │   │       ├── dashboard/            # ExecutiveSummaryCard, CashflowSummaryCard, DashboardHubCard, __tests__/, index.ts (Fase F6 & R9)

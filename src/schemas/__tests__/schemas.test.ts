@@ -2,6 +2,7 @@ import { describe, it, expect } from "bun:test";
 import {
   loginSchema,
   registerSchema,
+  registerFormSchema,
   createMonthSchema,
   closeMonthSchema,
   createIncomeSchema,
@@ -48,6 +49,29 @@ describe("Shared Zod Schemas Validation (Client-Server Contract)", () => {
         password: "securepassword",
       });
       expect(result.success).toBe(true);
+    });
+
+    it("should validate registerFormSchema and reject mismatched confirmPassword", () => {
+      const valid = registerFormSchema.safeParse({
+        fullName: "Pengguna Treasury",
+        email: "user@treasury.app",
+        password: "securepassword",
+        confirmPassword: "securepassword",
+      });
+      expect(valid.success).toBe(true);
+
+      const mismatched = registerFormSchema.safeParse({
+        fullName: "Pengguna Treasury",
+        email: "user@treasury.app",
+        password: "securepassword",
+        confirmPassword: "differentpassword",
+      });
+      expect(mismatched.success).toBe(false);
+      if (!mismatched.success) {
+        expect(mismatched.error.flatten().fieldErrors.confirmPassword?.[0]).toBe(
+          "Konfirmasi password tidak cocok"
+        );
+      }
     });
   });
 
