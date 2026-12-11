@@ -8,6 +8,7 @@
  */
 
 import type { BudgetStatus } from "@/lib/financial-calculations";
+import type { MonthCycle } from "@/lib/month-cycle";
 import type { TransactionItem } from "./transaction";
 
 export interface MonthSummary {
@@ -16,6 +17,9 @@ export interface MonthSummary {
   name: string;
   year: number;
   monthIndex: number;
+  startDate?: string | null;
+  /** Rentang tanggal siklus hasil hitung `resolveMonthCycle`. */
+  cycle?: MonthCycle;
   isClosed: boolean;
   sweptAmount?: number;
   createdAt: Date;

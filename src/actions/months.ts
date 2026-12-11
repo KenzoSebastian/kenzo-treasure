@@ -36,6 +36,11 @@ import {
   calculateMonthSweep,
   DEFAULT_EMERGENCY_FUND_TARGET,
 } from "@/lib/financial-calculations";
+import {
+  calculateCycleStartDate,
+  validateCycleStartDate,
+} from "@/lib/month-cycle";
+import { getUserPayday } from "@/lib/queries/month-cycles";
 import { recordSavingsSnapshot } from "@/lib/savings-snapshots";
 import {
   generateMonthCategories,
@@ -76,6 +81,7 @@ export async function createMonthlyCycle(
   let monthIndex: number;
   let explicitBaseSalary: number | undefined;
   let customName: string | undefined;
+  let explicitStartDate: string | undefined;
   let allowUnclosedPrevious = false;
 
   if (typeof param1 === "string") {
@@ -98,6 +104,7 @@ export async function createMonthlyCycle(
     monthIndex = parsed.data.monthIndex;
     explicitBaseSalary = parsed.data.baseSalary;
     customName = parsed.data.name;
+    explicitStartDate = parsed.data.startDate;
     allowUnclosedPrevious = Boolean(parsed.data.allowUnclosedPrevious);
   }
 
@@ -139,6 +146,7 @@ export async function createMonthlyCycle(
         name: months.name,
         year: months.year,
         monthIndex: months.monthIndex,
+        startDate: months.startDate,
       })
       .from(months)
       .where(eq(months.userId, resolvedUserId))
@@ -156,6 +164,24 @@ export async function createMonthlyCycle(
           error: `Tidak dapat membuat siklus "${monthName}" karena lebih lama dari siklus terakhir ("${latestExistingMonth.name}").`,
         };
       }
+    }
+
+    const payday = await getUserPayday(db, resolvedUserId);
+    const startDate =
+      explicitStartDate ?? calculateCycleStartDate(year, monthIndex, payday);
+    const startDateError = validateCycleStartDate({
+      startDate,
+      year,
+      monthIndex,
+      payday,
+      previousMonth: latestExistingMonth,
+    });
+    if (startDateError) {
+      return {
+        success: false,
+        error: startDateError,
+        fieldErrors: { startDate: [startDateError] },
+      };
     }
 
     // Invarian SC-13: Periksa apakah ada siklus bulan aktif yang belum ditutup buku
@@ -215,19 +241,19 @@ export async function createMonthlyCycle(
           name: monthName,
           year,
           monthIndex,
+          startDate,
           isClosed: false,
         })
         .returning();
 
       // Buat baris gaji pokok di tabel `incomes` jika nominal > 0
-      const firstDayOfMonth = `${year}-${String(monthIndex).padStart(2, "0")}-01`;
       if (resolvedBaseSalary > 0) {
         await tx.insert(incomes).values({
           monthId: newMonth.id,
           userId: resolvedUserId,
           source: "Gaji Pokok",
           amount: resolvedBaseSalary,
-          date: firstDayOfMonth,
+          date: startDate,
           isBaseSalary: true,
         });
       }

@@ -21,6 +21,10 @@ Dokumen ini adalah aturan absolut untuk seluruh operasi, kalkulasi, mutasi, dan 
 ## 2. Siklus Bulanan & Lembar Kerja Terisolasi (`months`)
 
 - **Identitas Siklus:** Setiap bulan kerja terikat unik pada kombinasi `(user_id, year, month_index)`. Dilarang menduplikasi siklus bulan untuk tahun dan indeks yang sama.
+- **Siklus dari Gajian ke Gajian:** Siklus dimulai pada tanggal gajian, bukan tanggal 1. Nama siklus mengikuti bulan yang dibiayai: gajian setelah tanggal 15 membuka siklus bulan berikutnya (gaji 28 Des → siklus Januari, 28 Des–27 Jan).
+  - `users.payday` hanya jadwal untuk siklus baru. Tanggal mulai aktual disimpan di `months.start_date` (kosong = tanggal 1, siklus lama) dan tidak bergeser saat `payday` diganti.
+  - Rentang siklus wajib dihitung lewat `src/lib/month-cycle.ts` (server: `getMonthCycle`). Dilarang menganggap siklus = bulan kalender dari `year`/`month_index`.
+  - Agregasi uang dikelompokkan berdasarkan `month_id`, bukan tanggal transaksi.
 - **Baseline Zero-Based Budgeting:** Saat siklus bulan baru dibuat, sistem menginisialisasi pemasukan dasar (`💵 Gaji Pokok: Rp 4.000.000`) dan membaginya habis ke pos anggaran aktif sesuai template baseline.
 - **3 Kelompok Pos Anggaran (`category_group`):**
   1. `pos_wajib` — Kewajiban spiritual, cicilan, dan tagihan operasional primer (Perpuluhan, Listrik, Cicilan).

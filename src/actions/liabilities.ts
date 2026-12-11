@@ -38,11 +38,12 @@ import {
 } from "@/schemas/liability.schema";
 import { resolveCategoryIconKey } from "@/lib/category-icons";
 import { executeCategoryTransactionTx } from "@/lib/category-transaction-tx";
+import { formatRupiah } from "@/lib/financial-calculations";
 import {
   isDateWithinMonthCycle,
   resolveDefaultCycleDate,
-  formatRupiah,
-} from "@/lib/financial-calculations";
+} from "@/lib/month-cycle";
+import { getMonthCycle } from "@/lib/queries/month-cycles";
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
 import {
   getLiabilities,
@@ -317,17 +318,10 @@ export async function recordInstallmentPayment(
       if (monthId && !transactionId) {
         const targetMonth = await lockOpenMonth(tx, monthId, userId);
 
-        const txDate =
-          date ??
-          resolveDefaultCycleDate(targetMonth.year, targetMonth.monthIndex);
+        const cycle = await getMonthCycle(tx, userId, targetMonth);
+        const txDate = date ?? resolveDefaultCycleDate(cycle);
 
-        if (
-          !isDateWithinMonthCycle(
-            txDate,
-            targetMonth.year,
-            targetMonth.monthIndex
-          )
-        ) {
+        if (!isDateWithinMonthCycle(txDate, cycle)) {
           throw new Error("INVALID_CYCLE_DATE");
         }
 

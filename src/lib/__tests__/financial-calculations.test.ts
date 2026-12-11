@@ -20,7 +20,6 @@ import {
   calculateMonthSweep,
   calculateResidualFreeBudget,
   calculateBudgetShortfall,
-  resolveDefaultCycleDate,
   DEFAULT_EMERGENCY_FUND_TARGET,
 } from "../financial-calculations";
 import {
@@ -281,12 +280,6 @@ describe("Financial Calculation Engine & Icon Registry (Kenzo Treasury Invariant
       expect(calculateMonthSweep(5000000, 0)).toBe(5000000);
       expect(calculateMonthSweep(5000000, 1867000)).toBe(3133000);
       expect(calculateMonthSweep(5000000, 6000000)).toBe(0);
-    });
-
-    it("should resolve default cycle date to today in Asia/Jakarta for current cycle or 01 for other cycles", () => {
-      const refNow = new Date("2026-10-18T10:00:00+07:00");
-      expect(resolveDefaultCycleDate(2026, 10, refNow)).toBe("2026-10-18");
-      expect(resolveDefaultCycleDate(2026, 8, refNow)).toBe("2026-08-01");
     });
   });
 

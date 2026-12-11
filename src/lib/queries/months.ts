@@ -20,6 +20,8 @@ import {
   transactions,
 } from "@/db/schema";
 import { getCachedUserId } from "./auth";
+import { getMonthCycle, getUserPayday } from "./month-cycles";
+import { resolveMonthCycle } from "@/lib/month-cycle";
 import {
   calculateRemainingBudget,
   getBudgetStatus,
@@ -143,6 +145,8 @@ export async function getMonthDetailById(
       error: "Siklus bulan tidak ditemukan",
     };
   }
+
+  const cycle = await getMonthCycle(db, userId, targetMonth);
 
   // 1. Ambil seluruh pemasukan bulan ini
   const monthIncomes = await db
@@ -296,6 +300,7 @@ export async function getMonthDetailById(
     success: true,
     data: {
       ...targetMonth,
+      cycle,
       incomes: monthIncomes,
       categories: sortedCategories,
       totalIncome,
@@ -326,15 +331,22 @@ export async function getAllMonths(
   }
 
   try {
-    const list = await db
-      .select()
-      .from(months)
-      .where(eq(months.userId, resolvedUserId))
-      .orderBy(desc(months.year), desc(months.monthIndex));
+    const [list, payday] = await Promise.all([
+      db
+        .select()
+        .from(months)
+        .where(eq(months.userId, resolvedUserId))
+        .orderBy(desc(months.year), desc(months.monthIndex)),
+      getUserPayday(db, resolvedUserId),
+    ]);
 
     return {
       success: true,
-      data: list,
+      // Urutan terbaru dulu, sehingga siklus berikutnya berada tepat sebelum barisnya.
+      data: list.map((month, index) => ({
+        ...month,
+        cycle: resolveMonthCycle(month, list[index - 1], payday),
+      })),
     };
   } catch (err: unknown) {
     console.error("Gagal mengambil daftar riwayat bulan:", err);

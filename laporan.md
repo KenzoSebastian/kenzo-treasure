@@ -40,7 +40,19 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 
 ## 📝 Log Checkpoint Terbaru (Maksimal 5 Checkpoint Aktif)
 
-### Checkpoint 1: Perbaikan Integritas Uang, Validasi Sesi, Antrean Offline, RLS & Lint (2026-12-11 20:06 WIB)
+### Checkpoint 1: Siklus Bulanan Berdasarkan Tanggal Gajian (2026-12-11 20:36 WIB)
+- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-11 21:14 WIB)`
+- **Agent:** Claude Code
+- **Capaian Utama:**
+  1. **Siklus dari gajian ke gajian:** gaji 28 Des membuka siklus Januari (28 Des–27 Jan), sehingga belanja 29–31 Des memakai anggaran Januari.
+  2. **Tanggal mulai per siklus:** terisi dari tanggal gajian (diisi di onboarding atau Pengaturan) dan bisa diubah saat gaji cair lebih cepat atau telat.
+  3. **Kalender Shadcn:** ketiga field tanggal memakai `DatePicker`; di form pengeluaran dan buat bulan, tanggal yang akan ditolak server tidak bisa dipilih.
+  4. **Migrasi `0006`:** dijalankan ke database asli atas izin Kenzo (20:35 WIB); data dan total uang identik.
+  5. **Verifikasi:** `tsc` PASS, `bun test` 154 PASS / 21 skip, test integrasi PostgreSQL lokal 19 PASS, build PASS.
+- **Belum dilakukan:** uji manual UI.
+- **File Changelog:** [`2026-12-11_payday_based_month_cycle.md`](.changelog/2026-12-11_payday_based_month_cycle.md).
+
+### Checkpoint 2: Perbaikan Integritas Uang, Validasi Sesi, Antrean Offline, RLS & Lint (2026-12-11 20:06 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-11 20:18 WIB)`
 - **Agent:** Claude Code
 - **Capaian Utama:**
@@ -49,10 +61,10 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   3. **Aksi bersamaan:** baris bulan, wishlist, dan tabungan dikunci sebelum dihitung (`src/lib/row-locks.ts`).
   4. **Antrean offline:** pengeluaran tersimpan di perangkat dan dikirim ulang tanpa tercatat dobel.
   5. **Verifikasi:** `tsc` PASS, `bun test` 138 PASS / 17 skip, test integrasi PostgreSQL lokal 15 PASS, `oxlint` 0 error, build PASS dengan biner SWC sementara.
-- **Belum dilakukan:** migrasi RLS `0005` ke database asli (perlu izin terpisah).
+- **Migrasi RLS `0005`:** dijalankan ke database asli atas izin Kenzo (2026-12-11 20:20 WIB).
 - **File Changelog:** [`2026-12-11_money_integrity_session_guard_and_offline_queue.md`](.changelog/2026-12-11_money_integrity_session_guard_and_offline_queue.md).
 
-### Checkpoint 2: Penyederhanaan Onboarding, Fix Premature Submit, Hydration & Redirect Guard (2026-12-01 21:50 WIB)
+### Checkpoint 3: Penyederhanaan Onboarding, Fix Premature Submit, Hydration & Redirect Guard (2026-12-01 21:50 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-01 21:51 WIB)`
 - **Agent:** Antigravity
 - **Capaian Utama:**
@@ -62,7 +74,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   4. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 122/122 PASS (637 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
 - **File Changelog:** [`2026-12-01_onboarding_readonly_uang_bebas.md`](.changelog/2026-12-01_onboarding_readonly_uang_bebas.md).
 
-### Checkpoint 3: Reveal Password Toggle, Konfirmasi Password & Disable Autocomplete Halaman Auth (2026-12-01 21:27 WIB)
+### Checkpoint 4: Reveal Password Toggle, Konfirmasi Password & Disable Autocomplete Halaman Auth (2026-12-01 21:27 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-01 21:51 WIB)`
 - **Agent:** Antigravity
 - **Capaian Utama:**
@@ -71,7 +83,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   3. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 122/122 PASS (637 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
 - **File Changelog:** [`2026-12-01_auth_password_reveal_and_confirm.md`](.changelog/2026-12-01_auth_password_reveal_and_confirm.md).
 
-### Checkpoint 4: Auth Neo-Brutalism + DotGrid, Full-Viewport Hero & React Bits ShapeGrid Background (2026-11-30 20:54 WIB)
+### Checkpoint 5: Auth Neo-Brutalism + DotGrid, Full-Viewport Hero & React Bits ShapeGrid Background (2026-11-30 20:54 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo`
 - **Agent:** Antigravity
 - **Capaian Utama:**
@@ -80,23 +92,13 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   3. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 121/121 PASS (634 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
 - **File Changelog:** [`2026-11-30_auth_brutalism_hero_shapegrid.md`](.changelog/2026-11-30_auth_brutalism_hero_shapegrid.md).
 
-### Checkpoint 5: Neo-Brutalism Theme, Sentralisasi Warna CSS Variables & Circular Theme Reveal (2026-11-29 08:08 WIB)
-- **Status:** `COMPLETED ✅ — Approved by Kenzo`
-- **Agent:** Antigravity
-- **Capaian Utama:**
-  1. **Neo-Brutalism Primary Orange (`globals.css`, `ui/*`):** Menambahkan `.brutal-card`, `.brutal-card-interactive`, `.brutal-btn`, `.brutal-surface`, `.brutal-input` dengan border & offset shadow Primary Orange (`#c2410c` Light / `#ea580c` Dark), tombol berlatar primary teks putih, dan modal/sheet border-only dengan tombol Close brutalism.
-  2. **Sentralisasi Penuh Semantic Colors:** Menghapus seluruh warna hardcoded (`emerald-*`, `amber-*`, `rose-*`, `blue-*`, hex) di fitur dashboard, analytics, categories, savings, wishlists, liabilities, incomes, settings, onboarding, & landing page ke token `globals.css` (`--success`, `--warning`, `--destructive`, `--chart-1..5`).
-  3. **Circular Theme Reveal (`ThemeToggle.tsx`):** Menambahkan animasi `document.startViewTransition` (`clipPath` circle expand 480ms dari titik klik) + rotasi ikon `Sun`/`Moon`.
-  4. **Dokumentasi & Rules:** Memperbarui `docs/DESIGN-SYSTEM.md` (v1.2.0) dan `.agents/rules/frontend-design.md`.
-  5. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 121/121 PASS (634 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
-- **File Changelog:** [`2026-11-29_neo_brutalism_semantic_colors_and_theme_transition.md`](.changelog/2026-11-29_neo_brutalism_semantic_colors_and_theme_transition.md).
-
 ---
 
 ## 📚 Rekapitulasi Arsip Milestone Lengkap
 
 | Milestone / Fase | Tanggal Selesai | Ringkasan Capaian Utama | Berkas Changelog |
 | :--- | :--- | :--- | :--- |
+| **Neo-Brutalism Theme & Circular Theme Reveal** | 2026-11-29 | Warna terpusat di CSS variables semantik, tema Neo-Brutalism, dan transisi tema melingkar. | [`2026-11-29_neo_brutalism_semantic_colors_and_theme_transition.md`](.changelog/2026-11-29_neo_brutalism_semantic_colors_and_theme_transition.md) |
 | **PLANUI Fase U1–U4: Cold Swiss Mineral & Penyederhanaan Copywriting** | 2026-11-29 | Palet dan elevasi kartu baru, primitives & navbar diselaraskan, istilah teknis di UI diganti bahasa sehari-hari. | [`2026-11-29_cold_swiss_mineral_ui_overhaul.md`](.changelog/2026-11-29_cold_swiss_mineral_ui_overhaul.md) |
 | **PLANANALYTICS Fase A1–A3: Halaman Analitik Finansial 4-Tier** | 2026-11-25 | Merombak `/dashboard/analytics` menjadi 4 tier terfokus dengan filter tahun, KPI ringkas, Grouped Bar, Donut, dan Budget Discipline. | [`2026-11-25_redesign_analytics_4_tier.md`](.changelog/2026-11-25_redesign_analytics_4_tier.md) |
 | **PLANWEALTHCHART Fase 1–7: Wealth Hero Card & Trajectory Chart** | 2026-11-24 | Mengimplementasikan `WealthHeroCard`, grafik time-series `WealthTrajectoryChart`, dan snapshot `savings_snapshots` di dashboard Tier 1. | [`2026-11-24_wealth_trajectory_chart.md`](.changelog/2026-11-24_wealth_trajectory_chart.md) |

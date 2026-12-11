@@ -7,6 +7,12 @@
 import { z } from "zod";
 import { categoryGroupSchema } from "./category.schema";
 
+export const paydaySchema = z.coerce
+  .number({ message: "Tanggal gajian wajib diisi" })
+  .int({ message: "Tanggal gajian harus angka bulat" })
+  .min(1, { message: "Tanggal gajian minimal 1" })
+  .max(31, { message: "Tanggal gajian maksimal 31" });
+
 export const updateFinanceDefaultsSchema = z.object({
   defaultBaseSalary: z.coerce
     .number({ message: "Gaji pokok default wajib diisi" })
@@ -17,6 +23,7 @@ export const updateFinanceDefaultsSchema = z.object({
     .number({ message: "Target dana darurat wajib diisi" })
     .int({ message: "Target dana darurat harus berupa integer bulat" })
     .min(0, { message: "Target dana darurat tidak boleh negatif" }),
+  payday: paydaySchema.optional(),
 });
 
 export const upsertBudgetTemplateSchema = z.object({

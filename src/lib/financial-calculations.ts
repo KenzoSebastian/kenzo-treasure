@@ -536,70 +536,8 @@ export function calculateMonthSweep(
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
-   8. VALIDASI BATAS TANGGAL SIKLUS BULAN & SKOR DISIPLIN ANGGARAN
+   8. SKOR DISIPLIN ANGGARAN
    ══════════════════════════════════════════════════════════════════════════════ */
-
-/**
- * Menentukan tanggal default transaksi (`YYYY-MM-DD`) berbasis zona waktu
- * `Asia/Jakarta` (WIB) yang selalu patuh terhadap `Strict Month-Date Boundary`
- * (`year` dan `monthIndex` 1–12).
- */
-export function resolveDefaultCycleDate(
-  year?: number,
-  monthIndex?: number,
-  referenceDate: Date = new Date()
-): string {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  const jakartaDateStr = formatter.format(referenceDate); // YYYY-MM-DD
-
-  if (!year || !monthIndex) {
-    return jakartaDateStr;
-  }
-
-  const [jYearStr, jMonthStr] = jakartaDateStr.split("-");
-  const jYear = Number(jYearStr);
-  const jMonth = Number(jMonthStr);
-
-  if (jYear === year && jMonth === monthIndex) {
-    return jakartaDateStr;
-  }
-
-  const mm = String(monthIndex).padStart(2, "0");
-  return `${year}-${mm}-01`;
-}
-
-/**
- * Memvalidasi apakah tanggal transaksi (`YYYY-MM-DD`) berada tepat di dalam
- * rentang kalender tahun (`year`) dan bulan (`monthIndex` 1–12) dari siklus bulan terkait.
- * Mencegah transaksi lintas bulan mencemari lembar kerja siklus yang salah (Strict Month-Date Boundary).
- */
-export function isDateWithinMonthCycle(
-  dateStr: string,
-  year: number,
-  monthIndex: number
-): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    return false;
-  }
-
-  const [yStr, mStr, dStr] = dateStr.split("-");
-  const parsedYear = Number(yStr);
-  const parsedMonth = Number(mStr);
-  const parsedDay = Number(dStr);
-
-  if (parsedYear !== year || parsedMonth !== monthIndex) {
-    return false;
-  }
-
-  // Hitung jumlah hari valid pada bulan dan tahun tersebut
-  const maxDaysInMonth = new Date(Date.UTC(year, monthIndex, 0)).getUTCDate();
-  return parsedDay >= 1 && parsedDay <= maxDaysInMonth;
-}
 
 /**
  * Menghitung skor disiplin anggaran (0 - 100) berdasarkan kepatuhan pos dan rasio tabungan:

@@ -304,6 +304,7 @@ async function DashboardMonthContent({
                 currentMonthId={currentMonthDetail?.id}
                 isClosed={currentMonthDetail?.isClosed}
                 defaultBaseSalary={defaultSalary}
+                payday={setup?.payday}
               />
             </div>
 
@@ -313,6 +314,7 @@ async function DashboardMonthContent({
               <CreateMonthDialog
                 latestMonth={monthsList[0] ?? null}
                 defaultBaseSalary={defaultSalary}
+                payday={setup?.payday}
                 trigger={
                   <Button
                     type="button"
@@ -370,8 +372,7 @@ async function DashboardMonthContent({
                   userId={userId}
                   monthId={currentMonthDetail.id}
                   isClosed={currentMonthDetail.isClosed}
-                  cycleYear={currentMonthDetail.year}
-                  cycleMonthIndex={currentMonthDetail.monthIndex}
+                  cycle={currentMonthDetail.cycle}
                   categories={quickCategories}
                   trigger={
                     <Button
@@ -466,6 +467,7 @@ async function DashboardMonthContent({
             </div>
             <CreateMonthDialog
               defaultBaseSalary={defaultSalary}
+              payday={setup?.payday}
               trigger={
                 <Button
                   size="sm"
@@ -503,8 +505,7 @@ async function DashboardMonthContent({
           isClosed={currentMonthDetail?.isClosed}
           baseSalary={baseSalary}
           incomes={currentMonthDetail?.incomes}
-          cycleYear={currentMonthDetail?.year}
-          cycleMonthIndex={currentMonthDetail?.monthIndex}
+          cycle={currentMonthDetail?.cycle}
         />
 
         {/* 4. Seksi Pos Anggaran & Sub-List Transaksi (Fase F7 & F9) */}
@@ -618,8 +619,7 @@ async function DashboardMonthContent({
             userId={userId}
             monthId={currentMonthDetail.id}
             isClosed={currentMonthDetail.isClosed}
-            cycleYear={currentMonthDetail.year}
-            cycleMonthIndex={currentMonthDetail.monthIndex}
+            cycle={currentMonthDetail.cycle}
             categories={quickCategories}
             floatingMobile
           />

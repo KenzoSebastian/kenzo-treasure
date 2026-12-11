@@ -26,6 +26,12 @@ export const createMonthSchema = z.object({
     .int({ message: "Indeks bulan harus integer bulat" })
     .min(1, { message: "Indeks bulan minimal 1 (Januari)" })
     .max(12, { message: "Indeks bulan maksimal 12 (Desember)" }),
+  startDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, {
+      message: "Format tanggal mulai harus YYYY-MM-DD",
+    })
+    .optional(),
   name: z
     .string()
     .trim()

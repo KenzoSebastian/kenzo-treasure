@@ -8,11 +8,13 @@ import {
   type UserBudgetTemplate,
 } from "@/db/schema";
 import { DEFAULT_EMERGENCY_FUND_TARGET } from "@/lib/financial-calculations";
+import { DEFAULT_PAYDAY } from "@/lib/month-cycle";
 import { resolveAuthenticatedUserId } from "./months";
 
 export interface UserFinanceSetup {
   name: string;
   defaultBaseSalary: number | null;
+  payday: number;
   onboardingCompletedAt: Date | null;
   emergencyFundTarget: number;
   emergencyFundBalance: number;
@@ -68,6 +70,7 @@ export async function getUserFinanceSetup(
           fullName: users.fullName,
           email: users.email,
           defaultBaseSalary: users.defaultBaseSalary,
+          payday: users.payday,
           onboardingCompletedAt: users.onboardingCompletedAt,
         })
         .from(users)
@@ -98,6 +101,7 @@ export async function getUserFinanceSetup(
         userRow?.email?.split("@")[0] ||
         "Pengguna",
       defaultBaseSalary: userRow?.defaultBaseSalary ?? null,
+      payday: userRow?.payday ?? DEFAULT_PAYDAY,
       onboardingCompletedAt: userRow?.onboardingCompletedAt ?? null,
       emergencyFundTarget:
         savingsRow?.emergencyFundTarget ?? DEFAULT_EMERGENCY_FUND_TARGET,

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "bun:test";
 import {
-  isDateWithinMonthCycle,
   calculateDisciplineScore,
   calculateSafetyMonths,
   calculateWishlistProgress,
@@ -21,6 +20,7 @@ import {
   updateWishlistSchema,
   deleteWishlistSchema,
 } from "@/schemas";
+import { isDateWithinMonthCycle, resolveMonthCycle } from "@/lib/month-cycle";
 import type { MonthlyCycleDetail } from "@/types";
 
 describe("Backend Phases B7 - B13 & R1 - R10 Comprehensive Suite", () => {
@@ -236,11 +236,15 @@ describe("Backend Phases B7 - B13 & R1 - R10 Comprehensive Suite", () => {
 
   describe("Fase B9: Sub-Second Transactions & Strict Month-Date Boundary", () => {
     it("harus memvalidasi tanggal transaksi tepat di dalam siklus bulan terkait (isDateWithinMonthCycle)", () => {
-      expect(isDateWithinMonthCycle("2026-10-01", 2026, 10)).toBe(true);
-      expect(isDateWithinMonthCycle("2026-10-31", 2026, 10)).toBe(true);
-      expect(isDateWithinMonthCycle("2026-11-01", 2026, 10)).toBe(false);
-      expect(isDateWithinMonthCycle("2025-10-15", 2026, 10)).toBe(false);
-      expect(isDateWithinMonthCycle("2026-02-31", 2026, 2)).toBe(false);
+      const october = resolveMonthCycle(
+        { year: 2026, monthIndex: 10 },
+        { year: 2026, monthIndex: 11 }
+      );
+      expect(isDateWithinMonthCycle("2026-10-01", october)).toBe(true);
+      expect(isDateWithinMonthCycle("2026-10-31", october)).toBe(true);
+      expect(isDateWithinMonthCycle("2026-11-02", october)).toBe(false);
+      expect(isDateWithinMonthCycle("2025-10-15", october)).toBe(false);
+      expect(isDateWithinMonthCycle("2026-10-32", october)).toBe(false);
     });
 
     it("harus menolak nominal pengeluaran desimal/float atau <= 0", () => {

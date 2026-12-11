@@ -16,7 +16,7 @@
 
 import { db } from "@/db";
 import { savingsSnapshots, savingsAccount, months } from "@/db/schema";
-import { resolveDefaultCycleDate } from "@/lib/financial-calculations";
+import { getJakartaToday } from "@/lib/month-cycle";
 import { eq, asc } from "drizzle-orm";
 
 export type SnapshotSourceEvent =
@@ -51,7 +51,7 @@ export async function recordSavingsSnapshot(
   const freeSavings = Math.max(0, Math.round(params.freeSavingsBalance));
   const emergencyFund = Math.max(0, Math.round(params.emergencyFundBalance));
   const totalBalance = freeSavings + emergencyFund;
-  const snapshotDate = params.snapshotDate || resolveDefaultCycleDate();
+  const snapshotDate = params.snapshotDate || getJakartaToday();
 
   const [inserted] = await txOrDb
     .insert(savingsSnapshots)
@@ -107,7 +107,7 @@ export async function ensureInitialSavingsSnapshots(
     .orderBy(asc(months.year), asc(months.monthIndex));
 
   let runningBalance = 0;
-  const todayStr = resolveDefaultCycleDate();
+  const todayStr = getJakartaToday();
 
   for (const m of closedMonths) {
     if (m.isClosed && m.sweptAmount > 0) {

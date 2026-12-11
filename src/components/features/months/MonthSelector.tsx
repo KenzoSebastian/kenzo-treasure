@@ -28,6 +28,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { CreateMonthDialog } from "./CreateMonthDialog";
 import { useMonthNavigation } from "./MonthNavigationContext";
+import { formatCycleRange } from "@/lib/month-cycle";
 import type { MonthSummary } from "@/types/month";
 
 export interface MonthSelectorProps {
@@ -36,6 +37,7 @@ export interface MonthSelectorProps {
   isClosed?: boolean;
   showCreateButton?: boolean;
   defaultBaseSalary?: number | null;
+  payday?: number;
   templateCount?: number;
 }
 
@@ -44,6 +46,7 @@ export function MonthSelector({
   currentMonthId,
   showCreateButton = true,
   defaultBaseSalary,
+  payday,
   templateCount,
 }: MonthSelectorProps) {
   const router = useRouter();
@@ -141,7 +144,7 @@ export function MonthSelector({
           width: "var(--radix-dropdown-menu-trigger-width)",
           minWidth: "var(--radix-dropdown-menu-trigger-width)",
         }}
-        className="w-[var(--radix-dropdown-menu-trigger-width)] sm:w-[360px] min-w-[var(--radix-dropdown-menu-trigger-width)] rounded-xl border-border/80 p-1.5 shadow-md"
+        className="w-(--radix-dropdown-menu-trigger-width) sm:w-90 min-w-(--radix-dropdown-menu-trigger-width) rounded-xl border-border/80 p-1.5 shadow-md"
       >
         {activeMonths.length > 0 && (
           <>
@@ -158,7 +161,14 @@ export function MonthSelector({
                 >
                   <div className="flex items-center gap-2">
                     <span className="size-2 rounded-full bg-success" />
-                    <span className="font-medium text-foreground">{m.name}</span>
+                    <div>
+                      <p className="font-medium text-foreground">{m.name}</p>
+                      {m.cycle && (
+                        <p className="text-[11px] text-muted-foreground tabular-nums">
+                          {formatCycleRange(m.cycle)}
+                        </p>
+                      )}
+                    </div>
                   </div>
                   {isSelected && (
                     <Check className="size-3.5 text-success" />
@@ -187,9 +197,14 @@ export function MonthSelector({
                 >
                   <div className="flex items-center gap-2">
                     <Lock className="size-3 text-muted-foreground" />
-                    <span className="font-normal text-muted-foreground">
-                      {m.name}
-                    </span>
+                    <div className="text-muted-foreground">
+                      <p>{m.name}</p>
+                      {m.cycle && (
+                        <p className="text-[11px] tabular-nums">
+                          {formatCycleRange(m.cycle)}
+                        </p>
+                      )}
+                    </div>
                   </div>
                   {isSelected && <Check className="size-3.5 text-foreground" />}
                 </DropdownMenuItem>
@@ -217,6 +232,7 @@ export function MonthSelector({
       <CreateMonthDialog
         latestMonth={latestMonth}
         defaultBaseSalary={defaultBaseSalary}
+        payday={payday}
         templateCount={templateCount}
       />
     </div>

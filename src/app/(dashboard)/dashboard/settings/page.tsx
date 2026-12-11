@@ -57,6 +57,7 @@ export default async function SettingsPage() {
 
       <FinanceDefaultsPanel
         defaultBaseSalary={setup?.defaultBaseSalary ?? 0}
+        payday={setup?.payday}
         emergencyFundTarget={setup?.emergencyFundTarget ?? 0}
       />
 

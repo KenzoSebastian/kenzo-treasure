@@ -91,6 +91,8 @@ kenzo-treasure/
 │   │   ├── layout/                   # AppHeader, MobileBottomNav, DashboardLayout, DashboardSkeleton, VaultSkeleton, WishlistsSkeleton, AnalyticsSkeleton, SettingsSkeleton, PageSectionSkeleton, DashboardErrorBoundary, ThemeToggle
 │   │   ├── common/
 │   │   │   ├── AppCategoryIcon.tsx   # Fase R1: Komponen ikon pos/cicilan/wishlist berbasis Lucide
+│   │   │   ├── DatePicker.tsx        # Pemilih tanggal Shadcn (nilai YYYY-MM-DD)
+│   │   │   ├── PaydayField.tsx       # Field tanggal gajian untuk onboarding & Pengaturan
 │   │   │   ├── IconPicker.tsx        # Fase R1: Pemilih 36 ikon kurasi Lucide ramah mobile (grid simetris 6x6)
 │   │   │   ├── SlidingSegmentedControl.tsx # Fase R6 & R10: Segmented control taktil dengan indikator geser
 │   │   │   ├── NetworkStatusBanner.tsx # Fase F18 & R10: Banner Offline, jumlah antrean, kirim ulang & hapus
@@ -114,7 +116,7 @@ kenzo-treasure/
 │   ├── db/
 │   │   ├── index.ts                  # Koneksi/klien DB Drizzle + Postgres
 │   │   ├── schema.ts                 # Skema 10 Tabel Drizzle ORM (termasuk user_budget_templates)
-│   │   └── migrations/               # Migrasi SQL (0000 init, 0001 RLS, 0002 onboarding, 0003 cleanup emojis, 0004 swept_amount, 0005 ensure RLS)
+│   │   └── migrations/               # Migrasi SQL (0000 init, 0001 RLS, 0002 onboarding, 0003 cleanup emojis, 0004 swept_amount, 0005 ensure RLS, 0006 payday cycle)
 │   ├── hooks/                        # Hook React (Fase F18, R6 & R10)
 │   │   ├── use-mobile.ts
 │   │   ├── use-offline-sync.ts       # Status jaringan & pengiriman otomatis antrean offline
@@ -126,6 +128,7 @@ kenzo-treasure/
 │   │   │   ├── auth.ts               # Fase R10: getCachedAuthenticatedSession & getCachedUserId (React.cache)
 │   │   │   ├── settings.ts           # Fase R3 & R10: getUserFinanceSetup & getUserBudgetTemplates
 │   │   │   ├── months.ts
+│   │   │   ├── month-cycles.ts       # Tanggal gajian & rentang siklus dari DB (getMonthCycle)
 │   │   │   ├── incomes.ts
 │   │   │   ├── liabilities.ts
 │   │   │   ├── categories.ts
@@ -143,6 +146,7 @@ kenzo-treasure/
 │   │   ├── offline-transaction-queue.ts # Antrean transaksi offline per akun (localStorage)
 │   │   ├── row-locks.ts              # Penguncian baris months & savings_account dalam transaksi DB
 │   │   ├── revalidate.ts             # Fase R10: revalidateDashboardRoutes terpusat 5 rute
+│   │   ├── month-cycle.ts            # Rentang tanggal siklus gajian (pure functions)
 │   │   ├── month-generator.ts        # Generator pos anggaran bulanan dinamis dari DB, inheritance ZBB & capping cicilan akhir (SC-05)
 │   │   ├── query-client.ts
 │   │   ├── financial-calculations.ts # Single Source of Truth rumus finansial murni

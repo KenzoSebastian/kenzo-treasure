@@ -78,6 +78,7 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   fullName: text("full_name"),
   defaultBaseSalary: integer("default_base_salary"), // Referensi gaji pokok rutin default (null = belum diatur)
+  payday: integer("payday").default(1).notNull(), // Tanggal gajian (1-31), jadwal mulai siklus baru
   onboardingCompletedAt: timestamp("onboarding_completed_at", {
     withTimezone: true,
   }), // Null jika user baru belum menyelesaikan wizard /onboarding Step 5
@@ -135,6 +136,7 @@ export const months = pgTable(
     name: text("name").notNull(), // Label tampilan manusia, misal: "Oktober 2026"
     year: integer("year").notNull(), // 2026
     monthIndex: integer("month_index").notNull(), // 1 - 12
+    startDate: date("start_date"), // Tanggal gajian yang membuka siklus (null = tanggal 1, siklus lama)
     isClosed: boolean("is_closed").default(false).notNull(), // Status tutup buku (read-only archive)
     sweptAmount: integer("swept_amount").default(0).notNull(), // Akumulasi sisa kuota yang disapu ke savings_account.balance saat tutup buku
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

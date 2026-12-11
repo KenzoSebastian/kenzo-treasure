@@ -17,7 +17,7 @@ author: Claude Code
 3. **Perubahan gaji (`month-generator.ts`, `financial-calculations.ts`, `CreateMonthDialog.tsx`):** bila gaji terisi, Uang Bebas = gaji dikurangi pos lain (minimal 0). Dialog menampilkan peringatan bila total pos melebihi gaji.
 4. **Aksi bersamaan (`src/lib/row-locks.ts`, `src/actions/*`):** baris bulan, wishlist, dan tabungan dikunci sebelum nilainya dibaca. Tutup/buka buku mengecek status di dalam transaksi.
 5. **Antrean offline (`offline-transaction-queue.ts`, `use-offline-sync.ts`, `QuickTransactionDrawer.tsx`, `NetworkStatusBanner.tsx`):** pengeluaran saat koneksi putus disimpan di perangkat per akun lalu dikirim otomatis. `clientId` dipakai sebagai `transactions.id` agar pengiriman ulang tidak mencatat dobel. Transaksi yang ditolak server tetap terlihat dan bisa dikirim ulang atau dihapus.
-6. **RLS (`src/db/migrations/0005_ensure_rls_core_tables.sql`):** migrasi idempoten untuk 9 tabel inti, tercatat di journal. **Belum dijalankan ke database asli.**
+6. **RLS (`src/db/migrations/0005_ensure_rls_core_tables.sql`):** migrasi idempoten untuk 9 tabel inti, tercatat di journal. Dijalankan ke database asli pada 2026-12-11 20:20 WIB atas izin Kenzo.
 7. **Lint:** `next lint` sudah dihapus di Next.js 16; diganti `oxlint@1.95.0` dengan `.oxlintrc.json`.
 8. **Dokumen:** aturan `financial-domain.md` §4 dan §7, label status `docs/UNHANDLED-SCENARIOS.md`, dan penggabungan arsip ganda di `laporan.md`.
 
@@ -37,4 +37,4 @@ author: Claude Code
 - Build ulang setelah koreksi (salinan terpisah, env tiruan): **PASS** (11/11 rute)
 - `bun run dev` setelah pemasangan ulang: **PASS** (`/`, `/login`, `/register` 200; `/dashboard` tanpa sesi dialihkan ke `/login`)
 - Uji manual oleh Kenzo: kirim ulang transaksi offline **PASS** (dikonfirmasi Kenzo). Skenario manual lain: tidak dilaporkan.
-- Migrasi `0005` di database asli: **NOT RUN**
+- Migrasi `0005` di database asli: **PASS** (2026-12-11 20:20 WIB). RLS 11 tabel dan 11 policy sama persis sebelum dan sesudah; yang bertambah hanya catatan migrasi.

@@ -26,6 +26,9 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
   let txActions: typeof import("../transactions");
   let incomeActions: typeof import("../incomes");
   let exportActions: typeof import("../export");
+  let settingsActions: typeof import("../settings");
+  let liabilityActions: typeof import("../liabilities");
+  let onboardingActions: typeof import("../onboarding");
 
   beforeAll(async () => {
     const host = new URL(TEST_DATABASE_URL!).hostname;
@@ -68,6 +71,9 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
     txActions = await import("../transactions");
     incomeActions = await import("../incomes");
     exportActions = await import("../export");
+    settingsActions = await import("../settings");
+    liabilityActions = await import("../liabilities");
+    onboardingActions = await import("../onboarding");
   });
 
   beforeEach(async () => {
@@ -122,6 +128,119 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
     date: "2026-01-10",
     description: "Belanja",
     method: "qris" as const,
+  });
+
+  describe("siklus gajian tanggal 28", () => {
+    const create = (input: { year: number; monthIndex: number; startDate?: string }) =>
+      monthActions.createMonthlyCycle({
+        ...input,
+        baseSalary: 2_000_000,
+        rolloverSavings: true,
+        allowUnclosedPrevious: true,
+      });
+    const freeCategoryOf = async (monthId: string) =>
+      (
+        await db
+          .select()
+          .from(t.budgetCategories)
+          .where(orm.eq(t.budgetCategories.monthId, monthId))
+      ).find((c) => c.group === "uang_bebas_tabungan")!;
+
+    it("mencatat belanja 29 Januari ke siklus Februari setelah gajian 28 Januari", async () => {
+      const { category: januaryFree } = await seedMonth();
+      const saved = await settingsActions.updateFinanceDefaults({
+        defaultBaseSalary: 2_000_000,
+        emergencyFundTarget: 0,
+        payday: 28,
+      });
+      expect(saved.success).toBe(true);
+
+      const february = await create({ year: 2026, monthIndex: 2 });
+      if (!february.success) throw new Error(february.error);
+      const [month] = await db
+        .select()
+        .from(t.months)
+        .where(orm.eq(t.months.id, february.data.monthId));
+      const [salary] = await db
+        .select()
+        .from(t.incomes)
+        .where(orm.eq(t.incomes.monthId, month.id));
+      expect([month.startDate, salary.date]).toEqual(["2026-01-28", "2026-01-28"]);
+
+      const free = await freeCategoryOf(month.id);
+      const on = (categoryId: string, date: string) =>
+        txActions.createTransaction({ ...expense(categoryId, 10_000), date });
+      expect((await on(free.id, "2026-01-29")).success).toBe(true);
+      expect((await on(januaryFree.id, "2026-01-29")).success).toBe(false);
+      expect((await on(januaryFree.id, "2026-01-28")).success).toBe(true);
+      expect((await on(free.id, "2026-01-27")).success).toBe(false);
+
+      const list = await monthActions.getAllMonths();
+      if (!list.success) throw new Error(list.error);
+      expect(list.data.map((m) => [m.cycle?.startDate, m.cycle?.endDate])).toEqual([
+        ["2026-01-28", "2026-02-27"],
+        ["2026-01-01", "2026-01-27"],
+      ]);
+      const active = await monthActions.getActiveMonth();
+      expect(active.success && active.data?.cycle).toEqual(list.data[0].cycle!);
+    });
+
+    it("membuat siklus pertama onboarding sesuai tanggal gajian", async () => {
+      const { getJakartaToday, resolveCurrentCycle } = await import("@/lib/month-cycle");
+      const result = await onboardingActions.completeOnboarding({
+        defaultBaseSalary: 5_000_000,
+        payday: 28,
+        emergencyFundTarget: 0,
+        initialFreeSavings: 0,
+        initialEmergencyFund: 0,
+        budgetTemplates: [],
+        liabilities: [],
+        createInitialMonth: true,
+      });
+      expect(result.success).toBe(true);
+
+      const expected = resolveCurrentCycle(getJakartaToday(), 28);
+      const [user] = await db.select().from(t.users).where(orm.eq(t.users.id, USER_A));
+      const userMonths = await db.select().from(t.months).where(orm.eq(t.months.userId, USER_A));
+      const [salary] = await db.select().from(t.incomes).where(orm.eq(t.incomes.userId, USER_A));
+      expect(user.payday).toBe(28);
+      expect(userMonths).toHaveLength(1);
+      expect(userMonths[0]).toMatchObject({
+        year: expected.year,
+        monthIndex: expected.monthIndex,
+        startDate: expected.cycle.startDate,
+      });
+      expect(salary.date).toBe(expected.cycle.startDate);
+    });
+
+    it("memakai tanggal mulai pilihan pengguna dan menolak yang tidak wajar", async () => {
+      await seedMonth();
+      await db.update(t.users).set({ payday: 28 }).where(orm.eq(t.users.id, USER_A));
+      expect((await create({ year: 2026, monthIndex: 2, startDate: "2026-03-20" })).success).toBe(false);
+      const early = await create({ year: 2026, monthIndex: 2, startDate: "2026-01-26" });
+      expect(early.success).toBe(true);
+    });
+
+    it("membayar cicilan dengan tanggal bawaan yang sah pada siklus gajian", async () => {
+      await seedMonth();
+      await db.update(t.users).set({ payday: 28 }).where(orm.eq(t.users.id, USER_A));
+      const [liability] = await db
+        .insert(t.liabilities)
+        .values({ userId: USER_A, name: "HP", totalAmount: 600_000, monthlyPayment: 200_000, totalMonths: 3 })
+        .returning();
+      const february = await create({ year: 2026, monthIndex: 2 });
+      if (!february.success) throw new Error(february.error);
+      const paid = await liabilityActions.recordInstallmentPayment({
+        liabilityId: liability.id,
+        monthId: february.data.monthId,
+        amount: 200_000,
+        method: "transfer",
+        isExtraPayment: false,
+      });
+      if (!paid.success) throw new Error(paid.error);
+      const [tx] = await db.select().from(t.transactions);
+      expect(tx.date).toBe("2026-01-28");
+    });
   });
 
   describe("identitas sesi", () => {

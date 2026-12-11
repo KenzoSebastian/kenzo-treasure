@@ -5,7 +5,9 @@
  */
 
 import { z } from "zod";
+import { DEFAULT_PAYDAY } from "@/lib/month-cycle";
 import { categoryGroupSchema } from "./category.schema";
+import { paydaySchema } from "./settings.schema";
 
 export const onboardingSalarySchema = z.object({
   defaultBaseSalary: z.coerce
@@ -97,6 +99,7 @@ export const onboardingVaultAndLiabilityStepSchema = z.object({
 
 export const onboardingSchema = z.object({
   defaultBaseSalary: z.coerce.number().int().min(0).default(0),
+  payday: paydaySchema.default(DEFAULT_PAYDAY),
   emergencyFundTarget: z.coerce.number().int().min(0).default(0),
   initialFreeSavings: z.coerce.number().int().min(0).default(0),
   initialEmergencyFund: z.coerce.number().int().min(0).default(0),

@@ -37,6 +37,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AppCategoryIcon } from "@/components/common/AppCategoryIcon";
+import { DatePicker } from "@/components/common/DatePicker";
 import { SlidingSegmentedControl } from "@/components/common/SlidingSegmentedControl";
 import {
   createTransactionSchema,
@@ -51,8 +52,13 @@ import {
 import {
   formatRupiah,
   parseRupiah,
-  resolveDefaultCycleDate,
 } from "@/lib/financial-calculations";
+import {
+  formatCycleRange,
+  isDateWithinMonthCycle,
+  resolveDefaultCycleDate,
+  type MonthCycle,
+} from "@/lib/month-cycle";
 import { cn } from "@/lib/utils";
 import type { TransactionMethod } from "@/types";
 
@@ -71,10 +77,8 @@ export interface QuickTransactionDrawerProps {
   monthId?: string;
   categories: QuickCategoryOption[];
   defaultCategoryId?: string;
-  /** Tahun siklus aktif untuk default tanggal yang valid */
-  cycleYear?: number;
-  /** Indeks bulan siklus aktif (1-12) */
-  cycleMonthIndex?: number;
+  /** Rentang siklus aktif untuk default tanggal yang valid */
+  cycle?: MonthCycle;
   isClosed?: boolean;
   trigger?: React.ReactNode;
   floatingMobile?: boolean;
@@ -123,8 +127,7 @@ export function QuickTransactionDrawer({
   userId,
   categories,
   defaultCategoryId,
-  cycleYear,
-  cycleMonthIndex,
+  cycle,
   isClosed = false,
   trigger,
   floatingMobile = false,
@@ -165,8 +168,8 @@ export function QuickTransactionDrawer({
       : resolveAutoDescriptionForCategory(initialCategory);
 
   const defaultDate = React.useMemo(
-    () => resolveDefaultCycleDate(cycleYear, cycleMonthIndex),
-    [cycleYear, cycleMonthIndex]
+    () => resolveDefaultCycleDate(cycle),
+    [cycle]
   );
 
   const lastAutoDescriptionRef = React.useRef<string>(computedInitialDesc);
@@ -226,6 +229,7 @@ export function QuickTransactionDrawer({
   const watchedAmount = form.watch("amount");
   const watchedCategoryId = form.watch("categoryId");
   const watchedMethod = form.watch("method");
+  const watchedDate = form.watch("date");
   const { errors } = form.formState;
 
   const maxCategoryRemaining = React.useMemo(
@@ -524,15 +528,24 @@ export function QuickTransactionDrawer({
                 <Label htmlFor="quick-date" className="text-xs font-semibold text-foreground/90">
                   Tanggal
                 </Label>
-                <Input
+                <DatePicker
                   id="quick-date"
-                  type="date"
-                  {...form.register("date")}
-                  className={cn(
-                    "min-h-11 rounded-xl text-xs tabular-nums",
-                    errors.date &&
-                      "border-destructive focus-visible:ring-destructive"
-                  )}
+                  value={watchedDate}
+                  onChange={(date) =>
+                    form.setValue("date", date, { shouldValidate: true })
+                  }
+                  invalid={Boolean(errors.date)}
+                  isDateAllowed={
+                    cycle && ((date) => isDateWithinMonthCycle(date, cycle))
+                  }
+                  hint={
+                    cycle &&
+                    `Bisa dicatat: ${formatCycleRange({
+                      startDate: cycle.startDate,
+                      endDate: cycle.lastEntryDate,
+                    })}`
+                  }
+                  className="text-xs"
                 />
                 {errors.date && (
                   <p className="text-xs text-destructive">

@@ -41,6 +41,7 @@ export default async function OnboardingPage() {
       <OnboardingWizard
         userName={setup?.name ?? sessionResult.data.name}
         initialBaseSalary={setup?.defaultBaseSalary ?? 0}
+        initialPayday={setup?.payday}
         initialEmergencyFundTarget={setup?.emergencyFundTarget ?? 0}
         initialTemplates={setup?.templates ?? []}
       />

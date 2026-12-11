@@ -40,7 +40,11 @@ import {
 } from "@/schemas/transaction.schema";
 import { isConnectionError } from "@/lib/connection-error";
 import { executeCategoryTransactionTx } from "@/lib/category-transaction-tx";
-import { isDateWithinMonthCycle } from "@/lib/financial-calculations";
+import {
+  describeCycleDateError,
+  isDateWithinMonthCycle,
+} from "@/lib/month-cycle";
+import { getMonthCycle } from "@/lib/queries/month-cycles";
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
 import {
   getTransactionsByMonth,
@@ -109,6 +113,7 @@ export async function createTransaction(
         monthName: months.name,
         year: months.year,
         monthIndex: months.monthIndex,
+        startDate: months.startDate,
         isClosed: months.isClosed,
       })
       .from(budgetCategories)
@@ -137,21 +142,18 @@ export async function createTransaction(
     }
 
     // 2. Validasi Strict Month-Date Boundary
-    const withinBoundary = isDateWithinMonthCycle(
-      parsed.data.date,
-      targetCategory.year,
-      targetCategory.monthIndex
-    );
+    const cycle = await getMonthCycle(db, userId, targetCategory);
 
-    if (!withinBoundary) {
+    if (!isDateWithinMonthCycle(parsed.data.date, cycle)) {
+      const message = describeCycleDateError(
+        parsed.data.date,
+        targetCategory.monthName,
+        cycle
+      );
       return {
         success: false,
-        error: `Tanggal transaksi (${parsed.data.date}) harus berada di dalam periode siklus ${targetCategory.monthName}.`,
-        fieldErrors: {
-          date: [
-            `Tanggal wajib berada pada periode ${targetCategory.monthName}`,
-          ],
-        },
+        error: message,
+        fieldErrors: { date: [message] },
       };
     }
 

@@ -42,11 +42,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { DatePicker } from "@/components/common/DatePicker";
 import {
   formatRupiah,
   parseRupiah,
-  resolveDefaultCycleDate,
 } from "@/lib/financial-calculations";
+import { resolveDefaultCycleDate, type MonthCycle } from "@/lib/month-cycle";
 import { addIncome, deleteIncome } from "@/actions/incomes";
 import { cn } from "@/lib/utils";
 
@@ -63,8 +64,7 @@ interface IncomeSectionProps {
   isClosed?: boolean;
   baseSalary: number;
   incomes?: IncomeDetailItem[];
-  cycleYear?: number;
-  cycleMonthIndex?: number;
+  cycle?: MonthCycle;
 }
 
 export function IncomeSection({
@@ -72,8 +72,7 @@ export function IncomeSection({
   isClosed = false,
   baseSalary,
   incomes = [],
-  cycleYear,
-  cycleMonthIndex,
+  cycle,
 }: IncomeSectionProps) {
   const router = useRouter();
   const [openModal, setOpenModal] = React.useState(false);
@@ -99,8 +98,8 @@ export function IncomeSection({
   } | null>(null);
 
   const defaultDate = React.useMemo(
-    () => resolveDefaultCycleDate(cycleYear, cycleMonthIndex),
-    [cycleYear, cycleMonthIndex]
+    () => resolveDefaultCycleDate(cycle),
+    [cycle]
   );
 
   const [date, setDate] = React.useState(defaultDate);
@@ -333,12 +332,11 @@ export function IncomeSection({
                       <Label htmlFor="income-date" className="text-xs font-medium">
                         Tanggal Terima
                       </Label>
-                      <Input
+                      <DatePicker
                         id="income-date"
-                        type="date"
                         value={date}
-                        onChange={(e) => setDate(e.target.value)}
-                        className="h-10 rounded-xl text-xs tabular-nums"
+                        onChange={setDate}
+                        className="h-10 text-xs"
                       />
                     </div>
                   </div>

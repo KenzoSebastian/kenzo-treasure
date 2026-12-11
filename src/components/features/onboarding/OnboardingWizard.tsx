@@ -7,7 +7,8 @@
  *
  * Wizard penyiapan awal keuangan pengguna baru di `/onboarding`:
  * - Step 1: Gaji Pokok Bulanan Default (`defaultBaseSalary`) & Target Dana
- *   Darurat (`emergencyFundTarget`), keduanya default Rp 0 tanpa angka dummy.
+ *   Darurat (`emergencyFundTarget`), keduanya default Rp 0 tanpa angka dummy, serta
+ *   Tanggal Gajian (`payday`) yang menentukan rentang siklus pertama.
  * - Step 2: Template Pos Anggaran Rutin (`budgetTemplates`) dengan pilihan cepat
  *   "Gunakan 6 Template Netral" atau "Mulai dari Kosong", dilengkapi bar
  *   alokasi real-time terhadap gaji pokok.
@@ -37,8 +38,16 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { AppCategoryIcon } from "@/components/common/AppCategoryIcon";
 import { IconPicker } from "@/components/common/IconPicker";
+import { PaydayField, parsePayday } from "@/components/common/PaydayField";
 import { SlidingSegmentedControl } from "@/components/common/SlidingSegmentedControl";
 import { formatRupiah, parseRupiah } from "@/lib/financial-calculations";
+import {
+  DEFAULT_PAYDAY,
+  formatCycleRange,
+  getJakartaToday,
+  resolveCurrentCycle,
+} from "@/lib/month-cycle";
+import { INDONESIAN_MONTH_NAMES } from "@/lib/month-generator";
 import { completeOnboarding, skipOnboarding } from "@/actions/onboarding";
 import { cn } from "@/lib/utils";
 import type { CategoryGroup } from "@/db/schema";
@@ -67,6 +76,7 @@ export interface OnboardingLiabilityItem {
 export interface OnboardingWizardProps {
   userName?: string;
   initialBaseSalary?: number | null;
+  initialPayday?: number;
   initialEmergencyFundTarget?: number;
   initialTemplates?: Array<{
     id: string;
@@ -84,9 +94,16 @@ const GROUP_OPTIONS: Array<{ value: CategoryGroup; label: string }> = [
   { value: "kebutuhan", label: "Kebutuhan" },
 ];
 
+/** Siklus yang akan dibuat di akhir onboarding untuk tanggal gajian yang sedang diisi. */
+function describeFirstCycle(payday: number): string {
+  const { year, monthIndex, cycle } = resolveCurrentCycle(getJakartaToday(), payday);
+  return `Siklus pertama Anda, ${INDONESIAN_MONTH_NAMES[monthIndex - 1]} ${year}: ${formatCycleRange(cycle)}.`;
+}
+
 export function OnboardingWizard({
   userName,
   initialBaseSalary,
+  initialPayday = DEFAULT_PAYDAY,
   initialEmergencyFundTarget,
   initialTemplates,
 }: OnboardingWizardProps) {
@@ -95,6 +112,7 @@ export function OnboardingWizard({
   const [salaryRaw, setSalaryRaw] = React.useState(
     String(Math.max(0, initialBaseSalary ?? 0))
   );
+  const [paydayRaw, setPaydayRaw] = React.useState(String(initialPayday));
   const [emergencyRaw, setEmergencyRaw] = React.useState(
     String(Math.max(0, initialEmergencyFundTarget ?? 0))
   );
@@ -132,6 +150,7 @@ export function OnboardingWizard({
   const [isSkipping, startSkipTransition] = React.useTransition();
 
   const baseSalary = parseRupiah(salaryRaw);
+  const payday = parsePayday(paydayRaw);
   const emergencyFundTarget = parseRupiah(emergencyRaw);
   const initialFreeSavings = parseRupiah(initialFreeSavingsRaw);
   const initialEmergencyFund = parseRupiah(initialEmergencyRaw);
@@ -222,6 +241,10 @@ export function OnboardingWizard({
         setErrorMsg("Nominal tidak boleh bernilai negatif.");
         return;
       }
+      if (payday === null) {
+        setErrorMsg("Tanggal gajian harus antara 1 dan 31.");
+        return;
+      }
       setStep(2);
       return;
     }
@@ -299,6 +322,7 @@ export function OnboardingWizard({
     startTransition(async () => {
       const res = await completeOnboarding({
         defaultBaseSalary: baseSalary,
+        payday: payday ?? DEFAULT_PAYDAY,
         emergencyFundTarget,
         initialFreeSavings,
         initialEmergencyFund,
@@ -402,8 +426,8 @@ export function OnboardingWizard({
                   Langkah 1: Gaji Pokok & Target Dana Darurat
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Masukkan pemasukan bulanan utama dan target dana darurat ideal
-                  Anda. Anda dapat mengubahnya kapan saja di menu Settings.
+                  Masukkan pemasukan bulanan utama, tanggal gajian, dan target dana
+                  darurat ideal Anda. Anda dapat mengubahnya kapan saja di menu Settings.
                 </p>
               </div>
 
@@ -446,7 +470,17 @@ export function OnboardingWizard({
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
+                <PaydayField
+                  id="onboard-payday"
+                  value={paydayRaw}
+                  onChange={(value) => {
+                    setPaydayRaw(value);
+                    setErrorMsg(null);
+                  }}
+                  describe={describeFirstCycle}
+                />
+
+                <div className="space-y-1.5 sm:col-span-2">
                   <Label
                     htmlFor="onboard-emergency"
                     className="text-xs font-semibold flex items-center gap-1.5"

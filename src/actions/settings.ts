@@ -67,7 +67,7 @@ export async function updateFinanceDefaults(
       };
     }
 
-    const { defaultBaseSalary, emergencyFundTarget } = parsed.data;
+    const { defaultBaseSalary, emergencyFundTarget, payday } = parsed.data;
 
     await db.transaction(async (tx) => {
       if (defaultBaseSalary !== undefined) {
@@ -75,6 +75,7 @@ export async function updateFinanceDefaults(
           .update(users)
           .set({
             defaultBaseSalary,
+            ...(payday !== undefined && { payday }),
           })
           .where(eq(users.id, userId));
       }

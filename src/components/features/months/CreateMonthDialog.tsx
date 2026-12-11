@@ -33,9 +33,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { DatePicker } from "@/components/common/DatePicker";
 import { createMonthlyCycle } from "@/actions/months";
 import { INDONESIAN_MONTH_NAMES } from "@/lib/month-generator";
 import { formatRupiah, parseRupiah } from "@/lib/financial-calculations";
+import {
+  DEFAULT_PAYDAY,
+  calculateCycleStartDate,
+  formatCycleRange,
+  getJakartaToday,
+  resolveCycleMonth,
+  resolveMonthCycle,
+  validateCycleStartDate,
+} from "@/lib/month-cycle";
 import { useMonthNavigation } from "./MonthNavigationContext";
 
 export interface CreateMonthDialogProps {
@@ -43,8 +53,11 @@ export interface CreateMonthDialogProps {
   latestMonth?: {
     year: number;
     monthIndex: number;
+    startDate?: string | null;
   } | null;
   defaultBaseSalary?: number | null;
+  /** Tanggal gajian dari Pengaturan (1-31). */
+  payday?: number;
   templateCount?: number;
   initialTrigger?: boolean;
 }
@@ -53,6 +66,7 @@ export function CreateMonthDialog({
   trigger,
   latestMonth,
   defaultBaseSalary = null,
+  payday = DEFAULT_PAYDAY,
   templateCount = 0,
   initialTrigger = false,
 }: CreateMonthDialogProps) {
@@ -63,22 +77,26 @@ export function CreateMonthDialog({
   const [isPending, startTransition] = React.useTransition();
 
   const defaultYear = React.useMemo(() => {
-    if (!latestMonth) return new Date().getFullYear();
+    if (!latestMonth) return resolveCycleMonth(getJakartaToday(), payday).year;
     return latestMonth.monthIndex === 12
       ? latestMonth.year + 1
       : latestMonth.year;
-  }, [latestMonth]);
+  }, [latestMonth, payday]);
 
   const defaultMonthIndex = React.useMemo(() => {
-    if (!latestMonth) return new Date().getMonth() + 1;
+    if (!latestMonth) {
+      return resolveCycleMonth(getJakartaToday(), payday).monthIndex;
+    }
     return latestMonth.monthIndex === 12 ? 1 : latestMonth.monthIndex + 1;
-  }, [latestMonth]);
+  }, [latestMonth, payday]);
 
   const [year, setYear] = React.useState<number>(defaultYear);
   const [monthIndex, setMonthIndex] = React.useState<number>(defaultMonthIndex);
   const [baseSalary, setBaseSalary] = React.useState<number>(
     defaultBaseSalary && defaultBaseSalary > 0 ? defaultBaseSalary : 0
   );
+  // `null` = ikut jadwal gajian, sehingga berganti bulan langsung memperbarui tanggalnya.
+  const [customStartDate, setCustomStartDate] = React.useState<string | null>(null);
   const [hasEditedSalary, setHasEditedSalary] = React.useState<boolean>(false);
   const [rolloverSavings, setRolloverSavings] = React.useState<boolean>(true);
 
@@ -97,6 +115,7 @@ export function CreateMonthDialog({
     setOpen(nextOpen);
     if (nextOpen) {
       setHasEditedSalary(false);
+      setCustomStartDate(null);
       setBaseSalary(defaultBaseSalary && defaultBaseSalary > 0 ? defaultBaseSalary : 0);
       setUnclosedWarning(null);
     }
@@ -114,9 +133,26 @@ export function CreateMonthDialog({
     return year * 12 + monthIndex < latestMonth.year * 12 + latestMonth.monthIndex;
   }, [latestMonth, year, monthIndex]);
 
+  const startDate =
+    customStartDate ?? calculateCycleStartDate(year, monthIndex, payday);
+  const getStartDateError = (candidate: string) =>
+    validateCycleStartDate({
+      startDate: candidate,
+      year,
+      monthIndex,
+      payday,
+      previousMonth: latestMonth,
+    });
+  const startDateError = getStartDateError(startDate);
+
   const executeCreateMonth = (allowUnclosed = false) => {
     if (isBeforeLatestMonth) {
       toast.error("Tidak dapat memilih bulan sebelum siklus terakhir.");
+      return;
+    }
+
+    if (startDateError) {
+      toast.error(startDateError);
       return;
     }
 
@@ -130,6 +166,7 @@ export function CreateMonthDialog({
         const result = await createMonthlyCycle({
           year,
           monthIndex,
+          startDate,
           baseSalary,
           rolloverSavings,
           allowUnclosedPrevious: allowUnclosed,
@@ -245,7 +282,10 @@ export function CreateMonthDialog({
                 </Label>
                 <Select
                   value={String(monthIndex)}
-                  onValueChange={(val) => setMonthIndex(Number(val))}
+                  onValueChange={(val) => {
+                    setMonthIndex(Number(val));
+                    setCustomStartDate(null);
+                  }}
                   disabled={isPending}
                 >
                   <SelectTrigger
@@ -289,7 +329,10 @@ export function CreateMonthDialog({
                   min={latestMonth ? latestMonth.year : 2020}
                   max={2100}
                   value={year}
-                  onChange={(e) => setYear(Number(e.target.value))}
+                  onChange={(e) => {
+                    setYear(Number(e.target.value));
+                    setCustomStartDate(null);
+                  }}
                   disabled={isPending}
                   required
                   className="h-10! w-full rounded-xl tabular-nums"
@@ -303,7 +346,33 @@ export function CreateMonthDialog({
               </p>
             )}
 
-            {/* 2. Gaji Pokok Rutin */}
+            {/* 2. Tanggal Gajian yang Membuka Siklus */}
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="cycle-start-input" className="text-xs font-medium">
+                Mulai dari Tanggal Gajian
+              </Label>
+              <DatePicker
+                id="cycle-start-input"
+                value={startDate}
+                onChange={setCustomStartDate}
+                disabled={isPending}
+                invalid={Boolean(startDateError)}
+                isDateAllowed={(date) => getStartDateError(date) === null}
+                className="h-10"
+              />
+              {startDateError ? (
+                <p className="text-[11px] font-medium text-destructive">
+                  {startDateError}
+                </p>
+              ) : (
+                <p className="text-[11px] text-muted-foreground tabular-nums">
+                  Siklus {formatCycleRange(resolveMonthCycle({ year, monthIndex, startDate }, null, payday))}.
+                  Ubah jika gaji cair lebih cepat atau telat.
+                </p>
+              )}
+            </div>
+
+            {/* 3. Gaji Pokok Rutin */}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="salary-input" className="text-xs font-medium">
                 Gaji Pokok Awal
@@ -334,7 +403,7 @@ export function CreateMonthDialog({
               </p>
             </div>
 
-            {/* 3. Opsi Sweep & Rollover */}
+            {/* 4. Opsi Sweep & Rollover */}
             <div className="flex items-start gap-3 p-3 rounded-xl border border-border/60 bg-muted/30">
               <input
                 id="rollover-checkbox"
@@ -356,7 +425,7 @@ export function CreateMonthDialog({
               </label>
             </div>
 
-            {/* 4. Swiss Infobox: Penegasan Invarian Otomasi */}
+            {/* 5. Swiss Infobox: Penegasan Invarian Otomasi */}
             <div className="flex items-start gap-2.5 p-3 rounded-xl bg-warning/10 border border-warning/20 text-warning">
               <AlertCircle className="size-4 shrink-0 mt-0.5 text-warning" />
               <div className="text-[11px] leading-relaxed">
@@ -384,7 +453,7 @@ export function CreateMonthDialog({
             <Button
               type="submit"
               size="sm"
-              disabled={isPending || baseSalary <= 0 || isBeforeLatestMonth}
+              disabled={isPending || baseSalary <= 0 || isBeforeLatestMonth || Boolean(startDateError)}
               className="h-9 px-4 rounded-xl gap-1.5 font-medium cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isPending ? (

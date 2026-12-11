@@ -8,6 +8,7 @@
  * Panel pengaturan konfigurasi dasar finansial pengguna di `/dashboard/settings`:
  * - Gaji Pokok Default (`users.defaultBaseSalary`) untuk pre-fill pembuatan
  *   siklus bulan baru.
+ * - Tanggal Gajian (`users.payday`) sebagai jadwal mulai siklus bulan baru.
  * - Target Ideal Dana Darurat (`savingsAccount.emergencyFundTarget`) untuk
  *   perhitungan persentase Brankas Dana Darurat.
  */
@@ -21,18 +22,34 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { PaydayField, parsePayday } from "@/components/common/PaydayField";
 import { formatRupiah, parseRupiah } from "@/lib/financial-calculations";
+import {
+  DEFAULT_PAYDAY,
+  formatCycleRange,
+  getJakartaToday,
+  resolveUpcomingCycle,
+} from "@/lib/month-cycle";
+import { INDONESIAN_MONTH_NAMES } from "@/lib/month-generator";
 import { updateFinanceDefaults } from "@/actions/settings";
 import { cn } from "@/lib/utils";
 
 export interface FinanceDefaultsPanelProps {
   defaultBaseSalary: number | null;
   emergencyFundTarget: number;
+  payday?: number;
+}
+
+/** Contoh rentang siklus berikutnya untuk tanggal gajian yang sedang diisi. */
+function describePaydayCycle(payday: number): string {
+  const { monthIndex, cycle } = resolveUpcomingCycle(getJakartaToday(), payday);
+  return `${INDONESIAN_MONTH_NAMES[monthIndex - 1]}: ${formatCycleRange(cycle)}`;
 }
 
 export function FinanceDefaultsPanel({
   defaultBaseSalary,
   emergencyFundTarget,
+  payday = DEFAULT_PAYDAY,
 }: FinanceDefaultsPanelProps) {
   const router = useRouter();
   const [salaryRaw, setSalaryRaw] = React.useState(
@@ -41,6 +58,7 @@ export function FinanceDefaultsPanel({
   const [emergencyRaw, setEmergencyRaw] = React.useState(
     String(Math.max(0, emergencyFundTarget ?? 0))
   );
+  const [paydayRaw, setPaydayRaw] = React.useState(String(payday));
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [isPending, startTransition] = React.useTransition();
 
@@ -52,6 +70,10 @@ export function FinanceDefaultsPanel({
     setEmergencyRaw(String(Math.max(0, emergencyFundTarget ?? 0)));
   }, [emergencyFundTarget]);
 
+  React.useEffect(() => {
+    setPaydayRaw(String(payday));
+  }, [payday]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const parsedSalary = parseRupiah(salaryRaw);
@@ -62,11 +84,18 @@ export function FinanceDefaultsPanel({
       return;
     }
 
+    const paydayValue = parsePayday(paydayRaw);
+    if (paydayValue === null) {
+      setErrorMsg("Tanggal gajian harus antara 1 dan 31.");
+      return;
+    }
+
     setErrorMsg(null);
     startTransition(async () => {
       const res = await updateFinanceDefaults({
         defaultBaseSalary: parsedSalary,
         emergencyFundTarget: parsedEmergency,
+        payday: paydayValue,
       });
 
       if (!res.success) {
@@ -74,9 +103,7 @@ export function FinanceDefaultsPanel({
         return;
       }
 
-      toast.success("Konfigurasi dasar finansial disimpan!", {
-        description: `Gaji default: ${formatRupiah(parsedSalary)} • Target darurat: ${formatRupiah(parsedEmergency)}`,
-      });
+      toast.success("Konfigurasi dasar finansial disimpan!");
       router.refresh();
     });
   };
@@ -195,6 +222,18 @@ export function FinanceDefaultsPanel({
               </div>
             )}
           </div>
+
+          <PaydayField
+            id="settings-payday"
+            value={paydayRaw}
+            onChange={(value) => {
+              setPaydayRaw(value);
+              setErrorMsg(null);
+            }}
+            describe={(value) =>
+              `Siklus berikutnya, ${describePaydayCycle(value)}. Tanggal mulai siklus yang sudah ada tidak berubah.`
+            }
+          />
         </div>
 
         {errorMsg && (

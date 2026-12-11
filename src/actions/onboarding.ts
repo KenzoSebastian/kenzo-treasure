@@ -40,7 +40,7 @@ import {
   generateMonthCategories,
   INDONESIAN_MONTH_NAMES,
 } from "@/lib/month-generator";
-import { resolveDefaultCycleDate } from "@/lib/financial-calculations";
+import { getJakartaToday, resolveCurrentCycle } from "@/lib/month-cycle";
 import { recordSavingsSnapshot } from "@/lib/savings-snapshots";
 import { months, incomes } from "@/db/schema";
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
@@ -447,6 +447,7 @@ export async function completeOnboarding(
 
       const {
         defaultBaseSalary,
+        payday,
         emergencyFundTarget,
         initialFreeSavings,
         initialEmergencyFund,
@@ -460,6 +461,7 @@ export async function completeOnboarding(
           .update(users)
           .set({
             defaultBaseSalary,
+            payday,
             onboardingCompletedAt: now,
           })
           .where(eq(users.id, userId));
@@ -539,10 +541,10 @@ export async function completeOnboarding(
             .limit(1);
 
           if (!existingMonth) {
-            const todayStr = resolveDefaultCycleDate();
-            const [yStr, mStr] = todayStr.split("-");
-            const year = Number(yStr);
-            const monthIndex = Number(mStr);
+            const { year, monthIndex, cycle } = resolveCurrentCycle(
+              getJakartaToday(),
+              payday
+            );
             const monthName = `${INDONESIAN_MONTH_NAMES[monthIndex - 1]} ${year}`;
 
             const [createdMonth] = await tx
@@ -552,6 +554,7 @@ export async function completeOnboarding(
                 name: monthName,
                 year,
                 monthIndex,
+                startDate: cycle.startDate,
                 isClosed: false,
               })
               .returning();
@@ -562,7 +565,7 @@ export async function completeOnboarding(
                 monthId: createdMonth.id,
                 source: "Gaji Pokok Bulanan",
                 amount: defaultBaseSalary,
-                date: todayStr,
+                date: cycle.startDate,
                 isBaseSalary: true,
               });
             }
