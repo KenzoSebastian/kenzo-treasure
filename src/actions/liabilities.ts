@@ -50,6 +50,7 @@ import {
   enrichLiabilityWithProgress,
 } from "@/lib/queries/liabilities";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
+import { lockOpenMonth } from "@/lib/row-locks";
 import type { ActionResponse, LiabilityWithProgress } from "@/types";
 
 export { getLiabilities, getLiabilityById };
@@ -314,18 +315,7 @@ export async function recordInstallmentPayment(
     const updatedRecord = await db.transaction(async (tx) => {
       // Jalur terintegrasi bulan berjalan (sinkron ke transactions + budget_categories)
       if (monthId && !transactionId) {
-        const [targetMonth] = await tx
-          .select()
-          .from(months)
-          .where(and(eq(months.id, monthId), eq(months.userId, userId)))
-          .limit(1);
-
-        if (!targetMonth) {
-          throw new Error("MONTH_NOT_FOUND");
-        }
-        if (targetMonth.isClosed) {
-          throw new Error("MONTH_CLOSED");
-        }
+        const targetMonth = await lockOpenMonth(tx, monthId, userId);
 
         const txDate =
           date ??

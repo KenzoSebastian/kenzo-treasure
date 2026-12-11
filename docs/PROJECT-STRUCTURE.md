@@ -93,7 +93,7 @@ kenzo-treasure/
 │   │   │   ├── AppCategoryIcon.tsx   # Fase R1: Komponen ikon pos/cicilan/wishlist berbasis Lucide
 │   │   │   ├── IconPicker.tsx        # Fase R1: Pemilih 36 ikon kurasi Lucide ramah mobile (grid simetris 6x6)
 │   │   │   ├── SlidingSegmentedControl.tsx # Fase R6 & R10: Segmented control taktil dengan indikator geser
-│   │   │   ├── NetworkStatusBanner.tsx # Fase F18 & R10: Banner Offline & Auto-Sync
+│   │   │   ├── NetworkStatusBanner.tsx # Fase F18 & R10: Banner Offline, jumlah antrean, kirim ulang & hapus
 │   │   │   └── index.ts
 │   │   └── features/
 │   │       ├── __tests__/            # frontend-phases-f7-f18.test.tsx
@@ -114,10 +114,10 @@ kenzo-treasure/
 │   ├── db/
 │   │   ├── index.ts                  # Koneksi/klien DB Drizzle + Postgres
 │   │   ├── schema.ts                 # Skema 10 Tabel Drizzle ORM (termasuk user_budget_templates)
-│   │   └── migrations/               # Migrasi SQL (0000 init, 0001 RLS, 0002 onboarding, 0003 cleanup emojis, 0004 swept_amount)
+│   │   └── migrations/               # Migrasi SQL (0000 init, 0001 RLS, 0002 onboarding, 0003 cleanup emojis, 0004 swept_amount, 0005 ensure RLS)
 │   ├── hooks/                        # Hook React (Fase F18, R6 & R10)
 │   │   ├── use-mobile.ts
-│   │   ├── use-offline-sync.ts
+│   │   ├── use-offline-sync.ts       # Status jaringan & pengiriman otomatis antrean offline
 │   │   ├── use-countdown.ts
 │   │   ├── use-sliding-indicator.ts  # Fase R6 & R10: Kalkulasi indikator geser ResizeObserver
 │   │   └── index.ts
@@ -139,6 +139,9 @@ kenzo-treasure/
 │   │   ├── supabase/                 # Helper SSR/browser Supabase Auth
 │   │   ├── category-icons.ts         # Fase R1: Registry 36 ikon kurasi Lucide & fallback emoji historis
 │   │   ├── category-transaction-tx.ts# Fase R8: Helper atomik transaksi pos + cicilan dengan FOR UPDATE
+│   │   ├── connection-error.ts       # Membedakan server tidak terjangkau dari data yang ditolak
+│   │   ├── offline-transaction-queue.ts # Antrean transaksi offline per akun (localStorage)
+│   │   ├── row-locks.ts              # Penguncian baris months & savings_account dalam transaksi DB
 │   │   ├── revalidate.ts             # Fase R10: revalidateDashboardRoutes terpusat 5 rute
 │   │   ├── month-generator.ts        # Generator pos anggaran bulanan dinamis dari DB, inheritance ZBB & capping cicilan akhir (SC-05)
 │   │   ├── query-client.ts
@@ -169,6 +172,7 @@ kenzo-treasure/
 │   │   ├── ai-review.ts
 │   │   └── index.ts
 │   └── proxy.ts                      # Next.js 16 Edge Proxy (Session Refresh & Route Protection)
+├── .oxlintrc.json                    # Konfigurasi lint (bun run lint)
 ├── drizzle.config.ts
 ├── next.config.ts
 ├── package.json

@@ -26,6 +26,10 @@ import {
 } from "@/db/schema";
 import * as schema from "@/db/schema";
 import { resolveCategoryIconKey } from "@/lib/category-icons";
+import {
+  calculateBudgetShortfall,
+  calculateResidualFreeBudget,
+} from "@/lib/financial-calculations";
 
 export const INDONESIAN_MONTH_NAMES = [
   "Januari",
@@ -213,9 +217,14 @@ export function calculateAllocatedInstallmentTarget(
 }
 
 /**
- * KASUS A (Pure Function): Mewarisi susunan pos dari bulan sebelumnya
- * dengan relokasi cicilan lunas yang hanya berasal dari bulan sebelumnya
- * serta pemotongan `Uang Bebas` untuk cicilan aktif baru.
+ * KASUS A (Pure Function): Mewarisi susunan pos dari bulan sebelumnya.
+ *
+ * Target `Uang Bebas`:
+ * - Gaji pokok terisi: gaji dikurangi seluruh pos lain, sehingga perubahan gaji ikut
+ *   terbagi dan selisih lama tidak terbawa ke bulan berikutnya.
+ * - Gaji pokok kosong: total anggaran bulan lalu dipertahankan. Kuota pos yang berhenti
+ *   dipindahkan sebesar `targetBudget` bulan lalu, bukan `monthlyPayment`, karena pada
+ *   bulan terakhir cicilan (SC-05) sebagian kuotanya sudah lebih dulu dialihkan.
  */
 export function buildInheritedMonthCategories(params: {
   newMonthId: string;
@@ -225,13 +234,12 @@ export function buildInheritedMonthCategories(params: {
   liabilities?: InheritedLiabilitySource[];
   activeLiabilities?: InheritedLiabilitySource[];
 }): GeneratedCategoryInsert[] {
-  const { newMonthId } = params;
+  const { newMonthId, baseSalary = 0 } = params;
   const previousCategories =
     params.previousCategories ?? params.prevCategories ?? [];
   const userLiabilities =
     params.liabilities ?? params.activeLiabilities ?? [];
 
-  const liabilityById = new Map(userLiabilities.map((l) => [l.id, l]));
   const activeLiabilitiesMap = new Map(
     userLiabilities
       .filter((l) => {
@@ -252,9 +260,7 @@ export function buildInheritedMonthCategories(params: {
       prevLiabilityIds.add(prevCat.liabilityId);
       const isStillActive = activeLiabilitiesMap.has(prevCat.liabilityId);
       if (!isStillActive) {
-        const settledRow = liabilityById.get(prevCat.liabilityId);
-        reallocatedFromRetiredCategories +=
-          settledRow?.monthlyPayment ?? prevCat.targetBudget;
+        reallocatedFromRetiredCategories += prevCat.targetBudget;
       } else {
         // SC-05: Cicilan masih aktif, tapi jika sisa pokok < target sebelumnya, alihkan surplus ke Uang Bebas
         const activeLiability = activeLiabilitiesMap.get(prevCat.liabilityId)!;
@@ -401,6 +407,12 @@ export function buildInheritedMonthCategories(params: {
   const free = categoriesToInsert.filter(
     (c) => c.group === "uang_bebas_tabungan"
   );
+  if (baseSalary > 0 && free[0]) {
+    free[0].targetBudget = calculateResidualFreeBudget(
+      baseSalary,
+      regular.reduce((sum, c) => sum + c.targetBudget, 0)
+    );
+  }
   return [...regular, ...free].map((cat, idx) => ({
     ...cat,
     sortOrder: idx + 1,
@@ -560,7 +572,10 @@ export async function generateMonthCategories({
   userId,
   newMonthId,
   baseSalary = 0,
-}: GenerateMonthCategoriesParams): Promise<{ categoriesCreated: number }> {
+}: GenerateMonthCategoriesParams): Promise<{
+  categoriesCreated: number;
+  budgetShortfall: number;
+}> {
   // 1. Ambil seluruh data cicilan/utang aktual milik pengguna dari database (tanpa auto-seed dummy)
   const userLiabilities = await tx
     .select()
@@ -590,6 +605,7 @@ export async function generateMonthCategories({
   if (previousCategories.length > 0) {
     categoriesToInsert = buildInheritedMonthCategories({
       newMonthId,
+      baseSalary,
       previousCategories,
       liabilities: userLiabilities,
     });
@@ -615,5 +631,9 @@ export async function generateMonthCategories({
 
   return {
     categoriesCreated: categoriesToInsert.length,
+    budgetShortfall: calculateBudgetShortfall(
+      baseSalary,
+      categoriesToInsert.reduce((sum, c) => sum + c.targetBudget, 0)
+    ),
   };
 }

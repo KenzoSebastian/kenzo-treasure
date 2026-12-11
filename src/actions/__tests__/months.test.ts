@@ -118,6 +118,93 @@ describe("Month Lifecycle & Dynamic Category Generator (Fase B5 & R3)", () => {
     });
   });
 
+  describe("Keseimbangan anggaran antar bulan (regresi cicilan lunas & perubahan gaji)", () => {
+    const category = (
+      name: string,
+      targetBudget: number,
+      group: "pos_wajib" | "uang_bebas_tabungan",
+      liabilityId: string | null = null
+    ) => ({
+      id: name,
+      monthId: "m-prev",
+      liabilityId,
+      name,
+      icon: "package",
+      group,
+      targetBudget,
+      isTemporary: false,
+      sortOrder: 1,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const liability = (paidAmount: number, isSettled: boolean) => ({
+      id: "liab-1",
+      name: "Cicilan",
+      totalAmount: 1000,
+      paidAmount,
+      monthlyPayment: 500,
+      isSettled,
+    });
+    const nextMonth = (
+      prevCategories: ReturnType<typeof category>[],
+      liabilities: ReturnType<typeof liability>[],
+      baseSalary = 0
+    ) =>
+      buildInheritedMonthCategories({
+        newMonthId: "m-new",
+        baseSalary,
+        prevCategories,
+        liabilities,
+      });
+    const total = (rows: { targetBudget: number }[]) =>
+      rows.reduce((sum, row) => sum + row.targetBudget, 0);
+    const free = (rows: { group: string; targetBudget: number }[]) =>
+      rows.find((row) => row.group === "uang_bebas_tabungan")?.targetBudget;
+
+    for (const baseSalary of [0, 2000]) {
+      it(`mempertahankan total saat cicilan terakhir mengecil lalu lunas (gaji ${baseSalary})`, () => {
+        const previous = [
+          category("Cicilan", 500, "pos_wajib", "liab-1"),
+          category("Uang Bebas", 1500, "uang_bebas_tabungan"),
+        ];
+        const lastInstallment = nextMonth(
+          previous,
+          [liability(900, false)],
+          baseSalary
+        );
+        expect(total(lastInstallment)).toBe(2000);
+        expect(free(lastInstallment)).toBe(1900);
+
+        const afterSettled = nextMonth(
+          lastInstallment.map((row) =>
+            category(
+              row.name,
+              row.targetBudget ?? 0,
+              row.group === "uang_bebas_tabungan"
+                ? "uang_bebas_tabungan"
+                : "pos_wajib",
+              row.liabilityId ?? null
+            )
+          ),
+          [liability(1000, true)],
+          baseSalary
+        );
+        expect(total(afterSettled)).toBe(2000);
+        expect(free(afterSettled)).toBe(2000);
+      });
+    }
+
+    it("memasukkan kenaikan dan penurunan gaji ke Uang Bebas, minimal 0", () => {
+      const previous = [
+        category("Listrik", 1200, "pos_wajib"),
+        category("Uang Bebas", 800, "uang_bebas_tabungan"),
+      ];
+      expect(free(nextMonth(previous, [], 2500))).toBe(1300);
+      expect(free(nextMonth(previous, [], 1500))).toBe(300);
+      expect(free(nextMonth(previous, [], 1000))).toBe(0);
+    });
+  });
+
   describe("Initial Month Categories from Templates (buildInitialMonthCategories)", () => {
     it("should build initial categories from user_budget_templates and active liabilities", () => {
       const userTemplates = [

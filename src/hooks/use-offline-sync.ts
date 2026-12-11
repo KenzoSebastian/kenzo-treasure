@@ -4,30 +4,93 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { createTransaction } from "@/actions/transactions";
+import {
+  OFFLINE_QUEUE_EVENT,
+  OFFLINE_TOAST_ID,
+  flushQueue,
+  readQueue,
+  removeQueuedTransactions,
+  type QueuedTransaction,
+} from "@/lib/offline-transaction-queue";
+
+/** Jeda kirim ulang otomatis; nilai terakhir dipakai terus selama antrean belum kosong. */
+const RETRY_DELAYS_MS = [3_000, 10_000, 30_000, 60_000];
+
+/** `description` ditulis eksplisit karena Sonner mewarisi isi lama pada ID yang sama. */
+const OFFLINE_TOAST = { id: OFFLINE_TOAST_ID, description: undefined };
 
 export interface OfflineSyncState {
   isOnline: boolean;
   isSyncing: boolean;
   lastSyncedAt: Date | null;
+  pendingCount: number;
+  failedItems: QueuedTransaction[];
+  /** Mengirim ulang seluruh antrean, termasuk yang pernah ditolak server. */
+  retryAll: () => Promise<void>;
+  discardFailed: () => void;
 }
 
 /**
- * Hook pemantau status jaringan online/offline (Fase F18):
+ * Hook pemantau status jaringan dan antrean transaksi offline (Fase F18):
  * - Mendeteksi perubahan `window.ononline` & `window.onoffline`.
  * - Mendaftarkan Service Worker `/sw.js` untuk kapabilitas PWA.
- * - Otomatis men-trigger background sync TanStack Query & `router.refresh()`
- *   begitu koneksi perangkat kembali online.
+ * - Mengirim antrean `offline-transaction-queue` saat halaman dibuka dan begitu koneksi
+ *   pulih, mencobanya lagi secara berkala bila server belum siap, lalu me-refresh data TanStack Query & Server Components.
  */
-export function useOfflineSync(): OfflineSyncState {
+export function useOfflineSync(userId?: string): OfflineSyncState {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [isOnline, setIsOnline] = React.useState<boolean>(true);
   const [isSyncing, setIsSyncing] = React.useState<boolean>(false);
   const [lastSyncedAt, setLastSyncedAt] = React.useState<Date | null>(null);
+  const [queue, setQueue] = React.useState<QueuedTransaction[]>([]);
+  const [retryAttempt, setRetryAttempt] = React.useState(0);
+  const isFlushingRef = React.useRef(false);
+  const pendingCount = queue.filter((item) => item.status === "pending").length;
+
+  const flush = React.useCallback(
+    async (includeFailed = false) => {
+      if (!userId || isFlushingRef.current) return null;
+      isFlushingRef.current = true;
+      try {
+        const result = await flushQueue(userId, createTransaction, {
+          includeFailed,
+        });
+        if (result.failed > 0) {
+          const sentInfo = result.sent > 0 ? `, ${result.sent} terkirim` : "";
+          toast.error(
+            `${result.failed} transaksi offline ditolak server${sentInfo}`,
+            OFFLINE_TOAST
+          );
+        } else if (result.sent > 0) {
+          toast.success(
+            `${result.sent} transaksi offline berhasil dikirim`,
+            OFFLINE_TOAST
+          );
+        }
+        if (result.sent > 0) router.refresh();
+        return result;
+      } finally {
+        isFlushingRef.current = false;
+      }
+    },
+    [router, userId]
+  );
 
   React.useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!userId) return;
+    const syncQueueState = () => setQueue(readQueue(userId));
+    syncQueueState();
+    window.addEventListener(OFFLINE_QUEUE_EVENT, syncQueueState);
+    window.addEventListener("storage", syncQueueState);
+    return () => {
+      window.removeEventListener(OFFLINE_QUEUE_EVENT, syncQueueState);
+      window.removeEventListener("storage", syncQueueState);
+    };
+  }, [userId]);
 
+  React.useEffect(() => {
     setIsOnline(navigator.onLine);
 
     if ("serviceWorker" in navigator) {
@@ -36,19 +99,29 @@ export function useOfflineSync(): OfflineSyncState {
       });
     }
 
+    if (navigator.onLine) void flush();
+
     const handleOffline = () => {
       setIsOnline(false);
+      setRetryAttempt(0);
     };
 
     const handleOnline = async () => {
       setIsOnline(true);
       setIsSyncing(true);
       try {
+        const result = await flush();
+        // Server belum siap: refresh sekarang justru membaca sesi kosong dan
+        // mengalihkan pengguna ke halaman login.
+        if (result?.interrupted) return;
         await queryClient.resumePausedMutations();
         await queryClient.invalidateQueries();
         router.refresh();
         setLastSyncedAt(new Date());
-        toast.success("Koneksi pulih — Data berhasil disinkronkan");
+        // `null` berarti pengiriman lain masih berjalan dan akan memberi kabar sendiri.
+        if (result && result.sent + result.failed === 0) {
+          toast.success("Koneksi pulih — Data diperbarui", OFFLINE_TOAST);
+        }
       } finally {
         setIsSyncing(false);
       }
@@ -61,11 +134,56 @@ export function useOfflineSync(): OfflineSyncState {
       window.removeEventListener("offline", handleOffline);
       window.removeEventListener("online", handleOnline);
     };
-  }, [queryClient, router]);
+  }, [flush, queryClient, router]);
+
+  React.useEffect(() => {
+    if (!isOnline || pendingCount === 0) return;
+    const delay =
+      RETRY_DELAYS_MS[Math.min(retryAttempt, RETRY_DELAYS_MS.length - 1)];
+    const timer = setTimeout(async () => {
+      const result = await flush();
+      setRetryAttempt((attempt) =>
+        result && !result.interrupted ? 0 : attempt + 1
+      );
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [flush, isOnline, pendingCount, retryAttempt]);
+
+  const retryAll = React.useCallback(async () => {
+    setIsSyncing(true);
+    try {
+      const result = await flush(true);
+      if (result?.interrupted) {
+        toast.error(
+          "Server belum terjangkau. Transaksi tetap tersimpan di perangkat.",
+          OFFLINE_TOAST
+        );
+      }
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [flush]);
+
+  const failedItems = React.useMemo(
+    () => queue.filter((item) => item.status === "failed"),
+    [queue]
+  );
+
+  const discardFailed = React.useCallback(() => {
+    if (!userId) return;
+    removeQueuedTransactions(
+      userId,
+      failedItems.map((item) => item.payload.clientId)
+    );
+  }, [failedItems, userId]);
 
   return {
     isOnline,
     isSyncing,
     lastSyncedAt,
+    pendingCount,
+    failedItems,
+    retryAll,
+    discardFailed,
   };
 }

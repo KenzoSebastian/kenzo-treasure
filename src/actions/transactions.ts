@@ -38,6 +38,7 @@ import {
   type SoftDeleteTransactionInput,
   type RestoreTransactionInput,
 } from "@/schemas/transaction.schema";
+import { isConnectionError } from "@/lib/connection-error";
 import { executeCategoryTransactionTx } from "@/lib/category-transaction-tx";
 import { isDateWithinMonthCycle } from "@/lib/financial-calculations";
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
@@ -46,6 +47,7 @@ import {
   getTransactionsByCategory,
 } from "@/lib/queries/transactions";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
+import { lockOpenMonth } from "@/lib/row-locks";
 import type { ActionResponse, Transaction } from "@/types";
 
 export { getTransactionsByMonth, getTransactionsByCategory };
@@ -74,7 +76,28 @@ export async function createTransaction(
       return {
         success: false,
         error: "Pengguna tidak terautentikasi. Silakan login terlebih dahulu.",
+        // Sesi juga terbaca kosong saat server belum bisa menghubungi Supabase Auth,
+        // jadi perangkat tidak boleh menganggap transaksinya ditolak.
+        retryable: true,
       };
+    }
+
+    // 0. Pengiriman ulang dari perangkat: kembalikan transaksi yang sudah tersimpan,
+    //    termasuk bila bulannya sudah ditutup setelah pengiriman pertama berhasil.
+    if (parsed.data.clientId) {
+      const [alreadySaved] = await db
+        .select()
+        .from(transactions)
+        .where(
+          and(
+            eq(transactions.id, parsed.data.clientId),
+            eq(transactions.userId, userId)
+          )
+        )
+        .limit(1);
+      if (alreadySaved) {
+        return { success: true, data: alreadySaved };
+      }
     }
 
     // 1. Ambil pos anggaran beserta bulan induknya untuk validasi kepemilikan & batas tanggal
@@ -133,8 +156,9 @@ export async function createTransaction(
     }
 
     // 3. Eksekusi mutasi atomik terpusat (insert transactions + update liabilities FOR UPDATE)
-    const { transaction: createdTx } = await db.transaction(async (tx) =>
-      executeCategoryTransactionTx({
+    const { transaction: createdTx } = await db.transaction(async (tx) => {
+      await lockOpenMonth(tx, targetCategory.monthId, userId);
+      return executeCategoryTransactionTx({
         tx,
         userId,
         categoryId: parsed.data.categoryId,
@@ -142,8 +166,9 @@ export async function createTransaction(
         date: parsed.data.date,
         description: parsed.data.description,
         method: parsed.data.method,
-      })
-    );
+        transactionId: parsed.data.clientId,
+      });
+    });
 
     revalidateDashboardRoutes();
 
@@ -153,6 +178,13 @@ export async function createTransaction(
     };
   } catch (err) {
     if (err instanceof Error) {
+      if (err.message === "MONTH_CLOSED") {
+        return {
+          success: false,
+          error:
+            "Tidak dapat mencatat pengeluaran pada siklus bulan yang telah ditutup (arsip).",
+        };
+      }
       if (err.message === "LIABILITY_ALREADY_SETTLED") {
         return {
           success: false,
@@ -172,6 +204,7 @@ export async function createTransaction(
     return {
       success: false,
       error: "Terjadi kesalahan saat menyimpan transaksi pengeluaran.",
+      retryable: isConnectionError(err),
     };
   }
 }
@@ -212,29 +245,28 @@ export async function softDeleteTransaction(
         .select({
           txRow: transactions,
           liabilityId: budgetCategories.liabilityId,
-          isClosed: months.isClosed,
+          monthId: budgetCategories.monthId,
         })
         .from(transactions)
         .innerJoin(
           budgetCategories,
           eq(transactions.categoryId, budgetCategories.id)
         )
-        .innerJoin(months, eq(budgetCategories.monthId, months.id))
         .where(
           and(
             eq(transactions.id, parsed.data.transactionId),
             eq(transactions.userId, userId)
           )
         )
-        .limit(1);
+        // Permintaan ganda menunggu di sini lalu membaca `isDeleted` terbaru,
+        // sehingga `paidAmount` cicilan hanya disesuaikan satu kali.
+        .for("update", { of: transactions });
 
       if (!existing) {
         throw new Error("NOT_FOUND");
       }
 
-      if (existing.isClosed) {
-        throw new Error("MONTH_CLOSED");
-      }
+      await lockOpenMonth(tx, existing.monthId, userId);
 
       if (existing.txRow.isDeleted) {
         return existing.txRow;
@@ -356,29 +388,28 @@ export async function restoreTransaction(
         .select({
           txRow: transactions,
           liabilityId: budgetCategories.liabilityId,
-          isClosed: months.isClosed,
+          monthId: budgetCategories.monthId,
         })
         .from(transactions)
         .innerJoin(
           budgetCategories,
           eq(transactions.categoryId, budgetCategories.id)
         )
-        .innerJoin(months, eq(budgetCategories.monthId, months.id))
         .where(
           and(
             eq(transactions.id, parsed.data.transactionId),
             eq(transactions.userId, userId)
           )
         )
-        .limit(1);
+        // Permintaan ganda menunggu di sini lalu membaca `isDeleted` terbaru,
+        // sehingga `paidAmount` cicilan hanya disesuaikan satu kali.
+        .for("update", { of: transactions });
 
       if (!existing) {
         throw new Error("NOT_FOUND");
       }
 
-      if (existing.isClosed) {
-        throw new Error("MONTH_CLOSED");
-      }
+      await lockOpenMonth(tx, existing.monthId, userId);
 
       if (!existing.txRow.isDeleted) {
         return existing.txRow;

@@ -6,44 +6,145 @@
  * ==============================================================================
  *
  * Menampilkan banner konektivitas real-time di bagian atas aplikasi:
- * - Menampilkan indikator titik CSS + `"Mode Offline — Disimpan di perangkat"`
- *   saat koneksi internet terputus (bebas karakter emoji).
- * - Otomatis men-trigger background sync TanStack Query saat perangkat kembali
- *   online.
+ * - Membedakan transaksi yang baru tersimpan di perangkat dari yang sudah terkirim.
+ * - Menampilkan transaksi yang ditolak server agar tidak hilang diam-diam; pengguna
+ *   dapat mengirim ulang atau menghapusnya setelah konfirmasi.
  */
 
 import * as React from "react";
-import { WifiOff, RefreshCw } from "lucide-react";
+import { AlertCircle, CloudUpload, RefreshCw, WifiOff } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { useOfflineSync } from "@/hooks/use-offline-sync";
+import { formatRupiah } from "@/lib/financial-calculations";
+import { cn } from "@/lib/utils";
 
-export function NetworkStatusBanner() {
-  const { isOnline, isSyncing } = useOfflineSync();
+export interface NetworkStatusBannerProps {
+  userId?: string;
+}
 
-  if (isOnline && !isSyncing) {
+export function NetworkStatusBanner({ userId }: NetworkStatusBannerProps) {
+  const {
+    isOnline,
+    isSyncing,
+    pendingCount,
+    failedItems,
+    retryAll,
+    discardFailed,
+  } = useOfflineSync(userId);
+
+  const failedCount = failedItems.length;
+  if (isOnline && !isSyncing && pendingCount + failedCount === 0) {
     return null;
+  }
+
+  const hasFailed = isOnline && !isSyncing && failedCount > 0;
+  const canRetry = isOnline && !isSyncing;
+
+  let Icon = CloudUpload;
+  let message = `${pendingCount} transaksi tersimpan di perangkat, belum terkirim`;
+  if (!isOnline) {
+    Icon = WifiOff;
+    message =
+      pendingCount > 0
+        ? `Mode Offline: ${pendingCount} transaksi tersimpan di perangkat`
+        : "Mode Offline: pengeluaran baru disimpan di perangkat";
+  } else if (isSyncing) {
+    Icon = RefreshCw;
+    message = "Menyinkronkan data ke server...";
+  } else if (hasFailed) {
+    Icon = AlertCircle;
+    message = `${failedCount} transaksi offline ditolak server: ${failedItems[0].error ?? "penyebab tidak diketahui"}`;
   }
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className="w-full border-b border-amber-500/30 bg-amber-500/15 px-4 py-2 text-center text-xs font-semibold text-amber-900 dark:text-amber-200 backdrop-blur-xs"
+      className={cn(
+        "w-full border-b px-4 py-2 text-xs font-semibold text-foreground",
+        hasFailed
+          ? "border-destructive/30 bg-destructive/10"
+          : "border-warning/30 bg-warning/15"
+      )}
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-center gap-2">
-        {!isOnline ? (
-          <>
-            <WifiOff className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span
-              className="size-2 shrink-0 aspect-square rounded-full bg-amber-500"
-              aria-hidden="true"
-            />
-            <span>Mode Offline — Disimpan di perangkat</span>
-          </>
-        ) : (
-          <>
-            <RefreshCw className="size-3.5 shrink-0 animate-spin text-emerald-600 dark:text-emerald-400" />
-            <span>Menyinkronkan antrean data ke server...</span>
-          </>
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-2">
+        <Icon
+          className={cn(
+            "size-3.5 shrink-0",
+            hasFailed ? "text-destructive" : "text-warning",
+            isSyncing && isOnline && "animate-spin"
+          )}
+          aria-hidden="true"
+        />
+        <span className="tabular-nums">{message}</span>
+
+        {canRetry && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void retryAll()}
+            className="min-h-9 rounded-lg px-3 text-xs cursor-pointer"
+          >
+            Kirim ulang
+          </Button>
+        )}
+
+        {hasFailed && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="min-h-9 rounded-lg px-3 text-xs text-destructive cursor-pointer"
+              >
+                Hapus
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  Hapus {failedCount} transaksi yang ditolak?
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  Transaksi ini belum tercatat di server dan tidak bisa
+                  dikembalikan setelah dihapus.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <ul className="max-h-48 space-y-2 overflow-y-auto text-xs">
+                {failedItems.map((item) => (
+                  <li key={item.payload.clientId}>
+                    <p className="font-medium text-foreground tabular-nums">
+                      {item.payload.description} •{" "}
+                      {formatRupiah(item.payload.amount)} • {item.payload.date}
+                    </p>
+                    <p className="text-muted-foreground">{item.error}</p>
+                  </li>
+                ))}
+              </ul>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Batal</AlertDialogCancel>
+                <AlertDialogAction
+                  variant="destructive"
+                  onClick={discardFailed}
+                >
+                  Hapus
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         )}
       </div>
     </div>

@@ -1,0 +1,318 @@
+/**
+ * Uji integritas uang terhadap PostgreSQL sungguhan: identitas sesi, aksi bersamaan,
+ * idempotensi, dan RLS. Unit test tidak bisa membuktikan perilaku penguncian baris.
+ *
+ * Dilewati secara default. Jalankan dengan database lokal kosong bernama `kenzo_test`:
+ *   TEST_DATABASE_URL=postgres://test@127.0.0.1:5432/kenzo_test \
+ *     bun test src/actions/__tests__/money-integrity.integration.test.ts
+ *
+ * Bun otomatis memuat `.env.local`, sehingga koneksi asli bisa ikut terbaca. Karena itu
+ * test menolak host non-lokal dan memeriksa nama database sebelum menulis apa pun.
+ */
+import { afterAll, beforeAll, beforeEach, describe, expect, it, mock } from "bun:test";
+
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+const USER_A = "00000000-0000-4000-8000-00000000000a";
+const USER_B = "00000000-0000-4000-8000-00000000000b";
+
+describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
+  let sessionUserId: string | null = USER_A;
+  let db: typeof import("@/db").db;
+  let t: typeof import("@/db/schema");
+  let orm: typeof import("drizzle-orm");
+  let savings: typeof import("../savings");
+  let wishlistActions: typeof import("../wishlists");
+  let monthActions: typeof import("../months");
+  let txActions: typeof import("../transactions");
+  let incomeActions: typeof import("../incomes");
+  let exportActions: typeof import("../export");
+
+  beforeAll(async () => {
+    const host = new URL(TEST_DATABASE_URL!).hostname;
+    if (!["127.0.0.1", "localhost"].includes(host)) {
+      throw new Error(`TEST_DATABASE_URL wajib lokal, bukan "${host}".`);
+    }
+    process.env.DATABASE_URL = TEST_DATABASE_URL;
+
+    mock.module("next/cache", () => ({ revalidatePath: () => {} }));
+    mock.module("@/lib/queries/auth", () => ({
+      getCachedUserId: async () => sessionUserId,
+    }));
+
+    orm = await import("drizzle-orm");
+    t = await import("@/db/schema");
+    ({ db } = await import("@/db"));
+
+    const [row] = await db.execute(orm.sql`select current_database() as name`);
+    if (row?.name !== "kenzo_test") {
+      throw new Error(`Database uji harus "kenzo_test", bukan "${row?.name}".`);
+    }
+
+    // Tiruan minimal objek bawaan Supabase yang dirujuk migrasi RLS.
+    await db.execute(orm.sql`drop schema if exists public cascade`);
+    await db.execute(orm.sql`drop schema if exists drizzle cascade`);
+    await db.execute(orm.sql`create schema public`);
+    await db.execute(orm.sql`create schema if not exists auth`);
+    await db.execute(orm.sql`do $$ begin create role authenticated; exception when duplicate_object then null; end $$`);
+    await db.execute(orm.sql`create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$`);
+    await db.execute(orm.sql`grant usage on schema auth to authenticated`);
+
+    const { migrate } = await import("drizzle-orm/postgres-js/migrator");
+    await migrate(db, { migrationsFolder: "src/db/migrations" });
+    await db.execute(orm.sql`grant usage on schema public to authenticated`);
+    await db.execute(orm.sql`grant select, insert, update, delete on all tables in schema public to authenticated`);
+
+    savings = await import("../savings");
+    wishlistActions = await import("../wishlists");
+    monthActions = await import("../months");
+    txActions = await import("../transactions");
+    incomeActions = await import("../incomes");
+    exportActions = await import("../export");
+  });
+
+  beforeEach(async () => {
+    sessionUserId = USER_A;
+    await db.delete(t.transactions);
+    await db.delete(t.users);
+    await db.insert(t.users).values([
+      { id: USER_A, email: "a@test.local" },
+      { id: USER_B, email: "b@test.local" },
+    ]);
+    await db.insert(t.savingsAccount).values([
+      { userId: USER_A, balance: 1_000_000, emergencyFundTarget: 9_000_000 },
+      { userId: USER_B, balance: 1_000_000 },
+    ]);
+  });
+
+  afterAll(async () => {
+    await db?.$client.end();
+  });
+
+  const account = async (userId = USER_A) =>
+    (await db.select().from(t.savingsAccount).where(orm.eq(t.savingsAccount.userId, userId)))[0];
+
+  async function seedMonth(income = 2_000_000) {
+    const [month] = await db
+      .insert(t.months)
+      .values({ userId: USER_A, name: "Januari 2026", year: 2026, monthIndex: 1 })
+      .returning();
+    await db.insert(t.incomes).values({
+      monthId: month.id,
+      userId: USER_A,
+      source: "Gaji Pokok",
+      amount: income,
+      date: "2026-01-01",
+      isBaseSalary: true,
+    });
+    const [category] = await db
+      .insert(t.budgetCategories)
+      .values({
+        monthId: month.id,
+        name: "Uang Bebas / Tabungan",
+        group: "uang_bebas_tabungan",
+        targetBudget: income,
+      })
+      .returning();
+    return { month, category };
+  }
+
+  const expense = (categoryId: string, amount: number) => ({
+    categoryId,
+    amount,
+    date: "2026-01-10",
+    description: "Belanja",
+    method: "qris" as const,
+  });
+
+  describe("identitas sesi", () => {
+    it("menolak userId milik orang lain pada aksi tulis dan ekspor", async () => {
+      const results = await Promise.all([
+        savings.topUpFreeSavings(500_000, USER_B),
+        savings.transferToEmergencyFund(USER_B, 100_000),
+        exportActions.exportFinancialData(USER_B, "json"),
+        monthActions.getAllMonths(USER_B),
+      ]);
+      expect(results.map((r) => r.success)).toEqual([false, false, false, false]);
+      expect((await account(USER_B)).balance).toBe(1_000_000);
+    });
+
+    it("menolak semua akses tanpa sesi walaupun userId dikirim", async () => {
+      sessionUserId = null;
+      const res = await exportActions.exportFinancialData(USER_A, "json");
+      expect(res.success).toBe(false);
+    });
+
+    it("tetap melayani pemilik sesi", async () => {
+      expect((await savings.topUpFreeSavings(1_000)).success).toBe(true);
+      expect((await exportActions.exportFinancialData("json")).success).toBe(true);
+    });
+  });
+
+  describe("aksi bersamaan", () => {
+    it("menjumlahkan seluruh top up tanpa ada yang tertimpa", async () => {
+      await Promise.all(
+        Array.from({ length: 8 }, () => savings.topUpFreeSavings(100_000))
+      );
+      expect((await account()).balance).toBe(1_800_000);
+    });
+
+    it("tidak menciptakan uang saat top up, dana darurat, dan wishlist berbarengan", async () => {
+      const [wish] = await db
+        .insert(t.wishlists)
+        .values({ userId: USER_A, name: "Laptop", targetAmount: 5_000_000 })
+        .returning();
+      await Promise.all([
+        savings.topUpFreeSavings(500_000),
+        savings.transferToEmergencyFund(200_000),
+        wishlistActions.allocateSavings({
+          wishlistId: wish.id,
+          amount: 300_000,
+          direction: "deposit",
+        }),
+      ]);
+      const acc = await account();
+      const [saved] = await db.select().from(t.wishlists);
+      expect([acc.balance, acc.emergencyFundBalance, saved.savedAmount]).toEqual([
+        1_000_000, 200_000, 300_000,
+      ]);
+    });
+
+    it("menolak penarikan wishlist ganda yang melebihi dana terkumpul", async () => {
+      const [wish] = await db
+        .insert(t.wishlists)
+        .values({ userId: USER_A, name: "Laptop", targetAmount: 900_000, savedAmount: 300_000 })
+        .returning();
+      const results = await Promise.all(
+        Array.from({ length: 4 }, () =>
+          wishlistActions.withdrawFromWishlist(wish.id, 300_000)
+        )
+      );
+      expect(results.filter((r) => r.success)).toHaveLength(1);
+      expect((await account()).balance).toBe(1_300_000);
+    });
+
+    it("menyapu sisa kas tepat satu kali saat tutup buku terkirim ganda", async () => {
+      const { month, category } = await seedMonth();
+      await txActions.createTransaction(expense(category.id, 1_200_000));
+      const results = await Promise.all(
+        Array.from({ length: 5 }, () => monthActions.closeMonth({ monthId: month.id, surplusAction: "sweep_to_savings" }))
+      );
+      expect(results.filter((r) => r.success)).toHaveLength(1);
+      expect((await account()).balance).toBe(1_800_000);
+    });
+
+    it("menarik kembali sweep tepat satu kali saat buka buku terkirim ganda", async () => {
+      const { month } = await seedMonth();
+      await monthActions.closeMonth(month.id);
+      // Saldo dinaikkan agar guard saldo kurang tidak menutupi reversal ganda.
+      await savings.topUpFreeSavings(20_000_000);
+      expect((await account()).balance).toBe(23_000_000);
+      const results = await Promise.all(
+        Array.from({ length: 4 }, () => monthActions.reopenMonth(month.id))
+      );
+      expect(results.filter((r) => r.success)).toHaveLength(1);
+      expect((await account()).balance).toBe(21_000_000);
+    });
+
+    it("selalu menyapu sesuai transaksi yang benar-benar tersimpan", async () => {
+      const { month, category } = await seedMonth();
+      await Promise.all([
+        ...Array.from({ length: 6 }, () => txActions.createTransaction(expense(category.id, 100_000))),
+        incomeActions.addIncome({
+          monthId: month.id,
+          source: "Freelance",
+          amount: 250_000,
+          date: "2026-01-12",
+          isBaseSalary: false,
+        }),
+        monthActions.closeMonth(month.id),
+      ]);
+      const spent = (await db.select().from(t.transactions)).reduce((s, r) => s + r.amount, 0);
+      const earned = (await db.select().from(t.incomes)).reduce((s, r) => s + r.amount, 0);
+      expect((await account()).balance).toBe(1_000_000 + earned - spent);
+    });
+
+    it("mengurangi pembayaran cicilan satu kali saat hapus transaksi terkirim ganda", async () => {
+      const { month } = await seedMonth();
+      const [debt] = await db
+        .insert(t.liabilities)
+        .values({ userId: USER_A, name: "HP", totalAmount: 1_000_000, paidAmount: 500_000, monthlyPayment: 200_000 })
+        .returning();
+      const [cat] = await db
+        .insert(t.budgetCategories)
+        .values({ monthId: month.id, liabilityId: debt.id, name: "HP", group: "pos_wajib", targetBudget: 200_000 })
+        .returning();
+      const created = await txActions.createTransaction(expense(cat.id, 200_000));
+      if (!created.success) throw new Error(created.error);
+      const paid = async () => (await db.select().from(t.liabilities))[0].paidAmount;
+      expect(await paid()).toBe(700_000);
+      await Promise.all(Array.from({ length: 4 }, () => txActions.softDeleteTransaction(created.data.id)));
+      expect(await paid()).toBe(500_000);
+      await Promise.all(Array.from({ length: 4 }, () => txActions.restoreTransaction(created.data.id)));
+      expect(await paid()).toBe(700_000);
+    });
+  });
+
+  describe("idempotensi transaksi perangkat", () => {
+    it("mencatat satu transaksi walau clientId yang sama dikirim berkali-kali", async () => {
+      const { month, category } = await seedMonth();
+      const payload = { ...expense(category.id, 25_000), clientId: crypto.randomUUID() };
+      const results = await Promise.all(
+        Array.from({ length: 5 }, () => txActions.createTransaction(payload))
+      );
+      expect(results.every((r) => r.success)).toBe(true);
+      expect(await db.select().from(t.transactions)).toHaveLength(1);
+
+      await monthActions.closeMonth(month.id);
+      expect((await txActions.createTransaction(payload)).success).toBe(true);
+      expect(await db.select().from(t.transactions)).toHaveLength(1);
+    });
+
+    it("tidak membocorkan transaksi orang lain lewat clientId", async () => {
+      const { category } = await seedMonth();
+      const payload = { ...expense(category.id, 25_000), clientId: crypto.randomUUID() };
+      await txActions.createTransaction(payload);
+      sessionUserId = USER_B;
+      expect((await txActions.createTransaction(payload)).success).toBe(false);
+    });
+  });
+
+  describe("gaji dan cicilan pada bulan baru", () => {
+    it("membagi ulang gaji baru dan melaporkan kekurangan anggaran", async () => {
+      const { month, category } = await seedMonth(4_000_000);
+      await db.update(t.budgetCategories).set({ targetBudget: 1_000_000 }).where(orm.eq(t.budgetCategories.id, category.id));
+      await db.insert(t.budgetCategories).values({ monthId: month.id, name: "Makan", group: "kebutuhan", targetBudget: 3_000_000 });
+      const targets = async (monthId: string) =>
+        (await db.select().from(t.budgetCategories).where(orm.eq(t.budgetCategories.monthId, monthId)))
+          .map((c) => [c.name, c.targetBudget]);
+
+      const naik = await monthActions.createMonthlyCycle({ year: 2026, monthIndex: 2, baseSalary: 5_000_000, rolloverSavings: true, allowUnclosedPrevious: true });
+      if (!naik.success) throw new Error(naik.error);
+      expect(naik.data.budgetShortfall).toBe(0);
+      expect(await targets(naik.data.monthId)).toContainEqual(["Uang Bebas / Tabungan", 2_000_000]);
+
+      const turun = await monthActions.createMonthlyCycle({ year: 2026, monthIndex: 3, baseSalary: 2_500_000, rolloverSavings: true, allowUnclosedPrevious: true });
+      if (!turun.success) throw new Error(turun.error);
+      expect(turun.data.budgetShortfall).toBe(500_000);
+      expect(await targets(turun.data.monthId)).toContainEqual(["Uang Bebas / Tabungan", 0]);
+    });
+  });
+
+  describe("RLS dari migrasi ber-journal", () => {
+    it("aktif di seluruh tabel publik", async () => {
+      const rows = await db.execute(
+        orm.sql`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`
+      );
+      expect(rows.map((r) => r.relname)).toEqual([]);
+    });
+
+    it("hanya memperlihatkan baris milik pengguna JWT", async () => {
+      const visible = await db.transaction(async (tx) => {
+        await tx.execute(orm.sql`select set_config('request.jwt.claim.sub', ${USER_A}, true)`);
+        await tx.execute(orm.sql`set local role authenticated`);
+        return tx.select().from(t.savingsAccount);
+      });
+      expect(visible.map((r) => r.userId)).toEqual([USER_A]);
+    });
+  });
+});

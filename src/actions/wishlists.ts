@@ -30,13 +30,11 @@ import {
   type MarkWishlistPurchasedInput,
 } from "@/schemas/wishlist.schema";
 import { resolveCategoryIconKey } from "@/lib/category-icons";
-import {
-  DEFAULT_EMERGENCY_FUND_TARGET,
-  formatRupiah,
-} from "@/lib/financial-calculations";
+import { formatRupiah } from "@/lib/financial-calculations";
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
 import { getWishlists, enrichWishlist } from "@/lib/queries/wishlists";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
+import { lockSavingsAccount } from "@/lib/row-locks";
 import { recordSavingsSnapshot } from "@/lib/savings-snapshots";
 import type { ActionResponse, WishlistWithProgress } from "@/types";
 
@@ -158,7 +156,7 @@ export async function allocateSavings(
         .select()
         .from(wishlists)
         .where(and(eq(wishlists.id, wishlistId), eq(wishlists.userId, userId)))
-        .limit(1);
+        .for("update");
 
       if (!targetWishlist) {
         throw new Error("WISHLIST_NOT_FOUND");
@@ -181,20 +179,15 @@ export async function allocateSavings(
         throw new Error(`OVER_ALLOCATION:${remainingNeeded}`);
       }
 
-      const [savingsRow] = await tx
-        .select()
-        .from(savingsAccount)
-        .where(eq(savingsAccount.userId, userId))
-        .limit(1);
-
-      const availableBalance = savingsRow?.balance ?? 0;
+      const savingsRow = await lockSavingsAccount(tx, userId);
+      const availableBalance = savingsRow.balance;
       if (availableBalance < amount) {
         throw new Error("INSUFFICIENT_FUNDS");
       }
 
       // 1. Kurangi saldo tabungan bebas
       const newBalance = availableBalance - amount;
-      const currentEmergency = savingsRow?.emergencyFundBalance ?? 0;
+      const currentEmergency = savingsRow.emergencyFundBalance;
 
       await tx
         .update(savingsAccount)
@@ -336,7 +329,7 @@ export async function withdrawFromWishlist(
             eq(wishlists.userId, userId)
           )
         )
-        .limit(1);
+        .for("update");
 
       if (!targetWishlist) {
         throw new Error("WISHLIST_NOT_FOUND");
@@ -351,25 +344,7 @@ export async function withdrawFromWishlist(
         throw new Error("INSUFFICIENT_WISHLIST_BALANCE");
       }
 
-      // Pastikan akun tabungan ada
-      let [savingsRow] = await tx
-        .select()
-        .from(savingsAccount)
-        .where(eq(savingsAccount.userId, userId))
-        .limit(1);
-
-      if (!savingsRow) {
-        const [createdSavings] = await tx
-          .insert(savingsAccount)
-          .values({
-            userId,
-            balance: 0,
-            emergencyFundTarget: DEFAULT_EMERGENCY_FUND_TARGET,
-            emergencyFundBalance: 0,
-          })
-          .returning();
-        savingsRow = createdSavings;
-      }
+      const savingsRow = await lockSavingsAccount(tx, userId);
 
       // 1. Kurangi saved_amount di wishlists
       const [updatedWishlist] = await tx
@@ -382,8 +357,8 @@ export async function withdrawFromWishlist(
         .returning();
 
       // 2. Kembalikan ke saldo tabungan bebas
-      const newFreeBalance = (savingsRow?.balance ?? 0) + parsed.data.amount;
-      const currentEmergency = savingsRow?.emergencyFundBalance ?? 0;
+      const newFreeBalance = savingsRow.balance + parsed.data.amount;
+      const currentEmergency = savingsRow.emergencyFundBalance;
 
       await tx
         .update(savingsAccount)
@@ -486,40 +461,38 @@ export async function markWishlistAsPurchased(
       };
     }
 
-    const [targetWishlist] = await db
-      .select()
-      .from(wishlists)
-      .where(
-        and(
-          eq(wishlists.id, parsed.data.wishlistId),
-          eq(wishlists.userId, userId)
+    // Dikunci agar penarikan dana bersamaan tidak mengosongkan barang yang sedang ditandai terbeli.
+    const updated = await db.transaction(async (tx) => {
+      const [targetWishlist] = await tx
+        .select()
+        .from(wishlists)
+        .where(
+          and(
+            eq(wishlists.id, parsed.data.wishlistId),
+            eq(wishlists.userId, userId)
+          )
         )
-      )
-      .limit(1);
+        .for("update");
 
-    if (!targetWishlist) {
-      return {
-        success: false,
-        error: "Barang impian tidak ditemukan.",
-      };
-    }
+      if (!targetWishlist) {
+        throw new Error("WISHLIST_NOT_FOUND");
+      }
 
-    if (targetWishlist.savedAmount < targetWishlist.targetAmount) {
-      return {
-        success: false,
-        error:
-          "Dana tabungan barang impian belum mencapai 100% dari target harga.",
-      };
-    }
+      if (targetWishlist.savedAmount < targetWishlist.targetAmount) {
+        throw new Error("WISHLIST_NOT_FULFILLED");
+      }
 
-    const [updated] = await db
-      .update(wishlists)
-      .set({
-        isPurchased: true,
-        updatedAt: new Date(),
-      })
-      .where(eq(wishlists.id, parsed.data.wishlistId))
-      .returning();
+      const [row] = await tx
+        .update(wishlists)
+        .set({
+          isPurchased: true,
+          updatedAt: new Date(),
+        })
+        .where(eq(wishlists.id, parsed.data.wishlistId))
+        .returning();
+
+      return row;
+    });
 
     const allocations = await db
       .select()
@@ -534,6 +507,19 @@ export async function markWishlistAsPurchased(
       data: enrichWishlist(updated, allocations),
     };
   } catch (err) {
+    if (err instanceof Error && err.message === "WISHLIST_NOT_FOUND") {
+      return {
+        success: false,
+        error: "Barang impian tidak ditemukan.",
+      };
+    }
+    if (err instanceof Error && err.message === "WISHLIST_NOT_FULFILLED") {
+      return {
+        success: false,
+        error:
+          "Dana tabungan barang impian belum mencapai 100% dari target harga.",
+      };
+    }
     console.error("Gagal menandai wishlist sebagai dibeli:", err);
     return {
       success: false,
@@ -577,7 +563,7 @@ export async function updateWishlist(
         .select()
         .from(wishlists)
         .where(and(eq(wishlists.id, wishlistId), eq(wishlists.userId, userId)))
-        .limit(1);
+        .for("update");
 
       if (!existing) {
         throw new Error("WISHLIST_NOT_FOUND");
@@ -690,7 +676,7 @@ export async function deleteWishlist(
         .select()
         .from(wishlists)
         .where(and(eq(wishlists.id, wishlistId), eq(wishlists.userId, userId)))
-        .limit(1);
+        .for("update");
 
       if (!targetWishlist) {
         throw new Error("WISHLIST_NOT_FOUND");
@@ -702,17 +688,11 @@ export async function deleteWishlist(
       if (!targetWishlist.isPurchased && targetWishlist.savedAmount > 0) {
         refundedAmount = targetWishlist.savedAmount;
 
-        const [savingsRow] = await tx
-          .select()
-          .from(savingsAccount)
-          .where(eq(savingsAccount.userId, userId))
-          .limit(1);
-
-        const currentBal = savingsRow?.balance ?? 0;
+        const savingsRow = await lockSavingsAccount(tx, userId);
         await tx
           .update(savingsAccount)
           .set({
-            balance: currentBal + refundedAmount,
+            balance: savingsRow.balance + refundedAmount,
             updatedAt: new Date(),
           })
           .where(eq(savingsAccount.userId, userId));

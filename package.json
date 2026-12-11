@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "oxlint",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "db:generate": "drizzle-kit generate",
@@ -52,6 +52,7 @@
     "@types/react-dom": "19.3.0",
     "dotenv": "16.4.7",
     "drizzle-kit": "0.31.11",
+    "oxlint": "1.95.0",
     "postcss": "8.5.3",
     "tailwindcss": "4.3.3",
     "typescript": "7.0.2"

@@ -96,7 +96,7 @@ export async function updateCategoryTarget(
             eq(months.userId, userId)
           )
         )
-        .for("update")
+        .for("update", { of: budgetCategories })
         .limit(1);
 
       if (!catWithMonth) {

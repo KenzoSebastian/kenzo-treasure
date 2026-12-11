@@ -37,7 +37,7 @@ export async function DashboardLayout({
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
       {/* Banner Konektivitas Offline/Online (Fase F18) */}
-      <NetworkStatusBanner />
+      <NetworkStatusBanner userId={currentUser?.userId} />
 
       {/* Header Aplikasi (Sticky Top) */}
       <AppHeader user={currentUser ?? null} />

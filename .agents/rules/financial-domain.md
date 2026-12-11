@@ -46,7 +46,9 @@ Dokumen ini adalah aturan absolut untuk seluruh operasi, kalkulasi, mutasi, dan 
 - **Otomasi Pembuatan Bulan Baru & Relokasi Kas Dinamis:**
   - Pos cicilan yang sudah berstatus lunas (`is_settled = true`) **tidak dimunculkan kembali** di bulan-bulan berikutnya.
   - Kuota anggaran dari cicilan yang lunas otomatis dialihkan untuk memperbesar kapasitas baseline `uang_bebas_tabungan` (kapasitas finansial bertambah seiring berkurangnya utang).
-  - **Invarian Dinamis dari Database:** Nominal yang dialihkan **wajib dijumlahkan dari nilai `liabilities.monthlyPayment` aktual di database**, bukan di-hardcode angka (seperti 735.000 atau 500.000) dan bukan dengan mencocokkan string nama/keyword.
+  - **Gaji pokok terisi:** target `uang_bebas_tabungan` bulan baru = gaji pokok dikurangi target seluruh pos lain, minimal 0 (`calculateResidualFreeBudget`). Kenaikan atau penurunan gaji masuk ke pos ini. Bila pos lain melebihi gaji, kembalikan selisihnya (`calculateBudgetShortfall`) dan tampilkan peringatan.
+  - **Gaji pokok kosong:** pertahankan total anggaran bulan lalu. Nominal yang dialihkan dari cicilan lunas = **`targetBudget` pos tersebut di bulan sebelumnya**, bukan `liabilities.monthlyPayment`, karena sebagian kuota sudah dialihkan saat target bulan terakhir mengecil mengikuti sisa pokok.
+  - **Invarian Dinamis dari Database:** Seluruh nominal dibaca dari database, bukan di-hardcode (seperti 735.000 atau 500.000) dan bukan dengan mencocokkan string nama/keyword.
 - **Rekonsiliasi Edit/Hapus/Undo:** Jika transaksi pembayaran cicilan diubah atau dihapus (undo), `paid_amount` wajib direkonsiliasi secara atomik dalam transaksi database yang sama.
 
 ---
@@ -73,3 +75,4 @@ Dokumen ini adalah aturan absolut untuk seluruh operasi, kalkulasi, mutasi, dan 
 - **Satu Rumus, Satu Berkas:** Seluruh rumus finansial (sisa budget, persentase lunas, safety months dana darurat, dynamic buffer) wajib terpusat di `src/lib/financial-calculations.ts`. Dilarang menduplikasi rumus di komponen antarmuka.
 - **Fail-Closed Financial State:** Jika query database, Server Action, atau koneksi jaringan gagal, sistem dilarang mengarang angka asumsi. Tampilkan skeleton loading atau banner error eksplisit.
 - **Transaksi DB Atomik:** Setiap operasi yang memengaruhi lebih dari satu tabel (misal: transaksi cicilan $\rightarrow$ `transactions` + `liabilities`, alokasi wishlist $\rightarrow$ `savings_account` + `wishlist_allocations`) wajib dibungkus dalam transaksi database atomik (`db.transaction`).
+- **Kunci Baris Sebelum Membaca Saldo/Status:** Mutasi yang menghitung nilai baru dari nilai lama, atau bergantung pada status bulan, wajib mengunci barisnya lewat `src/lib/row-locks.ts` atau `.for("update")` di dalam transaksi yang sama. Urutan kunci: `months` → `wishlists` → `savings_account`, agar tidak terjadi deadlock.

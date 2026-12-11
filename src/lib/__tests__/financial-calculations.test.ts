@@ -18,6 +18,8 @@ import {
   calculateNetCashflow,
   calculateSavingsRate,
   calculateMonthSweep,
+  calculateResidualFreeBudget,
+  calculateBudgetShortfall,
   resolveDefaultCycleDate,
   DEFAULT_EMERGENCY_FUND_TARGET,
 } from "../financial-calculations";
@@ -285,6 +287,19 @@ describe("Financial Calculation Engine & Icon Registry (Kenzo Treasury Invariant
       const refNow = new Date("2026-10-18T10:00:00+07:00");
       expect(resolveDefaultCycleDate(2026, 10, refNow)).toBe("2026-10-18");
       expect(resolveDefaultCycleDate(2026, 8, refNow)).toBe("2026-08-01");
+    });
+  });
+
+  describe("calculateResidualFreeBudget & calculateBudgetShortfall", () => {
+    it("should balance salary against other targets without going negative", () => {
+      expect(calculateResidualFreeBudget(5_000_000, 4_200_000)).toBe(800_000);
+      expect(calculateResidualFreeBudget(4_000_000, 4_200_000)).toBe(0);
+      expect(calculateBudgetShortfall(4_000_000, 4_200_000)).toBe(200_000);
+      expect(calculateBudgetShortfall(5_000_000, 5_000_000)).toBe(0);
+    });
+
+    it("should not report a shortfall when base salary is not set", () => {
+      expect(calculateBudgetShortfall(0, 4_200_000)).toBe(0);
     });
   });
 

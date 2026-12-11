@@ -17,7 +17,13 @@
  */
 export type ActionResponse<T = void> =
   | { success: true; data: T }
-  | { success: false; error: string; fieldErrors?: Record<string, string[] | undefined> };
+  | {
+      success: false;
+      error: string;
+      fieldErrors?: Record<string, string[] | undefined>;
+      /** Datanya tidak ditolak; permintaan yang sama boleh dikirim ulang nanti. */
+      retryable?: boolean;
+    };
 
 export * from "./month";
 export * from "./income";

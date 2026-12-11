@@ -10,13 +10,20 @@
  *    apabila nominal gaji pokok tidak dispesifikasikan, serta memanggil generator
  *    pos anggaran dinamis dari `src/lib/month-generator.ts`.
  * 2. `closeMonth`: Menutup siklus bulan aktif dan mengeksekusi Automatic Savings Sweep
- *    (memindahkan sisa kuota uang bebas ke saldo tabungan).
+ *    (memindahkan surplus kas riil ke saldo tabungan) tepat satu kali.
  * 3. `reopenMonth`: Membuka kembali bulan yang telah ditutup untuk koreksi catatan.
  */
 
 import { eq, and, sql, desc } from "drizzle-orm";
 import { db } from "@/db";
-import { months, incomes, savingsAccount, users } from "@/db/schema";
+import {
+  budgetCategories,
+  incomes,
+  months,
+  savingsAccount,
+  transactions,
+  users,
+} from "@/db/schema";
 import {
   createMonthSchema,
   closeMonthSchema,
@@ -37,11 +44,11 @@ import {
 } from "@/lib/month-generator";
 import {
   resolveAuthenticatedUserId,
-  getMonthDetailById,
   getActiveMonth,
   getAllMonths,
 } from "@/lib/queries/months";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
+import { lockSavingsAccount } from "@/lib/row-locks";
 import type { ActionResponse } from "@/types";
 
 export { getActiveMonth, getAllMonths };
@@ -56,7 +63,13 @@ export async function createMonthlyCycle(
   param3?: number,
   explicitAllowUnclosed?: boolean
 ): Promise<
-  ActionResponse<{ monthId: string; name: string; categoriesCreated: number }>
+  ActionResponse<{
+    monthId: string;
+    name: string;
+    categoriesCreated: number;
+    /** Bagian target pos yang tidak tertutup gaji pokok (0 bila seimbang). */
+    budgetShortfall: number;
+  }>
 > {
   let userId: string | null = null;
   let year: number;
@@ -235,7 +248,7 @@ export async function createMonthlyCycle(
       }
 
       // Generate pos anggaran secara dinamis dari database (templates, liabilities & previous month)
-      const { categoriesCreated } = await generateMonthCategories({
+      const { categoriesCreated, budgetShortfall } = await generateMonthCategories({
         tx,
         userId: resolvedUserId,
         newMonthId: newMonth.id,
@@ -248,6 +261,7 @@ export async function createMonthlyCycle(
         monthId: newMonth.id,
         name: newMonth.name,
         categoriesCreated,
+        budgetShortfall,
       };
     });
 
@@ -302,63 +316,64 @@ export async function closeMonth(
   }
 
   try {
-    const [targetMonth] = await db
-      .select()
-      .from(months)
-      .where(and(eq(months.id, monthId), eq(months.userId, resolvedUserId)))
-      .limit(1);
+    const sweptAmount = await db.transaction(async (tx) => {
+      // `FOR UPDATE` menunggu pencatatan yang sedang berjalan (`lockOpenMonth`) dan membuat
+      // permintaan tutup buku kedua melihat `isClosed = true`, sehingga sweep terjadi satu kali.
+      const [targetMonth] = await tx
+        .select()
+        .from(months)
+        .where(and(eq(months.id, monthId), eq(months.userId, resolvedUserId)))
+        .for("update");
 
-    if (!targetMonth) {
-      return {
-        success: false,
-        error: "Siklus bulan tidak ditemukan atau bukan milik Anda",
-      };
-    }
+      if (!targetMonth) throw new Error("MONTH_NOT_FOUND");
+      if (targetMonth.isClosed) throw new Error("MONTH_CLOSED");
 
-    if (targetMonth.isClosed) {
-      return {
-        success: false,
-        error: "Siklus bulan ini sudah ditutup sebelumnya.",
-      };
-    }
+      const [incomeAgg] = await tx
+        .select({ total: sql<string>`coalesce(sum(${incomes.amount}), 0)` })
+        .from(incomes)
+        .where(eq(incomes.monthId, monthId));
+      const [expenseAgg] = await tx
+        .select({ total: sql<string>`coalesce(sum(${transactions.amount}), 0)` })
+        .from(transactions)
+        .innerJoin(
+          budgetCategories,
+          eq(transactions.categoryId, budgetCategories.id)
+        )
+        .where(
+          and(
+            eq(budgetCategories.monthId, monthId),
+            eq(transactions.userId, resolvedUserId),
+            eq(transactions.isDeleted, false)
+          )
+        );
 
-    const monthDetail = await getMonthDetailById(monthId, resolvedUserId);
-    if (!monthDetail.success) {
-      return {
-        success: false,
-        error: monthDetail.error,
-      };
-    }
+      // Opsi 1 (SC-14): Surplus kas riil disapu dari (Total Pemasukan - Total Pengeluaran Kas).
+      // Pos wajib / kebutuhan yang belum dibelanjakan (kas keluar = 0) tidak menguap,
+      // melainkan diakui sebagai sisa uang kas fisik yang disapu ke Tabungan Bebas.
+      const surplus = calculateMonthSweep(
+        Number(incomeAgg.total),
+        Number(expenseAgg.total)
+      );
 
-    // Opsi 1 (SC-14): Surplus kas riil disapu dari (Total Pemasukan - Total Pengeluaran Kas).
-    // Pos wajib / kebutuhan yang belum dibelanjakan (kas keluar = 0) tidak menguap,
-    // melainkan diakui sebagai sisa uang kas fisik yang disapu ke Tabungan Bebas.
-    const netCashSurplus = Math.max(
-      0,
-      monthDetail.data.totalIncome - monthDetail.data.totalSpent
-    );
-    const sweptAmount = calculateMonthSweep(netCashSurplus);
+      if (surplus > 0 && surplusAction === "sweep_to_savings") {
+        const account = await lockSavingsAccount(tx, resolvedUserId);
+        const newBalance = account.balance + surplus;
 
-    await db.transaction(async (tx) => {
-      if (sweptAmount > 0 && surplusAction === "sweep_to_savings") {
-        const [updatedAccount] = await tx
+        await tx
           .update(savingsAccount)
           .set({
-            balance: sql`${savingsAccount.balance} + ${sweptAmount}`,
+            balance: newBalance,
             updatedAt: new Date(),
           })
-          .where(eq(savingsAccount.userId, resolvedUserId))
-          .returning();
+          .where(eq(savingsAccount.userId, resolvedUserId));
 
-        if (updatedAccount) {
-          await recordSavingsSnapshot(tx, {
-            userId: resolvedUserId,
-            freeSavingsBalance: updatedAccount.balance,
-            emergencyFundBalance: updatedAccount.emergencyFundBalance,
-            deltaAmount: sweptAmount,
-            sourceEvent: "month_sweep",
-          });
-        }
+        await recordSavingsSnapshot(tx, {
+          userId: resolvedUserId,
+          freeSavingsBalance: newBalance,
+          emergencyFundBalance: account.emergencyFundBalance,
+          deltaAmount: surplus,
+          sourceEvent: "month_sweep",
+        });
       }
 
       await tx
@@ -366,12 +381,12 @@ export async function closeMonth(
         .set({
           isClosed: true,
           sweptAmount:
-            sweptAmount > 0 && surplusAction === "sweep_to_savings"
-              ? sweptAmount
-              : 0,
+            surplusAction === "sweep_to_savings" ? surplus : 0,
           updatedAt: new Date(),
         })
         .where(eq(months.id, monthId));
+
+      return surplus;
     });
 
     revalidateDashboardRoutes();
@@ -384,6 +399,18 @@ export async function closeMonth(
       },
     };
   } catch (err: unknown) {
+    if (err instanceof Error && err.message === "MONTH_NOT_FOUND") {
+      return {
+        success: false,
+        error: "Siklus bulan tidak ditemukan atau bukan milik Anda",
+      };
+    }
+    if (err instanceof Error && err.message === "MONTH_CLOSED") {
+      return {
+        success: false,
+        error: "Siklus bulan ini sudah ditutup sebelumnya.",
+      };
+    }
     console.error("Gagal menutup siklus bulan:", err);
     return {
       success: false,
@@ -429,51 +456,34 @@ export async function reopenMonth(
   }
 
   try {
-    const [targetMonth] = await db
-      .select()
-      .from(months)
-      .where(and(eq(months.id, monthId), eq(months.userId, resolvedUserId)))
-      .limit(1);
+    const previousSwept = await db.transaction(async (tx) => {
+      const [targetMonth] = await tx
+        .select()
+        .from(months)
+        .where(and(eq(months.id, monthId), eq(months.userId, resolvedUserId)))
+        .for("update");
 
-    if (!targetMonth) {
-      return {
-        success: false,
-        error: "Siklus bulan tidak ditemukan",
-      };
-    }
+      if (!targetMonth) throw new Error("MONTH_NOT_FOUND");
+      if (!targetMonth.isClosed) throw new Error("MONTH_ALREADY_OPEN");
 
-    if (!targetMonth.isClosed) {
-      return {
-        success: false,
-        error: "Siklus bulan ini memang sedang aktif/terbuka.",
-      };
-    }
+      const sweptToReverse = targetMonth.sweptAmount;
 
-    const previousSwept = targetMonth.sweptAmount ?? 0;
-
-    await db.transaction(async (tx) => {
       // 1. Jika ada nominal yang disapu saat tutup buku sebelumnya, lakukan reversal dari Tabungan Bebas
-      if (previousSwept > 0) {
-        const [savingsRow] = await tx
-          .select()
-          .from(savingsAccount)
-          .where(eq(savingsAccount.userId, resolvedUserId))
-          .for("update")
-          .limit(1);
-
-        const currentSavings = savingsRow?.balance ?? 0;
+      if (sweptToReverse > 0) {
+        const savingsRow = await lockSavingsAccount(tx, resolvedUserId);
+        const currentSavings = savingsRow.balance;
 
         // Anti-Defisit Guard:
         // Cek apakah saldo tabungan bebas mencukupi untuk ditarik kembali
-        if (currentSavings < previousSwept) {
+        if (currentSavings < sweptToReverse) {
           throw new Error("INSUFFICIENT_SAVINGS_FOR_REOPEN");
         }
 
-        // Potong kembali saldo tabungan bebas sebesar previousSwept
+        // Potong kembali saldo tabungan bebas sebesar sweptToReverse
         const [updatedAccount] = await tx
           .update(savingsAccount)
           .set({
-            balance: currentSavings - previousSwept,
+            balance: currentSavings - sweptToReverse,
             updatedAt: new Date(),
           })
           .where(eq(savingsAccount.userId, resolvedUserId))
@@ -484,7 +494,7 @@ export async function reopenMonth(
             userId: resolvedUserId,
             freeSavingsBalance: updatedAccount.balance,
             emergencyFundBalance: updatedAccount.emergencyFundBalance,
-            deltaAmount: -previousSwept,
+            deltaAmount: -sweptToReverse,
             sourceEvent: "month_reopen",
           });
         }
@@ -499,6 +509,8 @@ export async function reopenMonth(
           updatedAt: new Date(),
         })
         .where(eq(months.id, monthId));
+
+      return sweptToReverse;
     });
 
     revalidateDashboardRoutes();
@@ -511,6 +523,18 @@ export async function reopenMonth(
       },
     };
   } catch (err: unknown) {
+    if (err instanceof Error && err.message === "MONTH_NOT_FOUND") {
+      return {
+        success: false,
+        error: "Siklus bulan tidak ditemukan",
+      };
+    }
+    if (err instanceof Error && err.message === "MONTH_ALREADY_OPEN") {
+      return {
+        success: false,
+        error: "Siklus bulan ini memang sedang aktif/terbuka.",
+      };
+    }
     if (
       err instanceof Error &&
       err.message === "INSUFFICIENT_SAVINGS_FOR_REOPEN"

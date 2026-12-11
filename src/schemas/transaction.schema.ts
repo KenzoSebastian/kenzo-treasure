@@ -27,6 +27,14 @@ export const transactionMethodSchema = z.enum(
  * Validasi pencatatan transaksi pengeluaran harian baru.
  */
 export const createTransactionSchema = z.object({
+  /**
+   * ID transaksi yang dibuat perangkat. Pengiriman ulang dengan ID yang sama
+   * (antrean offline, respons terputus) tidak mencatat transaksi kedua.
+   */
+  clientId: z
+    .string()
+    .uuid({ message: "Format ID transaksi perangkat tidak valid" })
+    .optional(),
   categoryId: z
     .string({ message: "Pos anggaran wajib dipilih" })
     .uuid({ message: "Format ID pos anggaran tidak valid" }),

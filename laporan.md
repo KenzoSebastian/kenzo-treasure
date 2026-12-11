@@ -40,7 +40,19 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 
 ## 📝 Log Checkpoint Terbaru (Maksimal 5 Checkpoint Aktif)
 
-### Checkpoint 1: Penyederhanaan Onboarding, Fix Premature Submit, Hydration & Redirect Guard (2026-12-01 21:50 WIB)
+### Checkpoint 1: Perbaikan Integritas Uang, Validasi Sesi, Antrean Offline, RLS & Lint (2026-12-11 20:06 WIB)
+- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-11 20:18 WIB)`
+- **Agent:** Claude Code
+- **Capaian Utama:**
+  1. **Keamanan sesi:** `explicitUserId` dari browser selalu dicocokkan dengan sesi login.
+  2. **Anggaran bulan baru:** kuota cicilan lunas tidak lagi dialihkan dua kali; perubahan gaji masuk ke Uang Bebas, dengan peringatan bila gaji tidak cukup.
+  3. **Aksi bersamaan:** baris bulan, wishlist, dan tabungan dikunci sebelum dihitung (`src/lib/row-locks.ts`).
+  4. **Antrean offline:** pengeluaran tersimpan di perangkat dan dikirim ulang tanpa tercatat dobel.
+  5. **Verifikasi:** `tsc` PASS, `bun test` 138 PASS / 17 skip, test integrasi PostgreSQL lokal 15 PASS, `oxlint` 0 error, build PASS dengan biner SWC sementara.
+- **Belum dilakukan:** migrasi RLS `0005` ke database asli (perlu izin terpisah).
+- **File Changelog:** [`2026-12-11_money_integrity_session_guard_and_offline_queue.md`](.changelog/2026-12-11_money_integrity_session_guard_and_offline_queue.md).
+
+### Checkpoint 2: Penyederhanaan Onboarding, Fix Premature Submit, Hydration & Redirect Guard (2026-12-01 21:50 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-01 21:51 WIB)`
 - **Agent:** Antigravity
 - **Capaian Utama:**
@@ -50,7 +62,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   4. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 122/122 PASS (637 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
 - **File Changelog:** [`2026-12-01_onboarding_readonly_uang_bebas.md`](.changelog/2026-12-01_onboarding_readonly_uang_bebas.md).
 
-### Checkpoint 2: Reveal Password Toggle, Konfirmasi Password & Disable Autocomplete Halaman Auth (2026-12-01 21:27 WIB)
+### Checkpoint 3: Reveal Password Toggle, Konfirmasi Password & Disable Autocomplete Halaman Auth (2026-12-01 21:27 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-01 21:51 WIB)`
 - **Agent:** Antigravity
 - **Capaian Utama:**
@@ -59,7 +71,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   3. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 122/122 PASS (637 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
 - **File Changelog:** [`2026-12-01_auth_password_reveal_and_confirm.md`](.changelog/2026-12-01_auth_password_reveal_and_confirm.md).
 
-### Checkpoint 3: Auth Neo-Brutalism + DotGrid, Full-Viewport Hero & React Bits ShapeGrid Background (2026-11-30 20:54 WIB)
+### Checkpoint 4: Auth Neo-Brutalism + DotGrid, Full-Viewport Hero & React Bits ShapeGrid Background (2026-11-30 20:54 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo`
 - **Agent:** Antigravity
 - **Capaian Utama:**
@@ -68,7 +80,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   3. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 121/121 PASS (634 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
 - **File Changelog:** [`2026-11-30_auth_brutalism_hero_shapegrid.md`](.changelog/2026-11-30_auth_brutalism_hero_shapegrid.md).
 
-### Checkpoint 4: Neo-Brutalism Theme, Sentralisasi Warna CSS Variables & Circular Theme Reveal (2026-11-29 08:08 WIB)
+### Checkpoint 5: Neo-Brutalism Theme, Sentralisasi Warna CSS Variables & Circular Theme Reveal (2026-11-29 08:08 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo`
 - **Agent:** Antigravity
 - **Capaian Utama:**
@@ -79,22 +91,13 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   5. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 121/121 PASS (634 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
 - **File Changelog:** [`2026-11-29_neo_brutalism_semantic_colors_and_theme_transition.md`](.changelog/2026-11-29_neo_brutalism_semantic_colors_and_theme_transition.md).
 
-### Checkpoint 5: Perombakan UI Cold Swiss Mineral & Penyederhanaan Copywriting (PLANUI Fase U1–U4) (2026-11-29 07:16 WIB)
-- **Status:** `COMPLETED ✅ — Batch Authorized by Kenzo`
-- **Agent:** Antigravity
-- **Capaian Utama:**
-  1. **Palet Cold Swiss Mineral (`globals.css`):** Memisahkan kanvas Light Mode (`#F4F5F7`) dari permukaan kartu (`#FFFFFF`) dengan teks `#111827` dan aksen `#059669`, serta Dark Mode Obsidian Slate (`#0B0D10` / `#13161B`).
-  2. **UI Primitives & Navbar (`ui/*`, `AppHeader`, `SlidingSegmentedControl`, `LandingNavbar`):** Menambahkan elevasi kartu Light Mode, kontras tombol outline/primary & segmented pill, input solid `bg-card`, serta menghapus decorative `blur-3xl` corner blobs.
-  3. **Penyederhanaan Copywriting:** Menghapus istilah teknis (*Database-First Setup*, *Zero-Based Budgeting*, *Sinking Fund*, *Dynamic Freedom Buffer*, *Safety Months Meter*, *Kedaulatan Data*) menjadi bahasa sehari-hari yang ringkas.
-  4. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 121/121 PASS (634 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
-- **File Changelog:** [`2026-11-29_cold_swiss_mineral_ui_overhaul.md`](.changelog/2026-11-29_cold_swiss_mineral_ui_overhaul.md).
-
 ---
 
 ## 📚 Rekapitulasi Arsip Milestone Lengkap
 
 | Milestone / Fase | Tanggal Selesai | Ringkasan Capaian Utama | Berkas Changelog |
 | :--- | :--- | :--- | :--- |
+| **PLANUI Fase U1–U4: Cold Swiss Mineral & Penyederhanaan Copywriting** | 2026-11-29 | Palet dan elevasi kartu baru, primitives & navbar diselaraskan, istilah teknis di UI diganti bahasa sehari-hari. | [`2026-11-29_cold_swiss_mineral_ui_overhaul.md`](.changelog/2026-11-29_cold_swiss_mineral_ui_overhaul.md) |
 | **PLANANALYTICS Fase A1–A3: Halaman Analitik Finansial 4-Tier** | 2026-11-25 | Merombak `/dashboard/analytics` menjadi 4 tier terfokus dengan filter tahun, KPI ringkas, Grouped Bar, Donut, dan Budget Discipline. | [`2026-11-25_redesign_analytics_4_tier.md`](.changelog/2026-11-25_redesign_analytics_4_tier.md) |
 | **PLANWEALTHCHART Fase 1–7: Wealth Hero Card & Trajectory Chart** | 2026-11-24 | Mengimplementasikan `WealthHeroCard`, grafik time-series `WealthTrajectoryChart`, dan snapshot `savings_snapshots` di dashboard Tier 1. | [`2026-11-24_wealth_trajectory_chart.md`](.changelog/2026-11-24_wealth_trajectory_chart.md) |
 | **Skenario SC-16: Preservasi Soft-Delete Permanen Transaksi** | 2026-11-23 | Mengeliminasi hard-delete fisik dan mempertahankan record `isDeleted = true` permanen untuk jejak audit finansial. | [`2026-11-23_sc16_permanent_soft_delete_audit_trail.md`](.changelog/2026-11-23_sc16_permanent_soft_delete_audit_trail.md) |
@@ -107,49 +110,19 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 | **Skenario SC-08: Validasi Pokok Utang Tidak Boleh < Total Terbayar** | 2026-11-23 | Server-side FOR UPDATE row lock mencegah pokok utang diedit lebih kecil dari yang sudah dibayar. | [`2026-11-23_sc08_prevent_total_debt_smaller_than_paid.md`](.changelog/2026-11-23_sc08_prevent_total_debt_smaller_than_paid.md) |
 | **Skenario SC-07: Hard Freeze Mutasi Tabungan pada Barang Impian Terbeli** | 2026-11-23 | Anti-magic money: mutasi alokasi & penarikan dikunci permanen saat isPurchased = true. | [`2026-11-23_sc07_freeze_mutations_on_purchased_wishlists.md`](.changelog/2026-11-23_sc07_freeze_mutations_on_purchased_wishlists.md) |
 | **Skenario SC-06: Shock Deficit Guard pada Freelance Income Deletion** | 2026-11-23 | Pencegahan defisit mendadak saat pemasukan sampingan dihapus/dikurangi, dialog bahaya sadar. | [`2026-11-23_sc06_shock_deficit_guard_on_income_deletion.md`](.changelog/2026-11-23_sc06_shock_deficit_guard_on_income_deletion.md) |
-| **Skenario SC-06: Shock Deficit Guard pada Freelance Income Deletion** | 2026-11-23 | Pencegahan defisit mendadak saat pemasukan sampingan dihapus/dikurangi, dialog bahaya sadar. | [`2026-11-23_sc06_shock_deficit_guard_on_income_deletion.md`](.changelog/2026-11-23_sc06_shock_deficit_guard_on_income_deletion.md) |
-| **Skenario SC-05: Penyesuaian Plafon Bulan Terakhir Cicilan & Relokasi Dana Menganggur** | 2026-11-23 | Target cicilan capped ke min(monthlyPayment, sisa pokok), surplus otomatis dialihkan ke uang bebas. | [`2026-11-23_sc05_last_month_installment_remaining_principal.md`](.changelog/2026-11-23_sc05_last_month_installment_remaining_principal.md) |
 | **Skenario SC-05: Penyesuaian Plafon Bulan Terakhir Cicilan & Relokasi Dana Menganggur** | 2026-11-23 | Target cicilan capped ke min(monthlyPayment, sisa pokok), surplus otomatis dialihkan ke uang bebas. | [`2026-11-23_sc05_last_month_installment_remaining_principal.md`](.changelog/2026-11-23_sc05_last_month_installment_remaining_principal.md) |
 | **Skenario SC-03 & SC-04: Zero-Based Budgeting Rebalancing & Custom Category Leak Protection** | 2026-11-22 | Konservasi zero-sum saat edit target pos dan penyerapan kuota uang bebas saat tambah pos kustom. | [`2026-11-22_sc03_sc04_zbb_rebalancing_and_custom_category_leak_protection.md`](.changelog/2026-11-22_sc03_sc04_zbb_rebalancing_and_custom_category_leak_protection.md) |
-
----
-
-## 📚 Rekapitulasi Arsip Milestone Lengkap
-
-| Milestone / Fase | Tanggal Selesai | Ringkasan Capaian Utama | Berkas Changelog |
-| :--- | :--- | :--- | :--- |
 | **Skenario SC-14: Tutup Buku Menyapu Bersih Surplus Realisasi Kas (Total Pemasukan – Total Kas Keluar)** | 2026-11-22 | Sweep saldo berbasis surplus kas riil bersih (max(0, income - expenses)), anti-uang menguap. | [`2026-11-22_sc14_real_cashflow_surplus_sweep.md`](.changelog/2026-11-22_sc14_real_cashflow_surplus_sweep.md) |
-
----
-
-## 📚 Rekapitulasi Arsip Milestone Lengkap
-
-| Milestone / Fase | Tanggal Selesai | Ringkasan Capaian Utama | Berkas Changelog |
-| :--- | :--- | :--- | :--- |
 | **Skenario 2 (SC-02): Reopen Month Sweep Reversal & Anti-Double-Counting** | 2026-11-22 | Kolom sweptAmount di DB, penarikan kembali saldo sweep saat buka buku, dan anti-defisit guard. | [`2026-11-22_sc02_reopen_month_sweep_reversal_anti_double_counting.md`](.changelog/2026-11-22_sc02_reopen_month_sweep_reversal_anti_double_counting.md) |
-  5. **Transparansi UI & Dialog Konfirmasi (`AiMonthlyReviewModal.tsx`):** Menampilkan rincian transparan *"Saldo Sweep Ditarik Kembali: -Rp xxx"* pada dialog konfirmasi saat bulan berstatus tertutup, serta notifikasi toast informatif pasca pembukaan kembali siklus.
-  6. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 91/91 PASS (410 assertions across 7 test files), Turbopack build PASS (11/11 routes), 0 `font-mono`, 0 literal emojis.
-- **File Changelog:** [`2026-11-22_sc02_reopen_month_sweep_reversal_anti_double_counting.md`](.changelog/2026-11-22_sc02_reopen_month_sweep_reversal_anti_double_counting.md).
-
----
-
-## 📚 Rekapitulasi Arsip Milestone Lengkap
-
-| Milestone / Fase | Tanggal Selesai | Ringkasan Capaian Utama | Berkas Changelog |
-| :--- | :--- | :--- | :--- |
 | **Skenario 1 (SC-01): Status "Sudah Dibayar Bulan Ini" & Bayar Ekstra dari Uang Bebas** | 2026-11-22 | Badge hijau lunas bulan ini, tombol bayar ekstra dari uang bebas, validasi anti-defisit, dan undo rekonsiliasi. | [`2026-11-22_liability_extra_installment_and_paid_status.md`](.changelog/2026-11-22_liability_extra_installment_and_paid_status.md) |
 | **Standardisasi Dialog Konfirmasi Seluruh Aksi Mutasi Finansial & Destruktif** | 2026-11-22 | Modal konfirmasi bayar cicilan, hapus transaksi, hapus pemasukan, hapus template pos, tutup buku, dan wishlist terbeli. | [`2026-11-22_action_confirmation_dialogs.md`](.changelog/2026-11-22_action_confirmation_dialogs.md) |
 | **Penyelarasan Kontrak Cicilan** | 2026-11-22 | Smart auto-calculate pokok/tenor/angsuran, penguncian pos cicilan, dan modal edit cicilan terpusat. | [`2026-11-22_liability_smart_auto_calculate_and_budget_lock.md`](.changelog/2026-11-22_liability_smart_auto_calculate_and_budget_lock.md) |
-
-| Milestone / Fase | Tanggal Selesai | Ringkasan Capaian Utama | Berkas Changelog |
-| :--- | :--- | :--- | :--- |
 | **Rekonfigurasi Skeleton Tiap Halaman** | 2026-11-22 | 5 skeleton otentik terdedikasi per rute, eliminasi layout ganda di `PageSectionSkeleton.tsx`. | [`2026-11-22_page_specific_skeletons_and_eliminate_double_layout.md`](.changelog/2026-11-22_page_specific_skeletons_and_eliminate_double_layout.md) |
 | **Standarisasi Semua Modal Box & Sheet** | 2026-11-15 | Eliminasi padding Dialog, footer solid hitam nempel tepi-ke-tepi, tombol close lega. | [`2026-11-15_standardize_all_modal_boxes_fixed_header_footer_and_scrollable_body.md`](.changelog/2026-11-15_standardize_all_modal_boxes_fixed_header_footer_and_scrollable_body.md) |
 | **Layout Card Pos 2 Baris, Animasi Tab Rp/% & 36 Ikon Finansial** | 2026-11-15 | MonthSelector 360px 2 baris, animasi geser sliding indicator, dan ekspansi 36 ikon finansial Lucide. | [`2026-11-15_refine_onboarding_template_cards_and_full_width_button.md`](.changelog/2026-11-15_refine_onboarding_template_cards_and_full_width_button.md) |
 | **Implementasi Penuh Fase R1–R10 (Pilihan A Batch)** | 2026-11-15 | 100% zero-emoji, onboarding wizard, single-source of truth database, dynamic categories, concurrency guard, caching & performa. | [`2026-11-15_implement_phases_r1_to_r10_batch.md`](.changelog/2026-11-15_implement_phases_r1_to_r10_batch.md) |
 | **Master Plan Revisi PLANREVISI.md (R1–R10)** | 2026-11-15 | Penyusunan backlog revisi 10 fase via /grill-me dan resolusi 17 temuan audit EGM. | [`2026-11-15_create_planrevisi_workflow.md`](.changelog/2026-11-15_create_planrevisi_workflow.md) |
 | **Backend B7–B13 & Frontend F7–F18** | 2026-11-15 | Penuntasan penuh seluruh roadmap backend dan frontend (100% tuntas & disetujui). | [`2026-11-14_complete_phases_b7_b13_and_f7_f18.md`](.changelog/2026-11-14_complete_phases_b7_b13_and_f7_f18.md) |
-| **Relokasi Plan ke `docs/plans/`** | 2026-11-14 | Memindahkan roadmap ke `docs/plans/` dan memperbarui seluruh referensi path. | [`2026-11-14_move_plans_to_docs_plans.md`](.changelog/2026-11-14_move_plans_to_docs_plans.md) |
 | **Relokasi Plan ke `docs/plans/`** | 2026-11-14 | Memindahkan roadmap ke `docs/plans/` dan memperbarui seluruh referensi path. | [`2026-11-14_move_plans_to_docs_plans.md`](.changelog/2026-11-14_move_plans_to_docs_plans.md) |
 | **Fase F6: Executive Summary Card & Cashflow KPI** | 2026-10-18 | Komponen `ExecutiveSummaryCard` dengan Multi-Zone Health Progress Bar + 7 unit test. | [`2026-10-18_fase_f6_executive_summary_card_cashflow_kpi.md`](.changelog/2026-10-18_fase_f6_executive_summary_card_cashflow_kpi.md) |
 | **Fase B6: Multi-Source Incomes Engine** | 2026-10-18 | Kontrak tipe, query read-only, dan Server Actions pemasukan (`addIncome`, `updateIncome`, `deleteIncome`) + 11 unit test. | [`2026-10-18_fase_b6_server_actions_multi_source_incomes.md`](.changelog/2026-10-18_fase_b6_server_actions_multi_source_incomes.md) |

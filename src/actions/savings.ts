@@ -21,10 +21,10 @@ import {
   transferEmergencyFundSchema,
   updateEmergencyTargetSchema,
 } from "@/schemas/savings.schema";
-import { DEFAULT_EMERGENCY_FUND_TARGET } from "@/lib/financial-calculations";
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
 import { getSavingsAccount } from "@/lib/queries/savings";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
+import { lockSavingsAccount } from "@/lib/row-locks";
 import {
   recordSavingsSnapshot,
   ensureInitialSavingsSnapshots,
@@ -90,24 +90,7 @@ export async function transferToEmergencyFund(
     const { amount } = parsed.data;
 
     await db.transaction(async (tx) => {
-      let [account] = await tx
-        .select()
-        .from(savingsAccount)
-        .where(eq(savingsAccount.userId, userId))
-        .limit(1);
-
-      if (!account) {
-        const [created] = await tx
-          .insert(savingsAccount)
-          .values({
-            userId,
-            balance: 0,
-            emergencyFundTarget: DEFAULT_EMERGENCY_FUND_TARGET,
-            emergencyFundBalance: 0,
-          })
-          .returning();
-        account = created;
-      }
+      const account = await lockSavingsAccount(tx, userId);
 
       // Invarian SC-15: Guard saat target Rp 0 atau sudah 100% tercapai
       if (account.emergencyFundTarget <= 0) {
@@ -211,13 +194,9 @@ export async function withdrawFromEmergencyFund(
     const { amount } = parsed.data;
 
     await db.transaction(async (tx) => {
-      const [account] = await tx
-        .select()
-        .from(savingsAccount)
-        .where(eq(savingsAccount.userId, userId))
-        .limit(1);
+      const account = await lockSavingsAccount(tx, userId);
 
-      if (!account || account.emergencyFundBalance < amount) {
+      if (account.emergencyFundBalance < amount) {
         throw new Error("INSUFFICIENT_EMERGENCY_BALANCE");
       }
 
@@ -359,36 +338,21 @@ export async function topUpFreeSavings(
     }
 
     await db.transaction(async (tx) => {
-      const [existing] = await tx
-        .select()
-        .from(savingsAccount)
-        .where(eq(savingsAccount.userId, userId))
-        .limit(1);
+      const account = await lockSavingsAccount(tx, userId);
+      const newFree = account.balance + parsed.data.amount;
 
-      const newFree = (existing ? existing.balance : 0) + parsed.data.amount;
-      const currentEmergency = existing ? existing.emergencyFundBalance : 0;
-
-      if (!existing) {
-        await tx.insert(savingsAccount).values({
-          userId,
-          balance: parsed.data.amount,
-          emergencyFundTarget: DEFAULT_EMERGENCY_FUND_TARGET,
-          emergencyFundBalance: 0,
-        });
-      } else {
-        await tx
-          .update(savingsAccount)
-          .set({
-            balance: existing.balance + parsed.data.amount,
-            updatedAt: new Date(),
-          })
-          .where(eq(savingsAccount.userId, userId));
-      }
+      await tx
+        .update(savingsAccount)
+        .set({
+          balance: newFree,
+          updatedAt: new Date(),
+        })
+        .where(eq(savingsAccount.userId, userId));
 
       await recordSavingsSnapshot(tx, {
         userId,
         freeSavingsBalance: newFree,
-        emergencyFundBalance: currentEmergency,
+        emergencyFundBalance: account.emergencyFundBalance,
         deltaAmount: parsed.data.amount,
         sourceEvent: "top_up",
       });

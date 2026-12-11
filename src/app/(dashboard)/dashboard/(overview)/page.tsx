@@ -367,6 +367,7 @@ async function DashboardMonthContent({
               !currentMonthDetail.isClosed &&
               quickCategories.length > 0 ? (
                 <QuickTransactionDrawer
+                  userId={userId}
                   monthId={currentMonthDetail.id}
                   isClosed={currentMonthDetail.isClosed}
                   cycleYear={currentMonthDetail.year}
@@ -614,6 +615,7 @@ async function DashboardMonthContent({
         {/* Floating Quick Transaction Trigger untuk Mobile */}
         {currentMonthDetail && (
           <QuickTransactionDrawer
+            userId={userId}
             monthId={currentMonthDetail.id}
             isClosed={currentMonthDetail.isClosed}
             cycleYear={currentMonthDetail.year}

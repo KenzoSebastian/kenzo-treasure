@@ -149,6 +149,12 @@ export function CreateMonthDialog({
         toast.success("Siklus bulan berhasil dibuat!", {
           description: `${result.data.name} aktif dengan ${result.data.categoriesCreated} pos anggaran.`,
         });
+        if (result.data.budgetShortfall > 0) {
+          toast.warning("Gaji belum menutup semua pos", {
+            description: `Total pos melebihi gaji ${formatRupiah(result.data.budgetShortfall)}. Uang Bebas diisi Rp 0; kurangi target pos lain.`,
+            duration: 10_000,
+          });
+        }
 
         setUnclosedWarning(null);
         setOpen(false);

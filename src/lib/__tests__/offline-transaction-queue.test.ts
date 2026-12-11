@@ -1,0 +1,156 @@
+import { describe, expect, it } from "bun:test";
+import {
+  createClientTransactionId,
+  enqueueTransaction,
+  flushQueue,
+  readQueue,
+  removeQueuedTransactions,
+  type QueuedTransactionInput,
+} from "@/lib/offline-transaction-queue";
+
+function memoryStorage() {
+  const map = new Map<string, string>();
+  return {
+    get length() {
+      return map.size;
+    },
+    key: (index: number) => [...map.keys()][index] ?? null,
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => void map.set(key, value),
+    removeItem: (key: string) => void map.delete(key),
+  };
+}
+
+const transaction = (description: string): QueuedTransactionInput => ({
+  clientId: createClientTransactionId(),
+  categoryId: "3f2b8c1e-4a5d-4e6f-8a9b-0c1d2e3f4a5b",
+  amount: 25_000,
+  date: "2026-12-11",
+  description,
+  method: "qris",
+});
+
+describe("offline-transaction-queue", () => {
+  it("memisahkan antrean tiap akun", () => {
+    const storage = memoryStorage();
+    enqueueTransaction("user-a", transaction("Kopi"), storage);
+    expect(readQueue("user-a", storage)).toHaveLength(1);
+    expect(readQueue("user-b", storage)).toHaveLength(0);
+  });
+
+  it("melaporkan kegagalan bila penyimpanan penuh atau tidak tersedia", () => {
+    const full = {
+      ...memoryStorage(),
+      length: 0,
+      setItem: () => {
+        throw new Error("QuotaExceededError");
+      },
+    };
+    expect(enqueueTransaction("user-a", transaction("Kopi"), full)).toBe(false);
+    expect(enqueueTransaction("user-a", transaction("Kopi"), null)).toBe(false);
+  });
+
+  it("menghapus yang terkirim dan menyimpan yang ditolak beserta alasannya", async () => {
+    const storage = memoryStorage();
+    enqueueTransaction("user-a", transaction("Kopi"), storage);
+    enqueueTransaction("user-a", transaction("Ditolak"), storage);
+
+    const result = await flushQueue(
+      "user-a",
+      async (payload) =>
+        payload.description === "Ditolak"
+          ? { success: false, error: "Bulan ditutup" }
+          : { success: true },
+      { storage }
+    );
+
+    expect(result).toEqual({ sent: 1, failed: 1, interrupted: false });
+    const [rejected] = readQueue("user-a", storage);
+    expect(rejected).toMatchObject({ status: "failed", error: "Bulan ditutup" });
+
+    // Pengiriman otomatis melewati yang ditolak; "Kirim ulang" mengikutsertakannya.
+    const accept = async () => ({ success: true }) as const;
+    expect((await flushQueue("user-a", accept, { storage })).sent).toBe(0);
+    expect(
+      (await flushQueue("user-a", accept, { storage, includeFailed: true })).sent
+    ).toBe(1);
+    expect(readQueue("user-a", storage)).toHaveLength(0);
+  });
+
+  it("mempertahankan antrean dan ID yang sama saat koneksi putus di tengah pengiriman", async () => {
+    const storage = memoryStorage();
+    const payload = transaction("Kopi");
+    enqueueTransaction("user-a", payload, storage);
+
+    const result = await flushQueue(
+      "user-a",
+      async () => {
+        throw new TypeError("Failed to fetch");
+      },
+      { storage }
+    );
+
+    expect(result.interrupted).toBe(true);
+    const [item] = readQueue("user-a", storage);
+    expect(item.status).toBe("pending");
+    expect(item.payload.clientId).toBe(payload.clientId);
+  });
+
+  it("tidak menandai ditolak saat sesi atau database belum terjangkau", async () => {
+    const storage = memoryStorage();
+    enqueueTransaction("user-a", transaction("Kopi"), storage);
+    const reject = async () =>
+      ({ success: false, error: "Bulan ditutup" }) as const;
+    const unavailable = async () =>
+      ({
+        success: false,
+        error: "Pengguna tidak terautentikasi.",
+        retryable: true,
+      }) as const;
+
+    expect(await flushQueue("user-a", unavailable, { storage })).toEqual({
+      sent: 0,
+      failed: 0,
+      interrupted: true,
+    });
+    expect(readQueue("user-a", storage)[0].status).toBe("pending");
+
+    await flushQueue("user-a", reject, { storage });
+    await flushQueue("user-a", unavailable, { storage, includeFailed: true });
+    expect(readQueue("user-a", storage)[0]).toMatchObject({
+      status: "pending",
+      error: undefined,
+    });
+  });
+
+  it("melewati entri rusak dan menghapus hanya ID yang diminta", () => {
+    const storage = memoryStorage();
+    const first = transaction("Satu");
+    enqueueTransaction("user-a", first, storage);
+    enqueueTransaction("user-a", transaction("Dua"), storage);
+    storage.setItem("kenzo:offline-tx:user-a:rusak", "{bukan json");
+
+    removeQueuedTransactions("user-a", [first.clientId], storage);
+    expect(
+      readQueue("user-a", storage).map((item) => item.payload.description)
+    ).toEqual(["Dua"]);
+  });
+
+  it("membuat UUID v4 walau crypto.randomUUID tidak tersedia (akses lewat IP LAN)", () => {
+    const original = crypto.randomUUID;
+    Object.defineProperty(crypto, "randomUUID", {
+      value: undefined,
+      configurable: true,
+    });
+    try {
+      expect(createClientTransactionId()).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+      );
+    } finally {
+      Object.defineProperty(crypto, "randomUUID", {
+        value: original,
+        configurable: true,
+      });
+    }
+  });
+});

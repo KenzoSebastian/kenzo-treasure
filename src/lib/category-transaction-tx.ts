@@ -13,6 +13,11 @@
  *    (`recordInstallmentPayment`).
  * 2. Race condition pada klik ganda konkuren yang berpotensi menyebabkan overpay
  *    melebihi `remainingAmount` atau menembus `isSettled = true`.
+ * 3. Transaksi ganda saat permintaan yang sama dikirim ulang (`transactionId` dari
+ *    perangkat): kunci pos membuat pengiriman kedua menunggu lalu mengembalikan
+ *    transaksi pertama tanpa menyentuh cicilan.
+ *
+ * Pemanggil wajib lebih dulu memastikan bulan terbuka lewat `lockOpenMonth`.
  */
 
 import { and, eq } from "drizzle-orm";
@@ -34,6 +39,8 @@ export interface ExecuteCategoryTransactionTxParams {
   date: string;
   description: string;
   method: "cash" | "debit" | "qris" | "transfer";
+  /** ID buatan perangkat untuk idempotensi. */
+  transactionId?: string;
 }
 
 export interface ExecuteCategoryTransactionTxResult {
@@ -53,6 +60,7 @@ export async function executeCategoryTransactionTx({
   date,
   description,
   method,
+  transactionId,
 }: ExecuteCategoryTransactionTxParams): Promise<ExecuteCategoryTransactionTxResult> {
   // 1. Kunci baris budget_categories dengan FOR UPDATE
   const [lockedCategory] = await tx
@@ -63,6 +71,19 @@ export async function executeCategoryTransactionTx({
 
   if (!lockedCategory) {
     throw new Error("CATEGORY_NOT_FOUND");
+  }
+
+  if (transactionId) {
+    const [existing] = await tx
+      .select()
+      .from(transactions)
+      .where(
+        and(eq(transactions.id, transactionId), eq(transactions.userId, userId))
+      )
+      .limit(1);
+    if (existing) {
+      return { transaction: existing, updatedLiability: null };
+    }
   }
 
   let updatedLiability: Liability | null = null;
@@ -127,6 +148,7 @@ export async function executeCategoryTransactionTx({
   const [insertedTx] = await tx
     .insert(transactions)
     .values({
+      ...(transactionId ? { id: transactionId } : {}),
       userId,
       categoryId,
       amount,

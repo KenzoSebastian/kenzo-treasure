@@ -4,6 +4,10 @@ Dokumen ini memetakan seluruh skenario ekstrem, tindakan pengguna tak terduga (*
 
 ---
 
+> **Status:** SC-01 sampai SC-16 sudah selesai. Bagian "Celah di Kode Eksisting" pada tiap skenario menggambarkan kode **sebelum** perbaikan.
+
+---
+
 ## 1. Ringkasan Matriks Skenario & Prioritas Risiko
 
 | ID | Domain | Nama Skenario | Tingkat Keparahan | File / Modul Terdampak | Status |
@@ -27,7 +31,7 @@ Dokumen ini memetakan seluruh skenario ekstrem, tindakan pengguna tak terduga (*
 
 ---
 
-## 2. Skenario yang Telah Selesai Diimplementasikan
+## 2. Pembayaran Ekstra Cicilan
 
 ### [SC-01] Pembayaran Cicilan Dobel & Percepatan Pokok dari Uang Bebas
 - **Status:** **COMPLETED ✅** (Disetujui Kenzo pada 22 November 2026).
@@ -41,7 +45,7 @@ Dokumen ini memetakan seluruh skenario ekstrem, tindakan pengguna tak terduga (*
 
 ---
 
-## 3. Rincian Skenario Kritis yang Belum Tertangani (🔴 Prioritas Tinggi)
+## 3. Rincian Skenario Kritis (🔴, Selesai)
 
 ### [SC-02] Reopen Month Tidak Menarik Kembali Saldo yang Sudah Disapu (*Bug Double-Counting*)
 - **Status:** **COMPLETED ✅** (Disetujui Kenzo pada 22 November 2026)
@@ -162,7 +166,7 @@ Dokumen ini memetakan seluruh skenario ekstrem, tindakan pengguna tak terduga (*
 
 ---
 
-## 4. Rincian Skenario Sedang & Rendah (🟡 & 🟢)
+## 4. Rincian Skenario Sedang & Rendah (🟡 & 🟢, Selesai)
 
 ### [SC-08] Edit Total Pokok Utang Menjadi Lebih Kecil dari Total yang Sudah Dibayar
 - **Status:** **COMPLETED ✅** (Disetujui Kenzo pada 23 November 2026)
@@ -260,7 +264,7 @@ Dokumen ini memetakan seluruh skenario ekstrem, tindakan pengguna tak terduga (*
 
 ---
 
-## 5. Rekomendasi Urutan Pengerjaan Teknis
+## 5. Urutan Pengerjaan Teknis (Selesai)
 
 1. **Sprint 1 (Keamanan Saldo & Anti-Double Counting):**
    - **SC-02:** Reopen Month Reversal & Anti-Double-Counting pada Month Sweep.

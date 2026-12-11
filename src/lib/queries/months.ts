@@ -38,14 +38,30 @@ import type { ActionResponse } from "@/types";
    HELPER INTERNAL: RESOLUSI PENGGUNA TERAUTENTIKASI
    ══════════════════════════════════════════════════════════════════════════════ */
 
+/**
+ * Mencocokkan `userId` yang diminta pemanggil dengan pemilik sesi terverifikasi.
+ * Mengembalikan `null` (tolak) bila tidak ada sesi atau identitasnya berbeda.
+ */
+export function matchSessionUserId(
+  sessionUserId: string | null,
+  requestedUserId?: string
+): string | null {
+  if (!sessionUserId) return null;
+  if (requestedUserId && requestedUserId !== sessionUserId) return null;
+  return sessionUserId;
+}
+
+/**
+ * Satu-satunya sumber identitas untuk query dan Server Action.
+ *
+ * Argumen Server Action dikirim oleh browser sehingga `explicitUserId` TIDAK boleh
+ * dipercaya sebagai bukti identitas. Koneksi Drizzle juga tidak membawa konteks RLS,
+ * jadi pemeriksaan ini adalah gerbang kepemilikan data yang sebenarnya.
+ */
 export async function resolveAuthenticatedUserId(
   explicitUserId?: string
 ): Promise<string | null> {
-  if (explicitUserId) {
-    return explicitUserId;
-  }
-
-  return getCachedUserId();
+  return matchSessionUserId(await getCachedUserId(), explicitUserId);
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════

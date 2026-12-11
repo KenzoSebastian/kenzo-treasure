@@ -27,6 +27,7 @@ import {
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
 import { getMonthlyIncomes, getIncomeById } from "@/lib/queries/incomes";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
+import { lockOpenMonth } from "@/lib/row-locks";
 import { formatRupiah } from "@/lib/financial-calculations";
 import type { ActionResponse, Income } from "@/types";
 
@@ -227,17 +228,21 @@ export async function addIncome(
       }
     }
 
-    const [newIncome] = await db
-      .insert(incomes)
-      .values({
-        monthId: parsed.data.monthId,
-        userId,
-        source: parsed.data.source,
-        amount: parsed.data.amount,
-        date: parsed.data.date,
-        isBaseSalary: parsed.data.isBaseSalary,
-      })
-      .returning();
+    const newIncome = await db.transaction(async (tx) => {
+      await lockOpenMonth(tx, parsed.data.monthId, userId);
+      const [inserted] = await tx
+        .insert(incomes)
+        .values({
+          monthId: parsed.data.monthId,
+          userId,
+          source: parsed.data.source,
+          amount: parsed.data.amount,
+          date: parsed.data.date,
+          isBaseSalary: parsed.data.isBaseSalary,
+        })
+        .returning();
+      return inserted;
+    });
 
     revalidateDashboardRoutes();
 
@@ -246,6 +251,13 @@ export async function addIncome(
       data: newIncome,
     };
   } catch (error) {
+    if (error instanceof Error && error.message === "MONTH_CLOSED") {
+      return {
+        success: false,
+        error:
+          "Tidak dapat menambah pemasukan pada siklus bulan yang telah ditutup (arsip).",
+      };
+    }
     console.error("Gagal menambahkan pemasukan:", error);
     return {
       success: false,
@@ -382,13 +394,17 @@ export async function updateIncome(
     if (parsed.data.isBaseSalary !== undefined)
       updateData.isBaseSalary = parsed.data.isBaseSalary;
 
-    const [updatedIncome] = await db
-      .update(incomes)
-      .set(updateData)
-      .where(
-        and(eq(incomes.id, parsed.data.incomeId), eq(incomes.userId, userId))
-      )
-      .returning();
+    const updatedIncome = await db.transaction(async (tx) => {
+      await lockOpenMonth(tx, existingIncome.monthId, userId);
+      const [updated] = await tx
+        .update(incomes)
+        .set(updateData)
+        .where(
+          and(eq(incomes.id, parsed.data.incomeId), eq(incomes.userId, userId))
+        )
+        .returning();
+      return updated;
+    });
 
     revalidateDashboardRoutes();
 
@@ -397,6 +413,13 @@ export async function updateIncome(
       data: updatedIncome,
     };
   } catch (error) {
+    if (error instanceof Error && error.message === "MONTH_CLOSED") {
+      return {
+        success: false,
+        error:
+          "Tidak dapat mengubah catatan pemasukan pada bulan yang telah ditutup (arsip).",
+      };
+    }
     console.error("Gagal memperbarui catatan pemasukan:", error);
     return {
       success: false,
@@ -492,11 +515,14 @@ export async function deleteIncome(
       };
     }
 
-    await db
-      .delete(incomes)
-      .where(
-        and(eq(incomes.id, parsed.data.incomeId), eq(incomes.userId, userId))
-      );
+    await db.transaction(async (tx) => {
+      await lockOpenMonth(tx, existingIncome.monthId, userId);
+      await tx
+        .delete(incomes)
+        .where(
+          and(eq(incomes.id, parsed.data.incomeId), eq(incomes.userId, userId))
+        );
+    });
 
     revalidateDashboardRoutes();
 
@@ -505,6 +531,13 @@ export async function deleteIncome(
       data: { id: parsed.data.incomeId },
     };
   } catch (error) {
+    if (error instanceof Error && error.message === "MONTH_CLOSED") {
+      return {
+        success: false,
+        error:
+          "Tidak dapat menghapus pemasukan pada bulan yang telah ditutup (arsip).",
+      };
+    }
     console.error("Gagal menghapus catatan pemasukan:", error);
     return {
       success: false,

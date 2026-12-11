@@ -223,6 +223,33 @@ export function calculateDynamicFreedomBuffer(
   return safeBase + totalAdditional;
 }
 
+/**
+ * Menghitung target `Uang Bebas / Tabungan` sebagai penyeimbang Zero-Based Budgeting:
+ * gaji pokok dikurangi target seluruh pos lain, minimal 0.
+ */
+export function calculateResidualFreeBudget(
+  baseSalary: number,
+  otherTargetsTotal: number
+): number {
+  return Math.max(
+    0,
+    toIntegerRupiah(baseSalary) - toIntegerRupiah(otherTargetsTotal)
+  );
+}
+
+/**
+ * Menghitung kekurangan anggaran: bagian total target pos yang tidak tertutup gaji pokok.
+ * Mengembalikan 0 bila gaji belum diisi karena tidak ada pembanding yang sah.
+ */
+export function calculateBudgetShortfall(
+  baseSalary: number,
+  totalTargets: number
+): number {
+  const safeSalary = toIntegerRupiah(baseSalary);
+  if (safeSalary <= 0) return 0;
+  return Math.max(0, toIntegerRupiah(totalTargets) - safeSalary);
+}
+
 /* ══════════════════════════════════════════════════════════════════════════════
    4. FORMULA CICILAN & FINITE LIABILITIES
    ══════════════════════════════════════════════════════════════════════════════ */

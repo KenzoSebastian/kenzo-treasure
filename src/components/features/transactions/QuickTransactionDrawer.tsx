@@ -14,6 +14,8 @@
  * - Selector Metode Pembayaran menggunakan `SlidingSegmentedControl`.
  * - React Hook Form + Zod resolver dengan validasi error inline di bawah field
  *   dan optimistic close (<50ms) yang mempertahankan error server saat dibuka ulang.
+ * - Saat koneksi terputus, pengeluaran masuk antrean perangkat
+ *   (`offline-transaction-queue`) dan dikirim oleh `useOfflineSync`.
  */
 
 import * as React from "react";
@@ -42,6 +44,11 @@ import {
 } from "@/schemas/transaction.schema";
 import { createTransaction } from "@/actions/transactions";
 import {
+  OFFLINE_TOAST_ID,
+  createClientTransactionId,
+  enqueueTransaction,
+} from "@/lib/offline-transaction-queue";
+import {
   formatRupiah,
   parseRupiah,
   resolveDefaultCycleDate,
@@ -59,6 +66,8 @@ export interface QuickCategoryOption {
 }
 
 export interface QuickTransactionDrawerProps {
+  /** Pemilik antrean offline. Tanpa nilai ini, transaksi tidak disimpan di perangkat. */
+  userId?: string;
   monthId?: string;
   categories: QuickCategoryOption[];
   defaultCategoryId?: string;
@@ -111,6 +120,7 @@ export function resolveAutoDescriptionForCategory(
 }
 
 export function QuickTransactionDrawer({
+  userId,
   categories,
   defaultCategoryId,
   cycleYear,
@@ -246,8 +256,30 @@ export function QuickTransactionDrawer({
     setOpen(false);
     setIsSubmitting(true);
 
-    const res = await createTransaction(values);
+    // ID dibuat di perangkat agar transaksi yang responsnya terputus tidak tercatat
+    // dua kali saat dikirim ulang dari antrean.
+    const payload = { ...values, clientId: createClientTransactionId() };
+    const res = navigator.onLine
+      ? await createTransaction(payload).catch(() => null)
+      : null;
     setIsSubmitting(false);
+
+    if (!res || (!res.success && res.retryable)) {
+      if (userId && enqueueTransaction(userId, payload)) {
+        toast.info("Tersimpan di perangkat", {
+          id: OFFLINE_TOAST_ID,
+          description: `${values.description} • ${formatRupiah(values.amount)}. Dikirim otomatis saat server terjangkau.`,
+        });
+        return;
+      }
+      shouldSkipNextOpenResetRef.current = true;
+      setOpen(true);
+      form.setError("description", {
+        message:
+          "Server tidak terjangkau dan transaksi gagal disimpan di perangkat. Coba lagi.",
+      });
+      return;
+    }
 
     if (!res.success) {
       // Pertahankan input & error server saat drawer dibuka kembali
