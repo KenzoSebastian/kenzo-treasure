@@ -147,6 +147,7 @@ flowchart TD
 - [ ] **No 10:** nonaktifkan dan hapus pos (`actions/categories.ts:684,781`) membaca ulang pos dengan `FOR UPDATE` di dalam transaksi. Bila pos sudah nonaktif, kembalikan sukses tanpa mengembalikan kuota lagi.
 - [ ] **No 11:** `completeOnboarding` mengunci baris `users` (`FOR UPDATE`) dan mengecek status onboarding di dalam transaksi yang sama.
 - [ ] **No 19:** buat dan edit gaji pokok (`actions/incomes.ts:209,501`) mengunci baris bulan lalu mengecek gaji pokok yang sudah ada di dalam transaksi.
+- [ ] **Temuan tambahan (worker PLANAUDITUANG F4):** cek defisit saat hapus pemasukan (`actions/incomes.ts:501-524`) dipindah ke dalam transaksi yang mengunci bulan. Sekarang bonus bisa dihapus bersamaan dengan Bayar Ekstra yang memakainya, sehingga Uang Bebas jadi minus.
 - [ ] **No 26:** edit target dan urutan pos (`actions/categories.ts:80,593`) mengunci bulan dan menolak bila bulan sudah ditutup.
 - [ ] Urutan kunci mengikuti aturan proyek: months → wishlists → savings_account.
 - [ ] Integration test dengan `runConcurrently`: 3 nonaktif bersamaan tetap 2 jt, 2 onboarding bersamaan hanya 1 utang, 2 gaji pokok bersamaan hanya 1 tersimpan, edit saat tutup buku ditolak.

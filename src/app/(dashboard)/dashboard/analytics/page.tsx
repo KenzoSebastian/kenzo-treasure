@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { AnalyticsSkeleton } from "@/components/layout/AnalyticsSkeleton";
 import { getCachedAuthenticatedSession } from "@/lib/queries/auth";
 import { getAnalyticsDashboardData } from "@/lib/queries/analytics";
+import { assertLoaded } from "@/lib/queries/assert-loaded";
 import { AnalyticsDashboard } from "@/components/features/analytics";
 import type { AnalyticsDashboardData } from "@/types/analytics";
 
@@ -41,6 +42,9 @@ async function AnalyticsPageContent({ targetYear }: { targetYear: number }) {
   const analyticsRes = userId
     ? await getAnalyticsDashboardData(userId, targetYear)
     : { success: false as const, error: "" };
+
+  // Grafik yang gagal dimuat tidak boleh tampil sebagai tahun kosong / Rp 0 (audit No 8).
+  if (userId) assertLoaded(analyticsRes);
 
   const emptyAnalytics: AnalyticsDashboardData = {
     selectedYear: targetYear,

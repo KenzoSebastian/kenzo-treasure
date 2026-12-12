@@ -17,7 +17,7 @@ import type { ActionResponse, SavingsVaultSummary } from "@/types";
 export const DEFAULT_MONTHLY_FIXED_EXPENSE = 0;
 
 /**
- * Mengambil (atau menginisialisasi) akun brankas tabungan & dana darurat pengguna
+ * Mengambil akun brankas tabungan & dana darurat pengguna (read-only)
  * beserta kalkulasi *Safety Months* terhadap biaya hidup wajib bulanan.
  */
 export async function getSavingsAccount(
@@ -32,34 +32,14 @@ export async function getSavingsAccount(
   }
 
   try {
-    let [account] = await db
+    // Fungsi baca tidak pernah menulis (audit No 48). Baris brankas dibuat saat daftar/login,
+    // onboarding, dan otomatis oleh `lockSavingsAccount` sebelum mutasi tabungan pertama.
+    // Bila belum ada, brankas dibaca sebagai kosong.
+    const [account] = await db
       .select()
       .from(savingsAccount)
       .where(eq(savingsAccount.userId, userId))
       .limit(1);
-
-    if (!account) {
-      const [created] = await db
-        .insert(savingsAccount)
-        .values({
-          userId,
-          balance: 0,
-          emergencyFundTarget: DEFAULT_EMERGENCY_FUND_TARGET,
-          emergencyFundBalance: 0,
-        })
-        .onConflictDoNothing()
-        .returning();
-
-      if (created) {
-        account = created;
-      } else {
-        [account] = await db
-          .select()
-          .from(savingsAccount)
-          .where(eq(savingsAccount.userId, userId))
-          .limit(1);
-      }
-    }
 
     // Hitung biaya hidup wajib bulanan dari siklus bulan terbaru pengguna di DB
     let monthlyFixedExpense = DEFAULT_MONTHLY_FIXED_EXPENSE;

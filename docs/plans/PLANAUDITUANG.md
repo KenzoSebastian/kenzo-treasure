@@ -137,12 +137,12 @@ flowchart TD
 ### [ ] Fase 3 — Gagal Baca Jangan Jadi Rp 0 (No 8, 48)
 > Delegasi: tidak
 
-- [ ] **No 8:** `queries/settings.ts` dan query lain yang menelan error (`catch` → nilai default) diubah supaya melempar error. Nilai default hanya dipakai bila baris memang belum ada.
-- [ ] **No 8:** tambah `error.tsx` di segmen dashboard dengan pesan "Gagal memuat data" dan tombol coba lagi (Keputusan K6). Form Pengaturan tidak dirender tanpa data asli.
-- [ ] **No 8:** periksa `actions/auth.ts:228` dan halaman vault/overview untuk pola yang sama, lalu terapkan perlakuan yang sama.
-- [ ] **No 48:** `lib/queries/savings.ts` tidak lagi `insert`. Rekening tabungan dibuat di `completeOnboarding` dan sebagai cadangan di aksi tabungan pertama (Keputusan K7). Pengguna lama sudah punya baris, jadi tidak perlu migrasi data.
-- [ ] Unit test: query yang gagal melempar error, bukan mengembalikan 0.
-- [ ] Jalankan lint, typecheck, unit, dan integration test.
+- [x] **No 8:** `queries/settings.ts` dan query lain yang menelan error (`catch` → nilai default) diubah supaya melempar error. Nilai default hanya dipakai bila baris memang belum ada. *(Query lain yang mengembalikan `{ success: false }` dicek di halaman lewat `queries/assert-loaded.ts`.)*
+- [x] **No 8:** tambah `error.tsx` di segmen dashboard dengan pesan "Gagal memuat data" dan tombol coba lagi (Keputusan K6). Form Pengaturan tidak dirender tanpa data asli. *(`dashboard/error.tsx` sudah ada; ditambah `onboarding/error.tsx`. `.catch(() => null)` dihapus dari Pengaturan, Dashboard, dan Onboarding.)*
+- [x] **No 8:** periksa `actions/auth.ts:228` dan halaman vault/overview untuk pola yang sama, lalu terapkan perlakuan yang sama. *(Login yang gagal membaca profil kini mengembalikan error, bukan `onboardingCompletedAt: null` palsu. Brankas, Wishlist, Dashboard, dan Analitik memanggil `assertLoaded`.)*
+- [x] **No 48:** `lib/queries/savings.ts` tidak lagi `insert`. Rekening tabungan dibuat di `completeOnboarding` dan sebagai cadangan di aksi tabungan pertama (Keputusan K7). Pengguna lama sudah punya baris, jadi tidak perlu migrasi data. *(Cadangan sudah ada di `lockSavingsAccount`.)*
+- [x] Unit test: query yang gagal melempar error, bukan mengembalikan 0. *(`queries/__tests__/read-failures.test.ts`, 5 tes.)*
+- [ ] Jalankan lint, typecheck, unit, dan integration test. *(Lint 0 error, typecheck PASS, unit 170 pass / 27 skip / 0 fail; integration NOT RUN, tidak ada Postgres lokal.)*
 
 ---
 
@@ -226,3 +226,4 @@ flowchart TD
 | 2026-12-12 22:24 | F0 selesai: `54c7e52`. F1 dan F2 dikerjakan paralel oleh 2 worker Claude (worktree `.claude/worktrees/agent-a0497ad4d65f78636`, `agent-a525cd441cc2d154a`). |
 | 2026-12-12 22:24 | F1 diintegrasikan. Tambahan lead: hapus utang yang hanya punya riwayat terhapus mengembalikan kuota pos ke Uang Bebas (temuan worker). Integration 24 pass, unit 0 fail, typecheck PASS, lint 0 error. Wiring `paidThisCycleByLiabilityId` di `page.tsx` menyusul setelah F2 (file milik F2). |
 | 2026-12-12 22:24 | F1 di-commit: `dc6ba24`. F2 diintegrasikan + wiring `paidThisCycleByLiabilityId` di `page.tsx` (lead). Unit 184 tes 0 fail, typecheck PASS, lint 0 error (48 peringatan lama). Catatan worker: angka 0 di kartu Arus Kas netral (bukan hijau); ringkasan AI lain di modal tetap ter-cache sampai "Analisis Ulang". |
+| 2026-12-13 01:00 | F4 di-commit: `a5ed446`. F3 selesai oleh lead (`assertLoaded` di halaman, `onboarding/error.tsx`, login tidak lagi pura-pura sukses). Lint 0 error, typecheck PASS, unit 170 pass / 27 skip / 0 fail; integration NOT RUN (tidak ada Postgres lokal). Temuan `incomes.ts:501-524` dicatat ke Fase 3 `PLANAUDITKEAMANAN`. |

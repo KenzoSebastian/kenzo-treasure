@@ -28,9 +28,9 @@ export default async function OnboardingPage() {
     redirect("/login");
   }
 
-  const setup = await getUserFinanceSetup(sessionResult.data.userId).catch(
-    () => null
-  );
+  // Error baca dibiarkan terlempar (audit No 8): wizard yang terisi gaji 0 hasil cadangan
+  // bisa menimpa konfigurasi asli saat diselesaikan.
+  const setup = await getUserFinanceSetup(sessionResult.data.userId);
 
   if (setup?.onboardingCompletedAt) {
     redirect("/dashboard");

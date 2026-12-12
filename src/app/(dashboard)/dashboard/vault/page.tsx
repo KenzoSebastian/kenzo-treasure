@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getCachedAuthenticatedSession } from "@/lib/queries/auth";
 import { getSavingsAccount } from "@/lib/queries/savings";
+import { assertLoaded } from "@/lib/queries/assert-loaded";
 import { EmergencyVaultCard } from "@/components/features/savings";
 import type { SavingsVaultSummary } from "@/types/savings";
 
@@ -19,6 +20,9 @@ export default async function VaultPage() {
   const savingsRes = userId
     ? await getSavingsAccount(userId)
     : { success: false as const, error: "" };
+
+  // Saldo brankas yang gagal dibaca tidak boleh tampil sebagai Rp 0 (audit No 8).
+  if (userId) assertLoaded(savingsRes);
 
   const emptyVault: SavingsVaultSummary = {
     id: "empty-vault",

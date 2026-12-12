@@ -226,21 +226,12 @@ export async function login(
       },
     };
   } catch (dbError) {
+    // Jangan pura-pura sukses dengan profil kosong (audit No 8): `onboardingCompletedAt: null`
+    // palsu mengirim pengguna lama ke wizard onboarding, yang bisa menimpa gaji & template aslinya.
     console.error("Gagal memeriksa profil saat login:", dbError);
-    revalidateDashboardRoutes();
-    const fallbackName =
-      metadataFullName ?? userEmail.split("@")[0] ?? "Pengguna";
     return {
-      success: true,
-      data: {
-        id: userId,
-        userId,
-        email: userEmail,
-        name: fallbackName,
-        fullName: metadataFullName,
-        defaultBaseSalary: null,
-        onboardingCompletedAt: null,
-      },
+      success: false,
+      error: "Gagal memuat profil. Periksa koneksi lalu coba masuk lagi.",
     };
   }
 }

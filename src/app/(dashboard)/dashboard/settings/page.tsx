@@ -22,10 +22,12 @@ export default async function SettingsPage() {
   const sessionRes = await getCachedAuthenticatedSession();
   const userId = sessionRes.success ? sessionRes.data.userId : undefined;
 
+  // Error baca dibiarkan terlempar ke `error.tsx` (audit No 8). Form Pengaturan tidak boleh
+  // dirender dengan gaji 0 hasil cadangan, karena tombol Simpan akan menimpa nilai asli.
   const [setup, templates] = userId
     ? await Promise.all([
-        getUserFinanceSetup(userId).catch(() => null),
-        getUserBudgetTemplates(userId).catch(() => []),
+        getUserFinanceSetup(userId),
+        getUserBudgetTemplates(userId),
       ])
     : [null, []];
 

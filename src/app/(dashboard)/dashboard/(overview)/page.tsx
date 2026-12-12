@@ -52,6 +52,7 @@ import {
   DashboardMonthShell,
 } from "@/components/features/months";
 import { getAllTimeframeSnapshots } from "@/lib/queries/savings-snapshots";
+import { assertLoaded } from "@/lib/queries/assert-loaded";
 import {
   DashboardHubCard,
   WealthHeroCard,
@@ -115,17 +116,23 @@ async function DashboardMonthContent({
           getLiabilities(userId),
           getSavingsAccount(userId),
           getWishlists(userId),
-          getUserFinanceSetup(userId).catch(() => null),
-          getAllTimeframeSnapshots(userId).catch(() => null),
+          getUserFinanceSetup(userId),
+          getAllTimeframeSnapshots(userId),
         ])
       : [
-          { success: false as const, error: "", data: [] },
+          { success: false as const, error: "" },
           { success: false as const, error: "" },
           { success: false as const, error: "" },
           { success: false as const, error: "" },
           null,
           null,
         ];
+
+  // Data yang gagal dibaca tidak boleh tampil sebagai Rp 0 atau daftar kosong (audit No 8).
+  // Error dilempar ke `error.tsx` segmen dashboard yang menampilkan tombol coba lagi.
+  if (userId) {
+    assertLoaded(monthsResult, liabilitiesRes, savingsRes, wishlistsRes);
+  }
 
   const defaultSnapshots: AllTimeframeSnapshots = {
     daily: [],
@@ -148,6 +155,7 @@ async function DashboardMonthContent({
     }
     if (!currentMonthDetail) {
       const activeRes = await getActiveMonth(userId);
+      assertLoaded(activeRes);
       if (activeRes.success && activeRes.data) {
         currentMonthDetail = activeRes.data;
       }

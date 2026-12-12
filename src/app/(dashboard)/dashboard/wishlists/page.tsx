@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { getCachedAuthenticatedSession } from "@/lib/queries/auth";
 import { getWishlists } from "@/lib/queries/wishlists";
 import { getSavingsAccount } from "@/lib/queries/savings";
+import { assertLoaded } from "@/lib/queries/assert-loaded";
 import { WishlistGrid } from "@/components/features/wishlists";
 
 export const metadata = {
@@ -21,6 +22,9 @@ export default async function WishlistsPage() {
         { success: false as const, error: "" },
         { success: false as const, error: "" },
       ];
+
+  // Daftar dan saldo yang gagal dibaca tidak boleh tampil kosong / Rp 0 (audit No 8).
+  if (userId) assertLoaded(wishlistsRes, savingsRes);
 
   const wishlists =
     wishlistsRes.success && wishlistsRes.data
