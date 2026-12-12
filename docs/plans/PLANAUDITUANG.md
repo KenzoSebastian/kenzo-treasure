@@ -161,11 +161,11 @@ flowchart TD
 ### [ ] Fase 5 — Tanggal & Siklus (No 24, 25, 28)
 > Delegasi: tidak
 
-- [ ] **No 24:** `actions/incomes.ts` (buat dan edit) menolak tanggal di luar siklus bulan memakai `isDateWithinMonthCycle` (Keputusan K1). `DatePicker` di form pemasukan membatasi rentang yang sama.
-- [ ] **No 25:** jalur sinkron offline di `actions/transactions.ts` mencari bulan yang cocok dengan tanggal transaksi bila bulan asal tidak lagi memuatnya (Keputusan K2). `use-offline-sync.ts` menampilkan pesan gagal yang menyebut alasannya.
-- [ ] **No 28:** `lib/queries/savings-snapshots.ts` menentukan "hari ini" dengan zona `Asia/Jakarta`, bukan zona server.
-- [ ] Test: tanggal tepat di awal dan akhir siklus, satu hari di luar, tahun kabisat, serta transaksi offline yang pindah siklus.
-- [ ] Jalankan lint, typecheck, unit, dan integration test.
+- [x] **No 24:** `actions/incomes.ts` (buat dan edit) menolak tanggal di luar siklus bulan memakai `isDateWithinMonthCycle` (Keputusan K1). `DatePicker` di form pemasukan membatasi rentang yang sama.
+- [x] **No 25:** jalur sinkron offline di `actions/transactions.ts` mencari bulan yang cocok dengan tanggal transaksi bila bulan asal tidak lagi memuatnya (Keputusan K2). `use-offline-sync.ts` menampilkan pesan gagal yang menyebut alasannya. *(Pemindahan hanya untuk kiriman ber-`clientId`, ke pos bernama & bergrup sama di bulan yang masih terbuka. Cek tanggal kini mendahului cek arsip.)*
+- [x] **No 28:** `lib/queries/savings-snapshots.ts` menentukan "hari ini" dengan zona `Asia/Jakarta`, bukan zona server. *(`getJakartaReferenceDate`.)*
+- [x] Test: tanggal tepat di awal dan akhir siklus, satu hari di luar, tahun kabisat, serta transaksi offline yang pindah siklus. *(Unit di `month-cycle.test.ts` dan `savings-snapshots.test.ts`; integration No 24/25 ditulis, belum dijalankan.)*
+- [ ] Jalankan lint, typecheck, unit, dan integration test. *(Lint 0 error, typecheck PASS, unit 175 pass / 29 skip / 0 fail; integration NOT RUN.)*
 
 ---
 
@@ -227,3 +227,4 @@ flowchart TD
 | 2026-12-12 22:24 | F1 diintegrasikan. Tambahan lead: hapus utang yang hanya punya riwayat terhapus mengembalikan kuota pos ke Uang Bebas (temuan worker). Integration 24 pass, unit 0 fail, typecheck PASS, lint 0 error. Wiring `paidThisCycleByLiabilityId` di `page.tsx` menyusul setelah F2 (file milik F2). |
 | 2026-12-12 22:24 | F1 di-commit: `dc6ba24`. F2 diintegrasikan + wiring `paidThisCycleByLiabilityId` di `page.tsx` (lead). Unit 184 tes 0 fail, typecheck PASS, lint 0 error (48 peringatan lama). Catatan worker: angka 0 di kartu Arus Kas netral (bukan hijau); ringkasan AI lain di modal tetap ter-cache sampai "Analisis Ulang". |
 | 2026-12-13 01:00 | F4 di-commit: `a5ed446`. F3 selesai oleh lead (`assertLoaded` di halaman, `onboarding/error.tsx`, login tidak lagi pura-pura sukses). Lint 0 error, typecheck PASS, unit 170 pass / 27 skip / 0 fail; integration NOT RUN (tidak ada Postgres lokal). Temuan `incomes.ts:501-524` dicatat ke Fase 3 `PLANAUDITKEAMANAN`. |
+| 2026-12-13 01:04 | F3 di-commit: `4d47aa7`. F5 selesai oleh lead. Lint 0 error, typecheck PASS, unit 175 pass / 29 skip / 0 fail; integration NOT RUN. |

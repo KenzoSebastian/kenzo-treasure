@@ -155,3 +155,22 @@ describe("validateCycleStartDate", () => {
     ).not.toBeNull();
   });
 });
+
+describe("batas siklus pemasukan & transaksi (audit No 24)", () => {
+  const february2028 = { year: 2028, monthIndex: 2, startDate: "2028-02-01" };
+  const march2028 = { year: 2028, monthIndex: 3, startDate: "2028-03-01" };
+  const cycle = resolveMonthCycle(february2028, march2028, 1);
+
+  it("menerima tanggal tepat di awal dan akhir siklus, termasuk 29 Februari", () => {
+    expect(isDateWithinMonthCycle("2028-02-01", cycle)).toBe(true);
+    expect(isDateWithinMonthCycle("2028-02-29", cycle)).toBe(true);
+    expect(isDateWithinMonthCycle(cycle.lastEntryDate, cycle)).toBe(true);
+  });
+
+  it("menolak satu hari di luar siklus dan tanggal yang tidak ada", () => {
+    expect(isDateWithinMonthCycle("2028-01-31", cycle)).toBe(false);
+    expect(isDateWithinMonthCycle("2028-03-02", cycle)).toBe(false);
+    expect(isDateWithinMonthCycle("2026-02-29", resolveMonthCycle({ year: 2026, monthIndex: 2 }, null, 1))).toBe(false);
+  });
+});
+

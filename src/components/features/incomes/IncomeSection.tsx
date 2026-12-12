@@ -47,7 +47,12 @@ import {
   formatRupiah,
   parseRupiah,
 } from "@/lib/financial-calculations";
-import { resolveDefaultCycleDate, type MonthCycle } from "@/lib/month-cycle";
+import {
+  formatCycleRange,
+  isDateWithinMonthCycle,
+  resolveDefaultCycleDate,
+  type MonthCycle,
+} from "@/lib/month-cycle";
 import { addIncome, deleteIncome } from "@/actions/incomes";
 import { cn } from "@/lib/utils";
 
@@ -336,6 +341,16 @@ export function IncomeSection({
                         id="income-date"
                         value={date}
                         onChange={setDate}
+                        isDateAllowed={
+                          cycle && ((d) => isDateWithinMonthCycle(d, cycle))
+                        }
+                        hint={
+                          cycle &&
+                          `Bisa dicatat: ${formatCycleRange({
+                            startDate: cycle.startDate,
+                            endDate: cycle.lastEntryDate,
+                          })}`
+                        }
                         className="h-10 text-xs"
                       />
                     </div>

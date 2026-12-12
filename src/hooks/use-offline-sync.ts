@@ -59,9 +59,14 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
         });
         if (result.failed > 0) {
           const sentInfo = result.sent > 0 ? `, ${result.sent} terkirim` : "";
+          // Sebut alasan penolakan (audit No 25), misalnya tanggal di luar siklus yang masih
+          // terbuka. Rincian per transaksi tetap ada di daftar banner offline.
+          const reason = readQueue(userId).find(
+            (item) => item.status === "failed" && item.error
+          )?.error;
           toast.error(
             `${result.failed} transaksi offline ditolak server${sentInfo}`,
-            OFFLINE_TOAST
+            { ...OFFLINE_TOAST, description: reason }
           );
         } else if (result.sent > 0) {
           toast.success(

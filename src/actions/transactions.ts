@@ -22,7 +22,7 @@
  *    - Membersihkan transaksi yang sudah di-soft-delete dan melewati window undo.
  */
 
-import { eq, and, lt } from "drizzle-orm";
+import { eq, and, lt, ne } from "drizzle-orm";
 import { db } from "@/db";
 import {
   transactions,
@@ -57,6 +57,51 @@ import { lockOpenMonth } from "@/lib/row-locks";
 import type { ActionResponse, Transaction } from "@/types";
 
 export { getTransactionsByMonth, getTransactionsByCategory };
+
+/** Kolom pos anggaran + bulan induk yang dibutuhkan validasi `createTransaction`. */
+const CATEGORY_WITH_MONTH = {
+  categoryId: budgetCategories.id,
+  name: budgetCategories.name,
+  group: budgetCategories.group,
+  liabilityId: budgetCategories.liabilityId,
+  monthId: months.id,
+  monthName: months.name,
+  year: months.year,
+  monthIndex: months.monthIndex,
+  startDate: months.startDate,
+  isClosed: months.isClosed,
+};
+
+/**
+ * Mencari pos bernama & bergrup sama di bulan terbuka milik pengguna yang siklusnya memuat
+ * `date` (audit No 25, Keputusan K2). `null` bila tidak ada, sehingga transaksi tetap ditolak
+ * dengan pesan rentang siklus dan tetap tersimpan di antrean perangkat.
+ */
+async function findCategoryInCycleOfDate(
+  userId: string,
+  origin: { categoryId: string; name: string; group: string },
+  date: string
+) {
+  const candidates = await db
+    .select(CATEGORY_WITH_MONTH)
+    .from(budgetCategories)
+    .innerJoin(months, eq(budgetCategories.monthId, months.id))
+    .where(
+      and(
+        eq(months.userId, userId),
+        eq(months.isClosed, false),
+        eq(budgetCategories.name, origin.name),
+        ne(budgetCategories.id, origin.categoryId)
+      )
+    );
+
+  for (const category of candidates) {
+    if (category.group !== origin.group) continue;
+    const cycle = await getMonthCycle(db, userId, category);
+    if (isDateWithinMonthCycle(date, cycle)) return { category, cycle };
+  }
+  return null;
+}
 
 /* ══════════════════════════════════════════════════════════════════════════════
    1. SERVER ACTION: createTransaction
@@ -107,17 +152,8 @@ export async function createTransaction(
     }
 
     // 1. Ambil pos anggaran beserta bulan induknya untuk validasi kepemilikan & batas tanggal
-    const [targetCategory] = await db
-      .select({
-        categoryId: budgetCategories.id,
-        liabilityId: budgetCategories.liabilityId,
-        monthId: months.id,
-        monthName: months.name,
-        year: months.year,
-        monthIndex: months.monthIndex,
-        startDate: months.startDate,
-        isClosed: months.isClosed,
-      })
+    const [originCategory] = await db
+      .select(CATEGORY_WITH_MONTH)
       .from(budgetCategories)
       .innerJoin(months, eq(budgetCategories.monthId, months.id))
       .where(
@@ -128,24 +164,35 @@ export async function createTransaction(
       )
       .limit(1);
 
-    if (!targetCategory) {
+    if (!originCategory) {
       return {
         success: false,
         error: "Pos anggaran tidak ditemukan atau bukan milik akun Anda.",
       };
     }
 
-    if (targetCategory.isClosed) {
-      return {
-        success: false,
-        error:
-          "Tidak dapat mencatat pengeluaran pada siklus bulan yang telah ditutup (arsip).",
-      };
+    let targetCategory = originCategory;
+    let cycle = await getMonthCycle(db, userId, targetCategory);
+
+    // Transaksi dari perangkat (`clientId`) bisa tertahan offline sampai siklus berganti.
+    // Pindahkan ke pos bernama sama di siklus yang memuat tanggalnya (audit No 25, K2).
+    if (
+      parsed.data.clientId &&
+      !isDateWithinMonthCycle(parsed.data.date, cycle)
+    ) {
+      const relocated = await findCategoryInCycleOfDate(
+        userId,
+        originCategory,
+        parsed.data.date
+      );
+      if (relocated) {
+        targetCategory = relocated.category;
+        cycle = relocated.cycle;
+      }
     }
 
-    // 2. Validasi Strict Month-Date Boundary
-    const cycle = await getMonthCycle(db, userId, targetCategory);
-
+    // 2. Validasi Strict Month-Date Boundary (sebelum cek arsip, agar transaksi offline
+    //    yang tidak bisa dipindahkan mendapat pesan rentang siklus, bukan "bulan ditutup")
     if (!isDateWithinMonthCycle(parsed.data.date, cycle)) {
       const message = describeCycleDateError(
         parsed.data.date,
@@ -159,13 +206,21 @@ export async function createTransaction(
       };
     }
 
+    if (targetCategory.isClosed) {
+      return {
+        success: false,
+        error:
+          "Tidak dapat mencatat pengeluaran pada siklus bulan yang telah ditutup (arsip).",
+      };
+    }
+
     // 3. Eksekusi mutasi atomik terpusat (insert transactions + update liabilities FOR UPDATE)
     const { transaction: createdTx } = await db.transaction(async (tx) => {
       await lockOpenMonth(tx, targetCategory.monthId, userId);
       return executeCategoryTransactionTx({
         tx,
         userId,
-        categoryId: parsed.data.categoryId,
+        categoryId: targetCategory.categoryId,
         amount: parsed.data.amount,
         date: parsed.data.date,
         description: parsed.data.description,

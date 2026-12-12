@@ -586,6 +586,63 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
     });
   });
 
+  describe("tanggal & siklus (PLANAUDITUANG F5)", () => {
+    it("No 24: pemasukan di luar siklus ditolak saat dibuat dan diedit", async () => {
+      const { month } = await seedMonth();
+      const bonus = (date: string) =>
+        incomeActions.addIncome({
+          monthId: month.id,
+          source: "Bonus",
+          amount: 3_000_000,
+          date,
+          isBaseSalary: false,
+        });
+
+      expect((await bonus("2031-01-05")).success).toBe(false);
+      expect((await bonus("2025-12-31")).success).toBe(false);
+      const saved = await bonus("2026-01-01");
+      if (!saved.success) throw new Error(saved.error);
+
+      const moved = await incomeActions.updateIncome({ incomeId: saved.data.id, date: "2031-01-05", allowDeficit: false });
+      expect(moved.success).toBe(false);
+      const [row] = await db.select().from(t.incomes).where(orm.eq(t.incomes.id, saved.data.id));
+      expect(row.date).toBe("2026-01-01");
+    });
+
+    it("No 25: transaksi offline yang siklusnya bergeser masuk ke pos bernama sama", async () => {
+      const { month: january, category: januaryFree } = await seedMonth();
+      const [february] = await db
+        .insert(t.months)
+        .values({ userId: USER_A, name: "Februari 2026", year: 2026, monthIndex: 2 })
+        .returning();
+      const [februaryFree] = await db
+        .insert(t.budgetCategories)
+        .values({
+          monthId: february.id,
+          name: januaryFree.name,
+          group: "uang_bebas_tabungan",
+          targetBudget: 2_000_000,
+        })
+        .returning();
+      await monthActions.closeMonth(january.id);
+
+      const offline = (date: string, clientId?: string) =>
+        txActions.createTransaction({ ...expense(januaryFree.id, 25_000), date, clientId });
+
+      // Tanpa clientId (bukan dari antrean perangkat) tetap ditolak seperti biasa.
+      expect((await offline("2026-02-10")).success).toBe(false);
+
+      const relocated = await offline("2026-02-10", crypto.randomUUID());
+      if (!relocated.success) throw new Error(relocated.error);
+      expect(relocated.data.categoryId).toBe(februaryFree.id);
+
+      // Tidak ada siklus terbuka yang memuat tanggalnya: tetap gagal dengan pesan rentang.
+      const orphan = await offline("2026-06-10", crypto.randomUUID());
+      expect(orphan.success).toBe(false);
+      if (!orphan.success) expect(orphan.error).toContain("Tanggal harus berada di siklus");
+    });
+  });
+
   describe("RLS dari migrasi ber-journal", () => {
     it("aktif di seluruh tabel publik", async () => {
       const rows = await db.execute(

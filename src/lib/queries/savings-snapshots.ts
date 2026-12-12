@@ -16,6 +16,7 @@
 import { db } from "@/db";
 import { savingsSnapshots, savingsAccount } from "@/db/schema";
 import { eq, asc } from "drizzle-orm";
+import { getJakartaToday } from "@/lib/month-cycle";
 import type {
   AllTimeframeSnapshots,
   TimeframeOption,
@@ -73,6 +74,17 @@ function toIsoDate(d: Date): string {
   const month = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+/**
+ * Tanggal acuan grafik: hari ini menurut WIB, sebagai tengah malam waktu lokal server
+ * (audit No 28). Builder di bawah memakai getter lokal (`getDate`, `getMonth`), jadi di server
+ * UTC tanggal WIB baru terbaca setelah pukul 07.00. Dengan membangun Date dari kalender WIB,
+ * getter lokal selalu mengembalikan tanggal WIB apa pun zona server.
+ */
+export function getJakartaReferenceDate(now: Date = new Date()): Date {
+  const [year, month, day] = getJakartaToday(now).split("-").map(Number);
+  return new Date(year, month - 1, day);
 }
 
 /**
@@ -320,7 +332,7 @@ export async function getAllTimeframeSnapshots(
   const fallbackEmergency = account?.emergencyFundBalance ?? 0;
 
   const dayMap = collapseSameDaySnapshots(snapshots);
-  const now = new Date();
+  const now = getJakartaReferenceDate();
 
   return {
     daily: buildDailyPoints(dayMap, snapshots, fallbackFree, fallbackEmergency, now),

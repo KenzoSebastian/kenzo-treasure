@@ -6,6 +6,7 @@ import {
   buildWeeklyPoints,
   buildMonthlyPoints,
   buildYearlyPoints,
+  getJakartaReferenceDate,
 } from "../savings-snapshots";
 
 describe("Savings Snapshots Query & Time-Series Engine (Fase 3)", () => {
@@ -104,5 +105,27 @@ describe("Savings Snapshots Query & Time-Series Engine (Fase 3)", () => {
       expect(p.totalWealth).toBe(10_000_000);
       expect(Number.isNaN(p.totalWealth)).toBe(false);
     }
+  });
+});
+
+describe("Tanggal acuan grafik memakai WIB (audit No 28)", () => {
+  it("pukul 01.00 WIB sudah dihitung hari berikutnya walau jam UTC masih kemarin", () => {
+    // 2026-12-13 18:00 UTC = 2026-12-14 01:00 WIB
+    const reference = getJakartaReferenceDate(new Date("2026-12-13T18:00:00Z"));
+    const points = buildDailyPoints(new Map(), [], 0, 0, reference);
+    expect(points.at(-1)?.date).toBe("2026-12-14");
+    expect(points).toHaveLength(30);
+  });
+
+  it("pukul 23.59 WIB masih hari yang sama", () => {
+    const reference = getJakartaReferenceDate(new Date("2026-12-14T16:59:00Z"));
+    expect(buildDailyPoints(new Map(), [], 0, 0, reference).at(-1)?.date).toBe("2026-12-14");
+  });
+
+  it("melewati 29 Februari pada tahun kabisat", () => {
+    const reference = getJakartaReferenceDate(new Date("2028-03-01T00:00:00Z"));
+    const dates = buildDailyPoints(new Map(), [], 0, 0, reference).map((p) => p.date);
+    expect(dates).toContain("2028-02-29");
+    expect(dates.at(-1)).toBe("2028-03-01");
   });
 });

@@ -27,6 +27,11 @@ import {
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
 import { getMonthlyIncomes, getIncomeById } from "@/lib/queries/incomes";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
+import {
+  describeCycleDateError,
+  isDateWithinMonthCycle,
+} from "@/lib/month-cycle";
+import { getMonthCycle } from "@/lib/queries/month-cycles";
 import { lockOpenMonth } from "@/lib/row-locks";
 import { formatRupiah } from "@/lib/financial-calculations";
 import type { ActionResponse, Income } from "@/types";
@@ -137,6 +142,21 @@ async function checkShockDeficit(params: {
   };
 }
 
+/**
+ * Mengembalikan pesan error bila tanggal pemasukan di luar siklus bulannya, atau `null` bila sah.
+ * Memakai rentang dan pesan yang sama dengan validasi pengeluaran (`describeCycleDateError`).
+ */
+async function validateIncomeDate(
+  userId: string,
+  month: { name: string; year: number; monthIndex: number; startDate: string | null },
+  date: string
+): Promise<string | null> {
+  const cycle = await getMonthCycle(db, userId, month);
+  return isDateWithinMonthCycle(date, cycle)
+    ? null
+    : describeCycleDateError(date, month.name, cycle);
+}
+
 /* ══════════════════════════════════════════════════════════════════════════════
    1. SERVER ACTION: addIncome
    ══════════════════════════════════════════════════════════════════════════════ */
@@ -184,6 +204,10 @@ export async function addIncome(
       .select({
         id: months.id,
         isClosed: months.isClosed,
+        name: months.name,
+        year: months.year,
+        monthIndex: months.monthIndex,
+        startDate: months.startDate,
       })
       .from(months)
       .where(
@@ -204,6 +228,13 @@ export async function addIncome(
         error:
           "Tidak dapat menambah pemasukan pada siklus bulan yang telah ditutup (arsip).",
       };
+    }
+
+    // Tanggal pemasukan wajib berada di siklus bulannya, sama seperti pengeluaran
+    // (audit No 24, Keputusan K1). Tanpa ini bonus bertanggal 2031 bisa masuk siklus Jan 2026.
+    const dateError = await validateIncomeDate(userId, monthRecord, parsed.data.date);
+    if (dateError) {
+      return { success: false, error: dateError, fieldErrors: { date: [dateError] } };
     }
 
     if (parsed.data.isBaseSalary) {
@@ -317,6 +348,10 @@ export async function updateIncome(
         amount: incomes.amount,
         isBaseSalary: incomes.isBaseSalary,
         isClosed: months.isClosed,
+        name: months.name,
+        year: months.year,
+        monthIndex: months.monthIndex,
+        startDate: months.startDate,
       })
       .from(incomes)
       .innerJoin(months, eq(incomes.monthId, months.id))
@@ -338,6 +373,17 @@ export async function updateIncome(
         error:
           "Tidak dapat mengubah catatan pemasukan pada bulan yang telah ditutup (arsip).",
       };
+    }
+
+    if (parsed.data.date !== undefined) {
+      const dateError = await validateIncomeDate(
+        userId,
+        existingIncome,
+        parsed.data.date
+      );
+      if (dateError) {
+        return { success: false, error: dateError, fieldErrors: { date: [dateError] } };
+      }
     }
 
     if (parsed.data.isBaseSalary === true && !existingIncome.isBaseSalary) {
