@@ -146,14 +146,15 @@ flowchart TD
 
 ---
 
-### [ ] Fase 4 — Hitungan Uang Bebas Seragam (No 21, 22)
+### [x] Fase 4 — Hitungan Uang Bebas Seragam (No 21, 22)
 > Delegasi: worker (Claude)
+> Disetujui Kenzo 2026-12-12 22:55 WIB. Integration test dilewati atas pilihan Kenzo (tidak ada Postgres lokal; menjalankannya ke DB asli akan menghapus seluruh data), diganti uji manual.
 
-- [ ] **No 21:** `queries/analytics.ts:489` dan Bayar Ekstra (`actions/liabilities.ts:374`) memakai `computeFreeMoney` yang sama dengan Dashboard. Contoh di audit (Uang Bebas 1 jt + bonus 3 jt, terpakai 2 jt) harus menghasilkan 50% di ketiga tempat.
-- [ ] **No 21:** cek batas Bayar Ekstra ikut memakai rumus baru di dalam transaksi.
-- [ ] **No 22:** `OnboardingWizard.tsx` menghitung ulang nominal pos bertipe persen saat gaji diubah. Pos bernominal tetap tidak berubah.
-- [ ] Test: unit untuk Analitik, integration untuk Bayar Ekstra.
-- [ ] Jalankan lint, typecheck, unit, dan integration test.
+- [x] **No 21:** `queries/analytics.ts:489` dan Bayar Ekstra (`actions/liabilities.ts:374`) memakai `computeFreeMoney` yang sama dengan Dashboard. Contoh di audit (Uang Bebas 1 jt + bonus 3 jt, terpakai 2 jt) harus menghasilkan 50% di ketiga tempat. *(Helper `computeFreeMoney` tidak ada di repo; ketiganya memakai `calculateDynamicFreedomBuffer` dengan aturan Dashboard.)*
+- [x] **No 21:** cek batas Bayar Ekstra ikut memakai rumus baru di dalam transaksi.
+- [x] **No 22:** `OnboardingWizard.tsx` menghitung ulang nominal pos bertipe persen saat gaji diubah. Pos bernominal tetap tidak berubah.
+- [x] Test: unit untuk Analitik, integration untuk Bayar Ekstra. *(Integration test ditulis, belum dijalankan.)*
+- [ ] Jalankan lint, typecheck, unit, dan integration test. *(Lint, typecheck, unit PASS; integration NOT RUN.)*
 
 ---
 

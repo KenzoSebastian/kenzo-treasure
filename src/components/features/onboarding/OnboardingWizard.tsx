@@ -94,6 +94,30 @@ const GROUP_OPTIONS: Array<{ value: CategoryGroup; label: string }> = [
   { value: "kebutuhan", label: "Kebutuhan" },
 ];
 
+/**
+ * Menghitung ulang nominal pos bertipe persen setelah gaji pokok berubah (audit No 22).
+ *
+ * Pos persen menyimpan `targetPercent` sebagai sumber kebenaran, dan `targetBudget`
+ * hanya turunannya. Tanpa hitung ulang, mengubah gaji di langkah 1 setelah mengisi
+ * 10% di langkah 2 membuat nominal tetap memakai gaji lama. Pos bernominal tetap (`rp`)
+ * dikembalikan apa adanya. Referensi array dipertahankan bila tidak ada yang berubah.
+ */
+export function recalculatePercentTemplates(
+  templates: OnboardingTemplateItem[],
+  baseSalary: number
+): OnboardingTemplateItem[] {
+  const salary = Math.max(0, baseSalary);
+  let changed = false;
+  const next = templates.map((tpl) => {
+    if (tpl.targetMode !== "percent") return tpl;
+    const budget = Math.round(((tpl.targetPercent ?? 0) / 100) * salary);
+    if (budget === tpl.targetBudget) return tpl;
+    changed = true;
+    return { ...tpl, targetBudget: budget };
+  });
+  return changed ? next : templates;
+}
+
 /** Siklus yang akan dibuat di akhir onboarding untuk tanggal gajian yang sedang diisi. */
 function describeFirstCycle(payday: number): string {
   const { year, monthIndex, cycle } = resolveCurrentCycle(getJakartaToday(), payday);
@@ -165,6 +189,12 @@ export function OnboardingWizard({
     );
     return tplSum + liabSum;
   }, [templates, liabilities]);
+
+  /** Satu pintu ubah gaji: pos bertipe persen ikut dihitung ulang (audit No 22). */
+  const applyBaseSalary = (nextSalary: number) => {
+    setSalaryRaw(String(nextSalary));
+    setTemplates((prev) => recalculatePercentTemplates(prev, nextSalary));
+  };
 
   const remainingUnallocated = baseSalary - allocatedFixedBudget;
   const allocationPercent =
@@ -449,7 +479,7 @@ export function OnboardingWizard({
                       baseSalary > 0 ? baseSalary.toLocaleString("id-ID") : "0"
                     }
                     onChange={(e) => {
-                      setSalaryRaw(String(parseRupiah(e.target.value)));
+                      applyBaseSalary(parseRupiah(e.target.value));
                       setErrorMsg(null);
                     }}
                     className="h-11 rounded-xl text-base font-bold tabular-nums"
@@ -460,7 +490,7 @@ export function OnboardingWizard({
                         <button
                           key={preset}
                           type="button"
-                          onClick={() => setSalaryRaw(String(preset))}
+                          onClick={() => applyBaseSalary(preset)}
                           className="rounded-lg border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:text-foreground tabular-nums cursor-pointer"
                         >
                           {formatRupiah(preset)}

@@ -101,7 +101,7 @@ kenzo-treasure/
 │   │       ├── __tests__/            # frontend-phases-f7-f18.test.tsx
 │   │       ├── auth/                 # AuthBackground (DotGrid), PasswordInput (reveal toggle)
 │   │       ├── landing/              # Komponen Halaman Depan Publik + HeroBackground (ShapeGrid) (Fase F3 & R2)
-│   │       ├── onboarding/           # OnboardingWizard, index.ts (Fase R3 & R10)
+│   │       ├── onboarding/           # OnboardingWizard (+ recalculatePercentTemplates), __tests__/, index.ts (Fase R3 & R10)
 │   │       ├── months/               # MonthSelector, CreateMonthDialog, MonthNavigationContext, DashboardMonthShell, index.ts (Fase F5, R5 & R10)
 │   │       ├── dashboard/            # ExecutiveSummaryCard, CashflowSummaryCard, DashboardHubCard, __tests__/, index.ts (Fase F6 & R9)
 │   │       ├── categories/           # BudgetCategoryCard, BudgetCategoryList, index.ts (Fase F7, R4 & R7)
@@ -135,7 +135,8 @@ kenzo-treasure/
 │   │   │   ├── transactions.ts
 │   │   │   ├── wishlists.ts
 │   │   │   ├── savings.ts
-│   │   │   ├── analytics.ts
+│   │   │   ├── analytics.ts          # Termasuk resolveAnalyticsCategoryTarget (target Uang Bebas + bonus, sama dengan Dashboard)
+│   │   │   ├── __tests__/            # savings-snapshots.test.ts, analytics-target.test.ts
 │   │   │   └── index.ts
 │   │   ├── ai/
 │   │   │   └── gemini.ts             # Fase B13 & R1: Google GenAI SDK client & deterministic evaluator

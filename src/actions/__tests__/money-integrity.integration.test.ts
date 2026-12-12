@@ -546,6 +546,44 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
       const [stillDeleted] = await db.select().from(t.transactions).where(orm.eq(t.transactions.id, firstTx.id));
       expect(stillDeleted.isDeleted).toBe(true);
     });
+
+    it("No 21: Bayar Ekstra dan Analitik menghitung bonus seperti Dashboard", async () => {
+      const { month, category: free } = await seedMonth(1_000_000);
+      const { debt } = await seedDebt({ totalAmount: 5_000_000, monthlyPayment: 200_000 }, month.id);
+      expect((await txActions.createTransaction(expense(free.id, 1_000_000))).success).toBe(true);
+      await db.insert(t.incomes).values({
+        monthId: month.id,
+        userId: USER_A,
+        source: "Bonus",
+        amount: 3_000_000,
+        date: "2026-01-05",
+        isBaseSalary: false,
+      });
+      const extra = (amount: number) =>
+        liabilityActions.recordInstallmentPayment({
+          liabilityId: debt.id,
+          amount,
+          monthId: month.id,
+          date: "2026-01-10",
+          method: "transfer",
+          isExtraPayment: true,
+        });
+
+      // Target dasar sudah habis; hanya bonus 3 jt yang menutup pembayaran ini.
+      expect((await extra(1_000_000)).success).toBe(true);
+      expect((await debtRow()).paidAmount).toBe(1_000_000);
+
+      // Sisa efektif tinggal 2 jt, jadi 2,5 jt ditolak tanpa mengubah utang.
+      expect((await extra(2_500_000)).success).toBe(false);
+      expect((await debtRow()).paidAmount).toBe(1_000_000);
+
+      const { getCategoryExpenseDistribution } = await import("@/lib/queries/analytics");
+      const dist = await getCategoryExpenseDistribution(month.id, USER_A);
+      if (!dist.success) throw new Error(dist.error);
+      const freeItem = dist.data.find((item) => item.categoryId === free.id)!;
+      expect(freeItem).toMatchObject({ amount: 2_000_000, target: 4_000_000 });
+      expect(Math.round((freeItem.amount / freeItem.target) * 100)).toBe(50);
+    });
   });
 
   describe("RLS dari migrasi ber-journal", () => {

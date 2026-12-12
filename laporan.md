@@ -33,7 +33,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - 🛠️ **Backend Roadmap:** [`docs/plans/PLANBACKEND.md`](docs/plans/PLANBACKEND.md) (13 Fase Granular: B1–B13 Disetujui ✅)
 - 🎨 **Frontend Roadmap:** [`docs/plans/PLANFRONTEND.md`](docs/plans/PLANFRONTEND.md) (18 Fase Granular: F1–F18 Disetujui ✅)
 - 🔄 **Revisi Roadmap:** [`docs/plans/PLANREVISI.md`](docs/plans/PLANREVISI.md) (10 Fase Granular: R1–R10 Disetujui ✅)
-- 🛡️ **Perbaikan Audit 11 Des 2026 (PROPOSED, mode ORKESTRASI):** [`PLANAUDITUANG.md`](docs/plans/PLANAUDITUANG.md) → [`PLANAUDITKEAMANAN.md`](docs/plans/PLANAUDITKEAMANAN.md) → [`PLANAUDITLANDING.md`](docs/plans/PLANAUDITLANDING.md) → [`PLANAUDITUI.md`](docs/plans/PLANAUDITUI.md)
+- 🛡️ **Perbaikan Audit 11 Des 2026 (IN PROGRESS, mode ORKESTRASI; Uang F4 disetujui ✅):** [`PLANAUDITUANG.md`](docs/plans/PLANAUDITUANG.md) → [`PLANAUDITKEAMANAN.md`](docs/plans/PLANAUDITKEAMANAN.md) → [`PLANAUDITLANDING.md`](docs/plans/PLANAUDITLANDING.md) → [`PLANAUDITUI.md`](docs/plans/PLANAUDITUI.md)
 
 > **Status Roadmap:** Seluruh item checklist Fase B1–B13, F1–F18, dan R1–R10 telah dicentang (`- [x]`) setelah persetujuan eksplisit dari Kenzo.
 
@@ -41,8 +41,18 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 
 ## 📝 Log Checkpoint Terbaru (Maksimal 5 Checkpoint Aktif)
 
-### Checkpoint 1: 4 Plan Perbaikan Hasil Audit Codebase (2026-12-12 21:58 WIB)
-- **Status:** `PROPOSED — menunggu approval plan oleh Kenzo`
+### Checkpoint 1: PLANAUDITUANG Fase 4 — Hitungan Uang Bebas Seragam (2026-12-12 22:55 WIB)
+- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-12 22:55 WIB)`
+- **Agent:** Claude Code
+- **Capaian Utama:**
+  1. **No 21:** Bayar Ekstra, Analitik, dan Dashboard memakai hitungan Uang Bebas yang sama (target + bonus non-gaji pokok). Contoh audit 1 jt + bonus 3 jt, terpakai 2 jt kini 50% di semua tempat.
+  2. **No 22:** ubah gaji di onboarding menghitung ulang nominal pos persen; pos nominal tetap tidak berubah.
+  3. **Verifikasi:** `tsc` PASS, `bun test` 165 PASS / 27 skip, `oxlint` PASS. Integration test NOT RUN (tidak ada Postgres lokal, diganti uji manual Kenzo).
+- **Berikutnya:** commit oleh Kenzo, lalu fase PLANAUDITUANG berikutnya.
+- **File Changelog:** [`2026-12-12_audit_f4_uniform_free_money.md`](.changelog/2026-12-12_audit_f4_uniform_free_money.md).
+
+### Checkpoint 2: 4 Plan Perbaikan Hasil Audit Codebase (2026-12-12 21:58 WIB)
+- **Status:** `Plan disetujui Kenzo (2026-12-12 22:15 WIB) — eksekusi IN PROGRESS`
 - **Agent:** Claude Code
 - **Capaian Utama:**
   1. **Cek hak akses DB asli (read-only):** peran `anon` dan `authenticated` punya hak penuh di 11 tabel `public`; celah pemasukan lintas akun (No 12) terbukti nyata. Aplikasi tidak memakai Data API, jadi hak itu aman dicabut lewat migrasi berizin.
@@ -50,7 +60,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** Kenzo me-review dan menyetujui plan, lalu eksekusi dimulai dari `PLANAUDITUANG.md`.
 - **File Changelog:** [`2026-12-12_audit_fix_plans.md`](.changelog/2026-12-12_audit_fix_plans.md).
 
-### Checkpoint 2: Siklus Bulanan Berdasarkan Tanggal Gajian (2026-12-11 20:36 WIB)
+### Checkpoint 3: Siklus Bulanan Berdasarkan Tanggal Gajian (2026-12-11 20:36 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-11 21:14 WIB)`
 - **Agent:** Claude Code
 - **Capaian Utama:**
@@ -62,7 +72,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Belum dilakukan:** uji manual UI.
 - **File Changelog:** [`2026-12-11_payday_based_month_cycle.md`](.changelog/2026-12-11_payday_based_month_cycle.md).
 
-### Checkpoint 3: Perbaikan Integritas Uang, Validasi Sesi, Antrean Offline, RLS & Lint (2026-12-11 20:06 WIB)
+### Checkpoint 4: Perbaikan Integritas Uang, Validasi Sesi, Antrean Offline, RLS & Lint (2026-12-11 20:06 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-11 20:18 WIB)`
 - **Agent:** Claude Code
 - **Capaian Utama:**
@@ -74,7 +84,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Migrasi RLS `0005`:** dijalankan ke database asli atas izin Kenzo (2026-12-11 20:20 WIB).
 - **File Changelog:** [`2026-12-11_money_integrity_session_guard_and_offline_queue.md`](.changelog/2026-12-11_money_integrity_session_guard_and_offline_queue.md).
 
-### Checkpoint 4: Penyederhanaan Onboarding, Fix Premature Submit, Hydration & Redirect Guard (2026-12-01 21:50 WIB)
+### Checkpoint 5: Penyederhanaan Onboarding, Fix Premature Submit, Hydration & Redirect Guard (2026-12-01 21:50 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-01 21:51 WIB)`
 - **Agent:** Antigravity
 - **Capaian Utama:**
@@ -84,21 +94,13 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
   4. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 122/122 PASS (637 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
 - **File Changelog:** [`2026-12-01_onboarding_readonly_uang_bebas.md`](.changelog/2026-12-01_onboarding_readonly_uang_bebas.md).
 
-### Checkpoint 5: Reveal Password Toggle, Konfirmasi Password & Disable Autocomplete Halaman Auth (2026-12-01 21:27 WIB)
-- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-01 21:51 WIB)`
-- **Agent:** Antigravity
-- **Capaian Utama:**
-  1. **Reusable `PasswordInput` (`src/components/features/auth/PasswordInput.tsx`):** Input password Neo-Brutalism dengan ikon mata toggle reveal di kanan, `pr-11` agar password panjang tidak menabrak ikon, dan default `autoComplete="off"`.
-  2. **Konfirmasi Password & Nonaktif Suggestion (`/register`, `/login`):** Tambah field konfirmasi password (`registerFormSchema`) serta matikan browser suggestion (`autoComplete="off"`, `autoCorrect="off"`, `spellCheck={false}`) pada form & seluruh input auth.
-  3. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 122/122 PASS (637 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
-- **File Changelog:** [`2026-12-01_auth_password_reveal_and_confirm.md`](.changelog/2026-12-01_auth_password_reveal_and_confirm.md).
-
 ---
 
 ## 📚 Rekapitulasi Arsip Milestone Lengkap
 
 | Milestone / Fase | Tanggal Selesai | Ringkasan Capaian Utama | Berkas Changelog |
 | :--- | :--- | :--- | :--- |
+| **Reveal Password Toggle, Konfirmasi Password & Nonaktif Autocomplete Auth** | 2026-12-01 | `PasswordInput` dengan toggle reveal, field konfirmasi password, dan suggestion browser dimatikan di halaman auth. | [`2026-12-01_auth_password_reveal_and_confirm.md`](.changelog/2026-12-01_auth_password_reveal_and_confirm.md) |
 | **Auth Neo-Brutalism + DotGrid, Full-Viewport Hero & ShapeGrid** | 2026-11-30 | Halaman login dan daftar bergaya Neo-Brutalism dengan latar DotGrid, hero landing setinggi layar dengan latar ShapeGrid. | [`2026-11-30_auth_brutalism_hero_shapegrid.md`](.changelog/2026-11-30_auth_brutalism_hero_shapegrid.md) |
 | **Neo-Brutalism Theme & Circular Theme Reveal** | 2026-11-29 | Warna terpusat di CSS variables semantik, tema Neo-Brutalism, dan transisi tema melingkar. | [`2026-11-29_neo_brutalism_semantic_colors_and_theme_transition.md`](.changelog/2026-11-29_neo_brutalism_semantic_colors_and_theme_transition.md) |
 | **PLANUI Fase U1–U4: Cold Swiss Mineral & Penyederhanaan Copywriting** | 2026-11-29 | Palet dan elevasi kartu baru, primitives & navbar diselaraskan, istilah teknis di UI diganti bahasa sehari-hari. | [`2026-11-29_cold_swiss_mineral_ui_overhaul.md`](.changelog/2026-11-29_cold_swiss_mineral_ui_overhaul.md) |

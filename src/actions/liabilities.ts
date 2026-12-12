@@ -39,6 +39,7 @@ import {
 import { resolveCategoryIconKey } from "@/lib/category-icons";
 import { executeCategoryTransactionTx } from "@/lib/category-transaction-tx";
 import {
+  calculateDynamicFreedomBuffer,
   calculateInstallmentDueThisCycle,
   formatRupiah,
 } from "@/lib/financial-calculations";
@@ -60,12 +61,57 @@ import type { ActionResponse, LiabilityWithProgress } from "@/types";
 
 export { getLiabilities, getLiabilityById };
 
+type LiabilityTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Helper internal: sisa kuota Uang Bebas riil sebuah bulan, memakai rumus yang sama
+ * dengan Dashboard (`getMonthDetailById`): target pos + seluruh pemasukan non-gaji pokok
+ * (`isBaseSalary = false`) lewat `calculateDynamicFreedomBuffer`, dikurangi transaksi aktif
+ * di pos tersebut (audit No 21).
+ *
+ * Wajib dipanggil di dalam transaksi setelah baris pos Uang Bebas dikunci `FOR UPDATE`,
+ * sehingga transaksi lain di pos itu tidak bisa menyelinap di antara baca dan tulis.
+ */
+async function getEffectiveFreeRemainingTx(
+  tx: LiabilityTx,
+  freeCategory: { id: string; targetBudget: number },
+  monthId: string,
+  userId: string
+): Promise<number> {
+  const [monthIncomes, freeTransactions] = await Promise.all([
+    tx
+      .select({ amount: incomes.amount, isBaseSalary: incomes.isBaseSalary })
+      .from(incomes)
+      .where(and(eq(incomes.monthId, monthId), eq(incomes.userId, userId))),
+    tx
+      .select({ amount: transactions.amount })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.categoryId, freeCategory.id),
+          eq(transactions.userId, userId),
+          eq(transactions.isDeleted, false)
+        )
+      ),
+  ]);
+
+  const additionalIncomes = monthIncomes
+    .filter((inc) => !inc.isBaseSalary)
+    .map((inc) => inc.amount);
+  const freeSpentSum = freeTransactions.reduce((sum, t) => sum + t.amount, 0);
+
+  return (
+    calculateDynamicFreedomBuffer(freeCategory.targetBudget, additionalIncomes) -
+    freeSpentSum
+  );
+}
+
 /**
  * Helper internal: memeriksa syarat dua lapis Uang Bebas pada bulan terbuka
  * (`freeCategory.targetBudget >= requiredAmount` DAN `effectiveFreeRemaining >= requiredAmount`).
  */
 async function verifyAndLockFreeBudgetForLiability(
-  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  tx: LiabilityTx,
   monthId: string,
   userId: string,
   requiredAmount: number
@@ -85,29 +131,12 @@ async function verifyAndLockFreeBudgetForLiability(
     throw new Error("FREE_CATEGORY_NOT_FOUND");
   }
 
-  const [monthIncomes, freeTransactions] = await Promise.all([
-    tx
-      .select({ amount: incomes.amount, isBaseSalary: incomes.isBaseSalary })
-      .from(incomes)
-      .where(and(eq(incomes.monthId, monthId), eq(incomes.userId, userId))),
-    tx
-      .select({ amount: transactions.amount })
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.categoryId, freeCategory.id),
-          eq(transactions.userId, userId),
-          eq(transactions.isDeleted, false)
-        )
-      ),
-  ]);
-
-  const additionalIncomesSum = monthIncomes
-    .filter((inc) => !inc.isBaseSalary)
-    .reduce((sum, inc) => sum + inc.amount, 0);
-  const freeSpentSum = freeTransactions.reduce((sum, t) => sum + t.amount, 0);
-  const effectiveFreeRemaining =
-    freeCategory.targetBudget + additionalIncomesSum - freeSpentSum;
+  const effectiveFreeRemaining = await getEffectiveFreeRemainingTx(
+    tx,
+    freeCategory,
+    monthId,
+    userId
+  );
 
   if (
     freeCategory.targetBudget < requiredAmount ||
@@ -381,22 +410,13 @@ export async function recordInstallmentPayment(
             throw new Error("FREE_CATEGORY_NOT_FOUND");
           }
 
-          // Verifikasi sisa kuota uang bebas riil saat ini
-          const [spentAgg] = await tx
-            .select({
-              totalSpent: sql<number>`coalesce(sum(${transactions.amount}), 0)`,
-            })
-            .from(transactions)
-            .where(
-              and(
-                eq(transactions.categoryId, freeCategory.id),
-                eq(transactions.userId, userId),
-                eq(transactions.isDeleted, false)
-              )
-            );
-
-          const currentSpent = Number(spentAgg?.totalSpent ?? 0);
-          const currentRemaining = freeCategory.targetBudget - currentSpent;
+          // Verifikasi sisa kuota uang bebas riil saat ini (termasuk bonus, sama dengan Dashboard)
+          const currentRemaining = await getEffectiveFreeRemainingTx(
+            tx,
+            freeCategory,
+            targetMonth.id,
+            userId
+          );
 
           if (currentRemaining < amount) {
             throw new Error("INSUFFICIENT_FREE_BUDGET_EXTRA");

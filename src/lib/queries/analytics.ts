@@ -13,6 +13,7 @@ import {
   transactions,
 } from "@/db/schema";
 import {
+  calculateDynamicFreedomBuffer,
   calculateNetCashflow,
   calculateSavingsRate,
 } from "@/lib/financial-calculations";
@@ -42,6 +43,57 @@ const SHORT_MONTH_LABELS = [
   "Nov",
   "Des",
 ] as const;
+
+/**
+ * Target efektif sebuah pos untuk analitik, disamakan dengan Dashboard
+ * (`getMonthDetailById` di `./months`) dan cek Bayar Ekstra (audit No 21).
+ *
+ * Pos `uang_bebas_tabungan` menampung seluruh pemasukan non-gaji pokok (bonus,
+ * `isBaseSalary = false`) lewat `calculateDynamicFreedomBuffer`. Tanpa ini, analitik
+ * membagi terpakai dengan target dasar saja, sehingga Uang Bebas 1 jt + bonus 3 jt
+ * yang terpakai 2 jt tampil 200% di Analitik padahal Dashboard menampilkan 50%.
+ *
+ * Buffer hanya diterapkan saat bonus > 0, persis seperti Dashboard, agar target tanpa
+ * bonus tetap identik dengan nilai mentah di database.
+ */
+export function resolveAnalyticsCategoryTarget(
+  group: CategoryDistributionItem["group"],
+  targetBudget: number,
+  additionalIncomesSum: number
+): number {
+  if (group === "uang_bebas_tabungan" && additionalIncomesSum > 0) {
+    return calculateDynamicFreedomBuffer(targetBudget, additionalIncomesSum);
+  }
+  return targetBudget;
+}
+
+/**
+ * Jumlah pemasukan non-gaji pokok (`isBaseSalary = false`) per `monthId`, milik `userId`.
+ * Bulan tanpa bonus tidak muncul di map (dibaca sebagai 0).
+ */
+async function getAdditionalIncomesByMonth(
+  userId: string,
+  monthIds: string[]
+): Promise<Map<string, number>> {
+  const sums = new Map<string, number>();
+  if (monthIds.length === 0) return sums;
+
+  const rows = await db
+    .select({ monthId: incomes.monthId, amount: incomes.amount })
+    .from(incomes)
+    .where(
+      and(
+        eq(incomes.userId, userId),
+        eq(incomes.isBaseSalary, false),
+        inArray(incomes.monthId, monthIds)
+      )
+    );
+
+  for (const row of rows) {
+    sums.set(row.monthId, (sums.get(row.monthId) ?? 0) + row.amount);
+  }
+  return sums;
+}
 
 /**
  * Mengambil tren pertumbuhan tabungan bulanan (akumulasi net savings) dalam satu tahun.
@@ -361,16 +413,20 @@ export async function getCategoryExpenseDistribution(
     }
 
     const categoryIds = categoriesList.map((c) => c.id);
-    const txRows = await db
-      .select()
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.userId, resolvedUserId),
-          inArray(transactions.categoryId, categoryIds),
-          eq(transactions.isDeleted, false)
-        )
-      );
+    const [txRows, additionalIncomesByMonth] = await Promise.all([
+      db
+        .select()
+        .from(transactions)
+        .where(
+          and(
+            eq(transactions.userId, resolvedUserId),
+            inArray(transactions.categoryId, categoryIds),
+            eq(transactions.isDeleted, false)
+          )
+        ),
+      getAdditionalIncomesByMonth(resolvedUserId, [targetMonthId]),
+    ]);
+    const additionalIncomesSum = additionalIncomesByMonth.get(targetMonthId) ?? 0;
 
     const spentByCat = new Map<string, number>();
     let grandTotalSpent = 0;
@@ -393,7 +449,11 @@ export async function getCategoryExpenseDistribution(
         icon: cat.icon ?? "wallet",
         group: cat.group,
         amount,
-        target: cat.targetBudget,
+        target: resolveAnalyticsCategoryTarget(
+          cat.group,
+          cat.targetBudget,
+          additionalIncomesSum
+        ),
         percentageOfTotal,
       };
     });
@@ -434,7 +494,7 @@ async function getYearCategoryDistributions(
   }
 
   const monthIds = yearMonths.map((m) => m.id);
-  const [allCategories, allTx] = await Promise.all([
+  const [allCategories, allTx, additionalIncomesByMonth] = await Promise.all([
     db
       .select()
       .from(budgetCategories)
@@ -449,6 +509,7 @@ async function getYearCategoryDistributions(
           eq(transactions.isDeleted, false)
         )
       ),
+    getAdditionalIncomesByMonth(resolvedUserId, monthIds),
   ]);
 
   const spentByCat = new Map<string, number>();
@@ -481,6 +542,7 @@ async function getYearCategoryDistributions(
 
   for (const m of yearMonths) {
     const cats = allCategories.filter((c) => c.monthId === m.id);
+    const additionalIncomesSum = additionalIncomesByMonth.get(m.id) ?? 0;
     let monthTotal = 0;
     for (const c of cats) {
       monthTotal += spentByCat.get(c.id) ?? 0;
@@ -491,12 +553,17 @@ async function getYearCategoryDistributions(
         const amount = spentByCat.get(c.id) ?? 0;
         const percentageOfTotal =
           monthTotal > 0 ? Math.round((amount / monthTotal) * 100) : 0;
+        const target = resolveAnalyticsCategoryTarget(
+          c.group,
+          c.targetBudget,
+          additionalIncomesSum
+        );
 
         const aggKey = c.name.trim().toLowerCase();
         const existingAgg = yearlyAgg.get(aggKey);
         if (existingAgg) {
           existingAgg.amount += amount;
-          existingAgg.target += c.targetBudget;
+          existingAgg.target += target;
         } else {
           yearlyAgg.set(aggKey, {
             categoryId: c.id,
@@ -504,7 +571,7 @@ async function getYearCategoryDistributions(
             icon: c.icon ?? "wallet",
             group: c.group,
             amount,
-            target: c.targetBudget,
+            target,
           });
         }
 
@@ -514,7 +581,7 @@ async function getYearCategoryDistributions(
           icon: c.icon ?? "wallet",
           group: c.group,
           amount,
-          target: c.targetBudget,
+          target,
           percentageOfTotal,
         };
       })
