@@ -41,7 +41,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AppCategoryIcon } from "@/components/common/AppCategoryIcon";
 import { cn } from "@/lib/utils";
-import { formatRupiah } from "@/lib/financial-calculations";
+import { calculateMonthSweep, formatRupiah } from "@/lib/financial-calculations";
 import { generateMonthlyReview } from "@/actions/ai-review";
 import { closeMonth, reopenMonth } from "@/actions/months";
 import {
@@ -425,11 +425,14 @@ export function AiMonthlyReviewModal({
                 <span className="text-muted-foreground">Siklus Bulan</span>
                 <span className="font-bold text-foreground">{monthName}</span>
               </div>
-              {!isClosed && reviewData && (
+              {/* Angka sapuan dihitung dari props halaman terbaru (ikut `router.refresh()`),
+                  bukan dari hasil AI yang ter-cache, dengan rumus yang sama dengan server
+                  `closeMonth` (Audit No 18). */}
+              {!isClosed && (
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Surplus Disapu ke Tabungan</span>
                   <span className="font-bold text-success tabular-nums">
-                    {formatRupiah(Math.max(0, reviewData.netSavings))}
+                    {formatRupiah(calculateMonthSweep(totalIncome, totalSpent))}
                   </span>
                 </div>
               )}

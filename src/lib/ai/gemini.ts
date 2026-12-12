@@ -92,14 +92,20 @@ export function buildDeterministicMonthlyEvaluation(
       };
     }
 
-    const sortedByUsageDesc = [...activeCategoriesWithTarget].sort((a, b) => {
-      const pctA = calculateBudgetUsagePercentage(a.targetBudget, a.spentAmount);
-      const pctB = calculateBudgetUsagePercentage(b.targetBudget, b.spentAmount);
-      return pctB - pctA;
-    });
+    // Hanya pos yang benar-benar terpakai > target yang boleh disebut overbudget
+    // (Audit No 17). Tanpa filter ini, pos 17% terpakai ikut tampil "Melebihi target Rp 0".
+    // Filter dilakukan sebelum sort agar pos 100,4% tidak kalah oleh pos tepat 100%
+    // akibat pembulatan persen.
+    const sortedByUsageDesc = activeCategoriesWithTarget
+      .filter((c) => c.spentAmount > c.targetBudget)
+      .sort((a, b) => {
+        const pctA = calculateBudgetUsagePercentage(a.targetBudget, a.spentAmount);
+        const pctB = calculateBudgetUsagePercentage(b.targetBudget, b.spentAmount);
+        return pctB - pctA;
+      });
 
     const highest = sortedByUsageDesc[0];
-    if (highest && highest.spentAmount > 0) {
+    if (highest) {
       mostOverspentCategory = {
         name: highest.name,
         icon: highest.icon ?? "receipt",

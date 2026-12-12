@@ -161,12 +161,8 @@ async function DashboardMonthContent({
 
   const salaryBase = currentMonthDetail ? currentMonthDetail.totalIncome : 0;
   const totalSpent = currentMonthDetail ? currentMonthDetail.totalSpent : 0;
-  const remainingCash = currentMonthDetail
-    ? Math.max(
-        0,
-        currentMonthDetail.totalIncome - currentMonthDetail.totalSpent
-      )
-    : 0;
+  // Selisih bertanda dari `calculateNetCashflow` (lewat query); defisit tampil minus.
+  const remainingCash = currentMonthDetail ? currentMonthDetail.netCashflow : 0;
   const usageRatio =
     salaryBase > 0 ? Math.round((totalSpent / salaryBase) * 100) : 0;
 
@@ -212,6 +208,12 @@ async function DashboardMonthContent({
       (cat) => cat.liabilityId && cat.spent >= cat.target && cat.target > 0
     )
     .map((cat) => cat.liabilityId!);
+  // Total terbayar siklus ini per cicilan, agar tombol bayar hanya menagih sisanya (audit No 1).
+  const paidThisCycleByLiabilityId = Object.fromEntries(
+    activeCategories
+      .filter((cat) => cat.liabilityId)
+      .map((cat) => [cat.liabilityId!, cat.spent])
+  );
 
   const activeLiabilities =
     liabilitiesRes.success && liabilitiesRes.data
@@ -523,6 +525,7 @@ async function DashboardMonthContent({
           monthId={currentMonthDetail?.id}
           freeBudgetRemaining={freeBudgetCategory?.remaining}
           paidLiabilityIds={paidLiabilityIds}
+          paidThisCycleByLiabilityId={paidThisCycleByLiabilityId}
           isClosed={currentMonthDetail?.isClosed}
         />
 

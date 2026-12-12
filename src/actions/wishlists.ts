@@ -262,7 +262,7 @@ export async function allocateSavings(
       const remaining = Number(err.message.split(":")[1]) || 0;
       return {
         success: false,
-        error: `Nominal alokasi melebihi sisa kebutuhan barang impian ini (Sisa kebutuhan: Rp ${formatRupiah(remaining)}).`,
+        error: `Nominal alokasi melebihi sisa kebutuhan barang impian ini (Sisa kebutuhan: ${formatRupiah(remaining)}).`,
       };
     }
     if (err instanceof Error && err.message === "INSUFFICIENT_FUNDS") {
@@ -628,7 +628,7 @@ export async function updateWishlist(
       const saved = Number(err.message.split(":")[1]) || 0;
       return {
         success: false,
-        error: `Target harga baru tidak boleh lebih kecil dari dana yang sudah terkumpul (Rp ${formatRupiah(
+        error: `Target harga baru tidak boleh lebih kecil dari dana yang sudah terkumpul (${formatRupiah(
           saved
         )}).`,
       };

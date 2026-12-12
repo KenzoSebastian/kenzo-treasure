@@ -60,6 +60,23 @@ describe("Financial Calculation Engine & Icon Registry (Kenzo Treasury Invariant
       expect(parseRupiah("")).toBe(0);
       expect(parseRupiah(12345)).toBe(12345);
     });
+
+    it("should drop the decimal (sen) part instead of multiplying the amount (Audit No 6)", () => {
+      expect(parseRupiah("Rp 50.000,00")).toBe(50000);
+      expect(parseRupiah("50.000")).toBe(50000);
+      expect(parseRupiah("Rp 5.000.000")).toBe(5000000);
+      expect(parseRupiah("-Rp 50.000")).toBe(-50000);
+      expect(parseRupiah("-Rp 50.000,00")).toBe(-50000);
+      expect(parseRupiah("50.000,5")).toBe(50000);
+      expect(parseRupiah("50,000.00")).toBe(50000);
+      expect(parseRupiah("50,000")).toBe(50000);
+      expect(parseRupiah("Rp 50.000,-")).toBe(50000);
+      expect(parseRupiah("")).toBe(0);
+      expect(parseRupiah("abc xyz")).toBe(0);
+      // Input yang diformat live: hapus satu digit dari "1.000" harus jadi 100, bukan 1.
+      expect(parseRupiah("1.00")).toBe(100);
+      expect(parseRupiah("50.0001")).toBe(500001);
+    });
   });
 
   /* ──────────────────────────────────────────────────────────────────────────

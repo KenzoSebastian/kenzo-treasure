@@ -210,7 +210,7 @@ describe("CashflowCockpitCard (Full-Width Tier 2 Overview)", () => {
     expect(html).toContain("Arus Kas");
     expect(html).toContain("November 2026");
     expect(html).toContain("Anggaran Sehat");
-    expect(html).toContain("Sisa Kuota Uang Bebas (Surplus)");
+    expect(html).toContain("Sisa Kas Bulan Ini");
     expect(html).toContain("+Rp 3.068.000");
     expect(html).toContain("Total Pemasukan");
     expect(html).toContain("Rp 5.000.000");
@@ -258,5 +258,6 @@ describe("CashflowCockpitCard (Full-Width Tier 2 Overview)", () => {
     expect(html).toContain("Defisit Kas");
     expect(html).toContain("border-destructive");
     expect(html).toContain("text-destructive");
+    expect(html).toContain("-Rp 500.000");
   });
 });

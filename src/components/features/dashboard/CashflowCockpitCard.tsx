@@ -8,7 +8,7 @@
  * Menampilkan ringkasan arus kas siklus berjalan dalam format kartu lebar penuh
  * (Full-Width Viewport-Fitted):
  * 1. Header: Nama Siklus, Subtitle Zero-Based Budgeting, Badge Status Kesehatan Anggaran.
- * 2. Headline: Sisa Kuota Uang Bebas (Surplus) dengan tipografi sans-serif tabular-nums.
+ * 2. Headline: Sisa Kas Bulan Ini (pemasukan - belanja, bertanda): plus hijau, minus merah, tabular-nums.
  * 3. 2-Row Breakdown: Total Pemasukan (Gaji + Freelance) vs Realisasi Belanja aktual.
  * 4. Meter Progress Bar: Rasio penyerapan anggaran dan semantic financial advice.
  */
@@ -29,7 +29,7 @@ export interface CashflowCockpitCardProps {
   totalIncome: number;
   /** Total pengeluaran aktual terpakai */
   totalSpent: number;
-  /** Sisa kuota kas uang bebas / surplus kas */
+  /** Sisa kas bulan ini (pemasukan - belanja), bertanda: negatif = defisit */
   remainingCash: number;
   /** Rasio penyerapan kas (%) */
   usageRatio: number;
@@ -117,21 +117,27 @@ export function CashflowCockpitCard({
           </Badge>
         </div>
 
-        {/* Headline Surplus: Sisa Kuota Uang Bebas */}
+        {/* Headline: Sisa Kas Bulan Ini (pemasukan - belanja, bertanda) */}
         <div className="space-y-1">
           <span className="text-xs text-muted-foreground block font-medium">
-            Sisa Kuota Uang Bebas (Surplus)
+            Sisa Kas Bulan Ini
           </span>
           <div
             className={cn(
               "text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums",
-              remainingCash >= 0 ? "text-success" : "text-destructive"
+              remainingCash > 0
+                ? "text-success"
+                : remainingCash < 0
+                  ? "text-destructive"
+                  : "text-foreground"
             )}
           >
-            {remainingCash >= 0 ? `+${formatRupiah(remainingCash)}` : formatRupiah(remainingCash)}
+            {remainingCash > 0 ? `+${formatRupiah(remainingCash)}` : formatRupiah(remainingCash)}
           </div>
           <p className="text-[11px] text-muted-foreground">
-            Sisa dana bulan ini yang siap masuk tabungan.
+            {remainingCash < 0
+              ? "Belanja bulan ini melebihi pemasukan."
+              : "Pemasukan dikurangi belanja bulan ini, termasuk jatah pos yang belum dibayar."}
           </p>
         </div>
 

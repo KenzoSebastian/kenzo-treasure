@@ -124,6 +124,16 @@ export function formatRupiah(
 /**
  * Mengonversi string format Rupiah atau angka tak teratur kembali ke integer Rupiah murni.
  * Contoh: "Rp 5.000.000" -> 5000000, "-Rp 50.000" -> -50000, "" -> 0
+ *
+ * Bagian sen dibuang lebih dulu (dibulatkan ke bawah) agar nominal hasil salin-tempel
+ * mutasi bank seperti "Rp 50.000,00" tidak terbaca 100 kali lipat (5.000.000).
+ * Aturan pemisah desimal:
+ * - Format Indonesia: `,` diikuti 1–2 digit di akhir adalah sen ("50.000,5" -> 50000).
+ * - Format asing: `.` diikuti 1–2 digit di akhir hanya dianggap sen bila sebelumnya ada
+ *   `,` sebagai pemisah ribuan ("50,000.00" -> 50000).
+ * - `.` tanpa `,` selalu pemisah ribuan. Ini penting untuk input yang diformat live
+ *   (`toLocaleString("id-ID")`): menghapus satu digit dari "1.000" menghasilkan "1.00",
+ *   yang harus tetap terbaca 100, bukan 1.
  */
 export function parseRupiah(value: string | number): number {
   if (typeof value === "number") {
@@ -133,8 +143,20 @@ export function parseRupiah(value: string | number): number {
     return 0;
   }
 
-  const isNegative = value.trim().startsWith("-");
-  const cleanDigits = value.replace(/[^\d]/g, "");
+  const trimmed = value.trim();
+  const isNegative = trimmed.startsWith("-");
+
+  let integerPart = trimmed;
+  const decimalMatch = /([.,])\d{1,2}$/.exec(trimmed);
+  if (decimalMatch) {
+    const separator = decimalMatch[1];
+    const before = trimmed.slice(0, decimalMatch.index);
+    if (separator === "," || before.includes(",")) {
+      integerPart = before;
+    }
+  }
+
+  const cleanDigits = integerPart.replace(/[^\d]/g, "");
 
   if (!cleanDigits) return 0;
   const parsed = parseInt(cleanDigits, 10);
