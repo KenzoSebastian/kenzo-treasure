@@ -222,4 +222,5 @@ flowchart TD
 |---|---|
 | 2026-12-12 22:15 | Plan disetujui Kenzo. Commit plan: `1a3b077` (commit awal review). |
 | 2026-12-12 22:16 | Baseline: lint 0 error (48 baris peringatan lama), typecheck PASS, unit 154 pass / 21 skip / 0 fail, integration lokal 19 pass. |
-
+| 2026-12-12 22:24 | F0 selesai: `54c7e52`. F1 dan F2 dikerjakan paralel oleh 2 worker Claude (worktree `.claude/worktrees/agent-a0497ad4d65f78636`, `agent-a525cd441cc2d154a`). |
+| 2026-12-12 22:24 | F1 diintegrasikan. Tambahan lead: hapus utang yang hanya punya riwayat terhapus mengembalikan kuota pos ke Uang Bebas (temuan worker). Integration 24 pass, unit 0 fail, typecheck PASS, lint 0 error. Wiring `paidThisCycleByLiabilityId` di `page.tsx` menyusul setelah F2 (file milik F2). |

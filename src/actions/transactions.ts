@@ -29,6 +29,7 @@ import {
   budgetCategories,
   months,
   liabilities,
+  type Liability,
 } from "@/db/schema";
 import {
   createTransactionSchema,
@@ -40,6 +41,7 @@ import {
 } from "@/schemas/transaction.schema";
 import { isConnectionError } from "@/lib/connection-error";
 import { executeCategoryTransactionTx } from "@/lib/category-transaction-tx";
+import { formatRupiah } from "@/lib/financial-calculations";
 import {
   describeCycleDateError,
   isDateWithinMonthCycle,
@@ -358,6 +360,20 @@ export async function softDeleteTransaction(
    3. SERVER ACTION: restoreTransaction (Undo Action)
    ══════════════════════════════════════════════════════════════════════════════ */
 
+/** Dilempar di dalam transaksi DB agar rollback, lalu diubah jadi pesan untuk pengguna. */
+class RestoreOverpaymentError extends Error {
+  readonly liabilityName: string;
+  readonly paidAmount: number;
+  readonly totalAmount: number;
+
+  constructor(liability: Pick<Liability, "name" | "paidAmount" | "totalAmount">) {
+    super("LIABILITY_RESTORE_OVERPAYMENT");
+    this.liabilityName = liability.name;
+    this.paidAmount = liability.paidAmount;
+    this.totalAmount = liability.totalAmount;
+  }
+}
+
 export async function restoreTransaction(
   inputOrId: string | RestoreTransactionInput,
   explicitUserId?: string
@@ -417,15 +433,6 @@ export async function restoreTransaction(
         return existing.txRow;
       }
 
-      const [restored] = await tx
-        .update(transactions)
-        .set({
-          isDeleted: false,
-          updatedAt: new Date(),
-        })
-        .where(eq(transactions.id, parsed.data.transactionId))
-        .returning();
-
       let targetLiabilityId = existing.liabilityId;
       if (!targetLiabilityId && existing.txRow.description) {
         const match = existing.txRow.description.match(
@@ -436,31 +443,47 @@ export async function restoreTransaction(
         }
       }
 
-      if (targetLiabilityId) {
-        const [liabilityRow] = await tx
-          .select()
-          .from(liabilities)
-          .where(
-            and(
-              eq(liabilities.id, targetLiabilityId),
-              eq(liabilities.userId, userId)
+      // Audit No 5: kunci dan cek cicilan SEBELUM transaksi dipulihkan. Setelah transaksi
+      // dihapus, pengguna bisa sudah membayar ulang; memulihkan transaksi lama lalu membuat
+      // terbayar melebihi total utang (contoh: 400 rb dari 200 rb).
+      const [liabilityRow] = targetLiabilityId
+        ? await tx
+            .select()
+            .from(liabilities)
+            .where(
+              and(
+                eq(liabilities.id, targetLiabilityId),
+                eq(liabilities.userId, userId)
+              )
             )
-          )
-          .for("update");
+            .for("update")
+        : [];
 
-        if (liabilityRow) {
-          const nextPaid = liabilityRow.paidAmount + existing.txRow.amount;
-          const nextSettled = nextPaid >= liabilityRow.totalAmount;
+      const nextPaid = liabilityRow
+        ? liabilityRow.paidAmount + existing.txRow.amount
+        : 0;
+      if (liabilityRow && nextPaid > liabilityRow.totalAmount) {
+        throw new RestoreOverpaymentError(liabilityRow);
+      }
 
-          await tx
-            .update(liabilities)
-            .set({
-              paidAmount: nextPaid,
-              isSettled: nextSettled,
-              updatedAt: new Date(),
-            })
-            .where(eq(liabilities.id, liabilityRow.id));
-        }
+      const [restored] = await tx
+        .update(transactions)
+        .set({
+          isDeleted: false,
+          updatedAt: new Date(),
+        })
+        .where(eq(transactions.id, parsed.data.transactionId))
+        .returning();
+
+      if (liabilityRow) {
+        await tx
+          .update(liabilities)
+          .set({
+            paidAmount: nextPaid,
+            isSettled: nextPaid >= liabilityRow.totalAmount,
+            updatedAt: new Date(),
+          })
+          .where(eq(liabilities.id, liabilityRow.id));
       }
 
       return restored;
@@ -473,6 +496,12 @@ export async function restoreTransaction(
       data: restoredTx,
     };
   } catch (err) {
+    if (err instanceof RestoreOverpaymentError) {
+      return {
+        success: false,
+        error: `Transaksi ini tidak bisa dipulihkan: cicilan "${err.liabilityName}" sudah terbayar ${formatRupiah(err.paidAmount)} dari ${formatRupiah(err.totalAmount)}, jadi pembayarannya akan melebihi total utang.`,
+      };
+    }
     if (err instanceof Error && err.message === "NOT_FOUND") {
       return {
         success: false,

@@ -38,7 +38,11 @@ import {
 } from "@/schemas/liability.schema";
 import { resolveCategoryIconKey } from "@/lib/category-icons";
 import { executeCategoryTransactionTx } from "@/lib/category-transaction-tx";
-import { formatRupiah } from "@/lib/financial-calculations";
+import {
+  calculateInstallmentDueThisCycle,
+  formatRupiah,
+} from "@/lib/financial-calculations";
+import { calculateAllocatedInstallmentTarget } from "@/lib/month-generator";
 import {
   isDateWithinMonthCycle,
   resolveDefaultCycleDate,
@@ -313,6 +317,13 @@ export async function recordInstallmentPayment(
       isExtraPayment,
     } = parsed.data;
 
+    // Audit No 4: tanpa bulan, pembayaran tidak punya pos untuk dicatat, sehingga
+    // `paidAmount` naik tanpa satu pun transaksi. Jalur `transactionId` (transaksi sudah ada)
+    // tetap dilayani apa adanya.
+    if (!monthId && !transactionId) {
+      throw new Error("MONTH_REQUIRED");
+    }
+
     const updatedRecord = await db.transaction(async (tx) => {
       // Jalur terintegrasi bulan berjalan (sinkron ke transactions + budget_categories)
       if (monthId && !transactionId) {
@@ -434,7 +445,10 @@ export async function recordInstallmentPayment(
         }
 
         // JALUR REGULER: Pos anggaran cicilan bulanan
-        // Cari pos anggaran yang terhubung ke liability ini pada bulan berjalan
+        // Cari pos anggaran yang terhubung ke liability ini pada bulan berjalan.
+        // Baris liability sudah dikunci di atas, sehingga jumlah terbayar siklus ini yang
+        // dibaca di bawah tidak bisa berubah oleh pembayaran/transaksi lain sampai commit.
+        let paidThisCycle = 0;
         let [linkedCategory] = await tx
           .select()
           .from(budgetCategories)
@@ -517,6 +531,23 @@ export async function recordInstallmentPayment(
           ) {
             throw new Error("INSTALLMENT_ALREADY_PAID_THIS_MONTH");
           }
+          paidThisCycle = catSpent;
+        }
+
+        // Audit No 1 (K3): pembayaran reguler hanya boleh sebesar sisa cicilan siklus ini.
+        // Pembayaran yang sudah masuk lewat transaksi biasa ke pos cicilan ikut dihitung,
+        // sehingga cicilan 200 rb yang sudah dicatat 100 rb hanya bisa ditambah 100 rb.
+        // Kelebihannya wajib lewat Bayar Ekstra (memotong Uang Bebas).
+        const dueThisCycle = calculateInstallmentDueThisCycle({
+          monthlyPayment: existingLiability.monthlyPayment,
+          remainingDebt,
+          paidThisCycle,
+        });
+        if (dueThisCycle <= 0) {
+          throw new Error("INSTALLMENT_ALREADY_PAID_THIS_MONTH");
+        }
+        if (amount > dueThisCycle) {
+          throw new Error(`INSTALLMENT_EXCEEDS_DUE:${dueThisCycle}`);
         }
 
         const txResult = await executeCategoryTransactionTx({
@@ -656,6 +687,19 @@ export async function recordInstallmentPayment(
             "Cicilan bulan ini sudah dibayar penuh. Gunakan opsi Bayar Ekstra untuk percepatan pelunasan.",
         };
       }
+      if (err.message.startsWith("INSTALLMENT_EXCEEDS_DUE:")) {
+        const due = Number(err.message.split(":")[1] ?? 0);
+        return {
+          success: false,
+          error: `Sisa cicilan bulan ini tinggal ${formatRupiah(due)}. Untuk membayar lebih dari itu, gunakan Bayar Ekstra.`,
+        };
+      }
+      if (err.message === "MONTH_REQUIRED") {
+        return {
+          success: false,
+          error: "Buat bulan dulu sebelum mencatat pembayaran cicilan.",
+        };
+      }
     }
     console.error("Gagal mencatat pembayaran cicilan:", err);
     return {
@@ -778,21 +822,30 @@ export async function updateLiability(
           )
         );
 
+      // Audit No 2: target pos hanya dihitung ulang bila angka utangnya berubah. Ganti nama
+      // atau ikon saja tidak boleh menggeser target (dan Uang Bebas) sama sekali.
+      const isFinancialChange =
+        nextTotal !== existing.totalAmount ||
+        nextMonthly !== existing.monthlyPayment ||
+        nextPaid !== existing.paidAmount ||
+        nextIsSettled !== existing.isSettled;
+
       for (const linkedCat of openLinkedCategories) {
+        const [spentRes] = await tx
+          .select({
+            totalSpent: sql<number>`coalesce(sum(${transactions.amount}), 0)`,
+          })
+          .from(transactions)
+          .where(
+            and(
+              eq(transactions.categoryId, linkedCat.id),
+              eq(transactions.isDeleted, false)
+            )
+          );
+        const spent = Number(spentRes?.totalSpent ?? 0);
+
         if (nextIsSettled) {
           // Invarian SC-12: Jika cicilan lunas di bulan aktif, realokasi kuota yang belum terpakai ke Uang Bebas
-          const [spentRes] = await tx
-            .select({
-              totalSpent: sql<number>`coalesce(sum(${transactions.amount}), 0)`,
-            })
-            .from(transactions)
-            .where(
-              and(
-                eq(transactions.categoryId, linkedCat.id),
-                eq(transactions.isDeleted, false)
-              )
-            );
-          const spent = Number(spentRes?.totalSpent ?? 0);
           const unspent = Math.max(0, linkedCat.targetBudget - spent);
 
           if (unspent > 0) {
@@ -829,7 +882,18 @@ export async function updateLiability(
             })
             .where(eq(budgetCategories.id, linkedCat.id));
         } else {
-          const delta = nextMonthly - linkedCat.targetBudget;
+          // SC-05, sama dengan pembuatan bulan: target = min(cicilan, sisa pokok di awal siklus).
+          // Sisa pokok awal siklus = pokok sekarang + yang sudah dibayar lewat pos ini siklus ini.
+          const nextTarget = isFinancialChange
+            ? calculateAllocatedInstallmentTarget({
+                id: updatedRow.id,
+                name: nextName,
+                monthlyPayment: nextMonthly,
+                totalAmount: nextTotal,
+                paidAmount: Math.max(0, nextPaid - spent),
+              })
+            : linkedCat.targetBudget;
+          const delta = nextTarget - linkedCat.targetBudget;
           if (delta > 0) {
             const freeCat = await verifyAndLockFreeBudgetForLiability(
               tx,
@@ -872,7 +936,7 @@ export async function updateLiability(
             .set({
               name: nextName,
               icon: nextIcon,
-              targetBudget: nextMonthly,
+              targetBudget: nextTarget,
               isTemporary: true,
               updatedAt: new Date(),
             })
@@ -1005,20 +1069,21 @@ export async function deleteLiability(
       let removedLinkedCategoriesCount = 0;
 
       for (const linkedCat of openLinkedCategories) {
-        // Cek apakah pos ini memiliki transaksi aktif
+        // Audit No 3 (K4): hitung SEMUA transaksi, termasuk yang terhapus lunak. Transaksi tidak
+        // pernah dihapus fisik (SC-16) dan FK `transactions.category_id` ON DELETE RESTRICT,
+        // jadi pos yang masih punya riwayat apa pun tidak boleh dihapus, cukup dilepas tautannya.
         const [txCountRow] = await tx
-          .select({ total: count() })
+          .select({
+            total: count(),
+            active: sql<number>`count(*) filter (where ${transactions.isDeleted} = false)`,
+          })
           .from(transactions)
-          .where(
-            and(
-              eq(transactions.categoryId, linkedCat.id),
-              eq(transactions.isDeleted, false)
-            )
-          );
+          .where(eq(transactions.categoryId, linkedCat.id));
 
-        const activeTxCount = Number(txCountRow?.total ?? 0);
+        const historyTxCount = Number(txCountRow?.total ?? 0);
+        const activeTxCount = Number(txCountRow?.active ?? 0);
 
-        if (activeTxCount === 0) {
+        if (historyTxCount === 0) {
           // Belum ada transaksi: kembalikan alokasi target ke Uang Bebas / Tabungan
           const [freeCat] = await tx
             .select()
@@ -1048,6 +1113,41 @@ export async function deleteLiability(
 
           reallocatedAmount += linkedCat.targetBudget;
           removedLinkedCategoriesCount++;
+        } else if (activeTxCount === 0) {
+          // Hanya ada riwayat terhapus (mis. pembayaran yang dibatalkan): pos tidak boleh
+          // dihapus karena FK, tetapi kuotanya tetap dikembalikan ke Uang Bebas seperti pos tanpa
+          // transaksi, supaya hasil uangnya sama dengan sebelum ada riwayat terhapus.
+          const [freeCat] = await tx
+            .select()
+            .from(budgetCategories)
+            .where(
+              and(
+                eq(budgetCategories.monthId, linkedCat.monthId),
+                eq(budgetCategories.group, "uang_bebas_tabungan")
+              )
+            )
+            .for("update");
+
+          if (freeCat) {
+            await tx
+              .update(budgetCategories)
+              .set({
+                targetBudget: freeCat.targetBudget + linkedCat.targetBudget,
+                updatedAt: new Date(),
+              })
+              .where(eq(budgetCategories.id, freeCat.id));
+            reallocatedAmount += linkedCat.targetBudget;
+          }
+
+          await tx
+            .update(budgetCategories)
+            .set({
+              liabilityId: null,
+              isTemporary: true,
+              targetBudget: freeCat ? 0 : linkedCat.targetBudget,
+              updatedAt: new Date(),
+            })
+            .where(eq(budgetCategories.id, linkedCat.id));
         } else {
           // Ada riwayat transaksi: lepas keterikatan liabilityId agar riwayat pengeluaran tetap utuh
           // Invarian SC-09: Tetap pertahankan isTemporary = true agar generator bulan depan

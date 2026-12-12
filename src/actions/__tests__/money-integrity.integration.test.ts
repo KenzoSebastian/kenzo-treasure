@@ -417,6 +417,137 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
     });
   });
 
+  describe("cicilan (audit No 1–5)", () => {
+    async function seedDebt(
+      values: { totalAmount: number; monthlyPayment: number; paidAmount?: number },
+      monthId?: string,
+      targetBudget?: number
+    ) {
+      const [debt] = await db
+        .insert(t.liabilities)
+        .values({ userId: USER_A, name: "HP", ...values })
+        .returning();
+      if (!monthId) return { debt, cat: null };
+      const [cat] = await db
+        .insert(t.budgetCategories)
+        .values({
+          monthId,
+          liabilityId: debt.id,
+          name: "HP",
+          group: "pos_wajib",
+          targetBudget: targetBudget ?? values.monthlyPayment,
+        })
+        .returning();
+      return { debt, cat };
+    }
+    const debtRow = async () => (await db.select().from(t.liabilities))[0];
+    const pay = (liabilityId: string, amount: number, monthId?: string) =>
+      liabilityActions.recordInstallmentPayment({
+        liabilityId,
+        amount,
+        monthId,
+        date: "2026-01-10",
+        method: "transfer",
+        isExtraPayment: false,
+      });
+
+    it("No 1: tombol bayar hanya menerima sisa cicilan setelah bayar sebagian", async () => {
+      const { month } = await seedMonth();
+      const { debt, cat } = await seedDebt({ totalAmount: 1_000_000, monthlyPayment: 200_000 }, month.id);
+      expect((await txActions.createTransaction(expense(cat!.id, 100_000))).success).toBe(true);
+
+      const full = await pay(debt.id, 200_000, month.id);
+      expect(full.success).toBe(false);
+      if (!full.success) expect(full.error).toContain("Bayar Ekstra");
+      expect((await debtRow()).paidAmount).toBe(100_000);
+
+      expect((await pay(debt.id, 100_000, month.id)).success).toBe(true);
+      expect((await debtRow()).paidAmount).toBe(200_000);
+      const spent = (await db.select().from(t.transactions)).reduce((s, r) => s + r.amount, 0);
+      expect(spent).toBe(200_000);
+      expect((await pay(debt.id, 1_000, month.id)).success).toBe(false);
+    });
+
+    it("No 2: ganti nama utang tidak mengubah target pos yang dibatasi sisa utang", async () => {
+      const { month, category: free } = await seedMonth();
+      await db.update(t.budgetCategories).set({ targetBudget: 1_950_000 }).where(orm.eq(t.budgetCategories.id, free.id));
+      const { debt, cat } = await seedDebt(
+        { totalAmount: 1_000_000, paidAmount: 950_000, monthlyPayment: 200_000 },
+        month.id,
+        50_000
+      );
+      const target = async (id: string) =>
+        (await db.select().from(t.budgetCategories).where(orm.eq(t.budgetCategories.id, id)))[0];
+
+      // Kartu selalu mengirim seluruh isian form, jadi angka lain ikut terkirim tanpa berubah.
+      const renamed = await liabilityActions.updateLiability({
+        liabilityId: debt.id,
+        name: "HP Baru",
+        totalAmount: 1_000_000,
+        monthlyPayment: 200_000,
+        totalMonths: 5,
+        isSettled: false,
+      });
+      expect(renamed.success).toBe(true);
+      expect(await target(cat!.id)).toMatchObject({ name: "HP Baru", targetBudget: 50_000 });
+      expect((await target(free.id)).targetBudget).toBe(1_950_000);
+
+      // Angka yang benar-benar berubah tetap dihitung ulang dengan rumus SC-05.
+      expect((await liabilityActions.updateLiability({ liabilityId: debt.id, monthlyPayment: 30_000 })).success).toBe(true);
+      expect((await target(cat!.id)).targetBudget).toBe(30_000);
+      expect((await target(free.id)).targetBudget).toBe(1_970_000);
+    });
+
+    it("No 3: utang tetap bisa dihapus setelah transaksi pembayarannya dihapus", async () => {
+      const { month } = await seedMonth();
+      const { debt, cat } = await seedDebt({ totalAmount: 1_000_000, monthlyPayment: 200_000 }, month.id);
+      const paid = await pay(debt.id, 200_000, month.id);
+      if (!paid.success) throw new Error(paid.error);
+      const [tx] = await db.select().from(t.transactions);
+      expect((await txActions.softDeleteTransaction(tx.id)).success).toBe(true);
+      const monthTotal = async () =>
+        (await db.select().from(t.budgetCategories).where(orm.eq(t.budgetCategories.monthId, month.id)))
+          .reduce((sum, c) => sum + c.targetBudget, 0);
+      const totalBefore = await monthTotal();
+
+      const removed = await liabilityActions.deleteLiability(debt.id);
+      if (!removed.success) throw new Error(removed.error);
+      expect(await db.select().from(t.liabilities)).toHaveLength(0);
+      const [kept] = await db.select().from(t.budgetCategories).where(orm.eq(t.budgetCategories.id, cat!.id));
+      // Tanpa transaksi aktif, kuota pos kembali ke Uang Bebas; total anggaran bulan tetap.
+      expect(kept).toMatchObject({ liabilityId: null, isTemporary: true, targetBudget: 0 });
+      expect(await monthTotal()).toBe(totalBefore);
+      expect(await db.select().from(t.transactions)).toHaveLength(1);
+    });
+
+    it("No 4: bayar cicilan tanpa bulan ditolak tanpa menaikkan terbayar", async () => {
+      const { debt } = await seedDebt({ totalAmount: 1_000_000, monthlyPayment: 200_000 });
+      const res = await pay(debt.id, 200_000);
+      expect(res.success).toBe(false);
+      if (!res.success) expect(res.error).toBe("Buat bulan dulu sebelum mencatat pembayaran cicilan.");
+      expect((await debtRow()).paidAmount).toBe(0);
+      expect(await db.select().from(t.transactions)).toHaveLength(0);
+    });
+
+    it("No 5: memulihkan transaksi lama tidak membuat utang kelebihan bayar", async () => {
+      const { month } = await seedMonth();
+      const { debt } = await seedDebt({ totalAmount: 200_000, monthlyPayment: 200_000 }, month.id);
+      const first = await pay(debt.id, 200_000, month.id);
+      if (!first.success) throw new Error(first.error);
+      const [firstTx] = await db.select().from(t.transactions);
+      expect((await txActions.softDeleteTransaction(firstTx.id)).success).toBe(true);
+      expect((await debtRow()).paidAmount).toBe(0);
+
+      expect((await pay(debt.id, 200_000, month.id)).success).toBe(true);
+      const undo = await txActions.restoreTransaction(firstTx.id);
+      expect(undo.success).toBe(false);
+      if (!undo.success) expect(undo.error).toContain("melebihi total utang");
+      expect(await debtRow()).toMatchObject({ paidAmount: 200_000, isSettled: true });
+      const [stillDeleted] = await db.select().from(t.transactions).where(orm.eq(t.transactions.id, firstTx.id));
+      expect(stillDeleted.isDeleted).toBe(true);
+    });
+  });
+
   describe("RLS dari migrasi ber-journal", () => {
     it("aktif di seluruh tabel publik", async () => {
       const rows = await db.execute(

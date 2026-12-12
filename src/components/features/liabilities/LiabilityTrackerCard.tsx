@@ -54,6 +54,7 @@ import {
   parseRupiah,
   calculateMonthlyInstallment,
   calculateTenorFromMonthly,
+  calculateInstallmentDueThisCycle,
 } from "@/lib/financial-calculations";
 import {
   createLiability,
@@ -69,6 +70,12 @@ interface LiabilityTrackerCardProps {
   monthId?: string;
   freeBudgetRemaining?: number;
   paidLiabilityIds?: string[];
+  /**
+   * Total yang sudah dibayar siklus ini per cicilan (jumlah transaksi aktif di pos cicilan
+   * bulan berjalan). Dipakai agar tombol bayar hanya menagih sisa cicilan (audit No 1).
+   * Sumbernya sama dengan `paidLiabilityIds`: `spent` pos yang punya `liabilityId`.
+   */
+  paidThisCycleByLiabilityId?: Record<string, number>;
   isClosed?: boolean;
 }
 
@@ -77,6 +84,7 @@ export function LiabilityTrackerCard({
   monthId,
   freeBudgetRemaining,
   paidLiabilityIds,
+  paidThisCycleByLiabilityId,
   isClosed = false,
 }: LiabilityTrackerCardProps) {
   const router = useRouter();
@@ -111,6 +119,7 @@ export function LiabilityTrackerCard({
   const [payItem, setPayItem] = React.useState<{
     item: LiabilityWithProgress;
     isExtra: boolean;
+    amount: number;
   } | null>(null);
 
   const [isPending, startTransition] = React.useTransition();
@@ -137,16 +146,19 @@ export function LiabilityTrackerCard({
 
   const handlePayInstallment = (
     item: LiabilityWithProgress,
-    isExtraPayment = false
+    isExtraPayment: boolean,
+    amount: number
   ) => {
-    if (item.isSettled || item.id.startsWith("preview-")) return;
+    // Audit No 4: pembayaran wajib tercatat sebagai transaksi di bulan terbuka.
+    if (!monthId || isClosed) return;
+    if (item.isSettled || item.id.startsWith("preview-") || amount <= 0) return;
     setPayingId(item.id);
 
     startTransition(async () => {
       const res = await recordInstallmentPayment({
         liabilityId: item.id,
-        amount: Math.min(item.monthlyPayment, item.remainingAmount),
-        monthId: monthId && !isClosed ? monthId : undefined,
+        amount,
+        monthId,
         method: "transfer",
         isExtraPayment,
       });
@@ -544,10 +556,18 @@ export function LiabilityTrackerCard({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {liabilities.map((item) => {
             const isPreview = item.id.startsWith("preview-");
-            const isPaidThisMonth = Boolean(paidLiabilityIds?.includes(item.id));
-            const payAmount = Math.min(item.monthlyPayment, item.remainingAmount);
+            // Audit No 1: tombol reguler hanya menagih sisa cicilan siklus ini; bayar ekstra
+            // tetap sebesar satu cicilan (dibatasi sisa pokok) dan memotong Uang Bebas.
+            const dueThisCycle = calculateInstallmentDueThisCycle({
+              monthlyPayment: item.monthlyPayment,
+              remainingDebt: item.remainingAmount,
+              paidThisCycle: paidThisCycleByLiabilityId?.[item.id] ?? 0,
+            });
+            const isPaidThisMonth =
+              Boolean(paidLiabilityIds?.includes(item.id)) || dueThisCycle <= 0;
+            const extraAmount = Math.min(item.monthlyPayment, item.remainingAmount);
             const isFreeBudgetInsufficient =
-              isPaidThisMonth && (freeBudgetRemaining ?? 0) < payAmount;
+              isPaidThisMonth && (freeBudgetRemaining ?? 0) < extraAmount;
 
             return (
               <Card
@@ -705,18 +725,25 @@ export function LiabilityTrackerCard({
                           </span>
                         )}
                       </div>
-                      {!isClosed && !isPreview && (
+                      {!isClosed && !isPreview && !monthId && (
+                        <span className="text-[11px] text-muted-foreground">
+                          Buat bulan dulu untuk mencatat pembayaran cicilan.
+                        </span>
+                      )}
+                      {monthId && !isClosed && !isPreview && (
                         isPaidThisMonth ? (
                           <Button
                             type="button"
                             size="sm"
                             variant="outline"
                             disabled={isFreeBudgetInsufficient || payingId === item.id || isPending}
-                            onClick={() => setPayItem({ item, isExtra: true })}
+                            onClick={() =>
+                              setPayItem({ item, isExtra: true, amount: extraAmount })
+                            }
                             title={
                               isFreeBudgetInsufficient
                                 ? `Sisa Uang Bebas (${formatRupiah(freeBudgetRemaining ?? 0)}) tidak mencukupi untuk bayar ekstra`
-                                : `Bayar ekstra ${formatRupiah(payAmount)} memotong Uang Bebas`
+                                : `Bayar ekstra ${formatRupiah(extraAmount)} memotong Uang Bebas`
                             }
                             aria-label={`Bayar ekstra cicilan ${item.name}`}
                             className="h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 cursor-pointer border-primary/30 text-primary hover:bg-primary/5 disabled:cursor-not-allowed"
@@ -727,7 +754,7 @@ export function LiabilityTrackerCard({
                               <Sparkles className="size-3.5 text-primary" />
                             )}
                             <span>
-                              Bayar Ekstra {formatRupiah(payAmount)}
+                              Bayar Ekstra {formatRupiah(extraAmount)}
                             </span>
                           </Button>
                         ) : (
@@ -736,7 +763,9 @@ export function LiabilityTrackerCard({
                             size="sm"
                             variant="outline"
                             disabled={payingId === item.id || isPending}
-                            onClick={() => setPayItem({ item, isExtra: false })}
+                            onClick={() =>
+                              setPayItem({ item, isExtra: false, amount: dueThisCycle })
+                            }
                             aria-label={`Bayar cicilan ${item.name}`}
                             className="h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 cursor-pointer"
                           >
@@ -746,7 +775,7 @@ export function LiabilityTrackerCard({
                               <CheckCircle2 className="size-3.5 text-success" />
                             )}
                             <span>
-                              Bayar {formatRupiah(payAmount)}
+                              Bayar {formatRupiah(dueThisCycle)}
                             </span>
                           </Button>
                         )
@@ -1083,7 +1112,7 @@ export function LiabilityTrackerCard({
                     {payItem.isExtra ? "Nominal Pembayaran Ekstra" : "Nominal Tagihan Bulan Ini"}
                   </span>
                   <span className="font-extrabold text-foreground tabular-nums text-sm">
-                    {formatRupiah(Math.min(payItem.item.monthlyPayment, payItem.item.remainingAmount))}
+                    {formatRupiah(payItem.amount)}
                   </span>
                 </div>
                 {payItem.isExtra && (
@@ -1100,8 +1129,7 @@ export function LiabilityTrackerCard({
                         {formatRupiah(
                           Math.max(
                             0,
-                            (freeBudgetRemaining ?? 0) -
-                              Math.min(payItem.item.monthlyPayment, payItem.item.remainingAmount)
+                            (freeBudgetRemaining ?? 0) - payItem.amount
                           )
                         )}
                       </span>
@@ -1120,8 +1148,7 @@ export function LiabilityTrackerCard({
                     {formatRupiah(
                       Math.max(
                         0,
-                        payItem.item.remainingAmount -
-                          Math.min(payItem.item.monthlyPayment, payItem.item.remainingAmount)
+                        payItem.item.remainingAmount - payItem.amount
                       )
                     )}
                   </span>
@@ -1152,10 +1179,9 @@ export function LiabilityTrackerCard({
               disabled={!payItem || payingId === payItem?.item.id}
               onClick={() => {
                 if (payItem) {
-                  const target = payItem.item;
-                  const isExtra = payItem.isExtra;
+                  const { item: target, isExtra, amount } = payItem;
                   setPayItem(null);
-                  handlePayInstallment(target, isExtra);
+                  handlePayInstallment(target, isExtra, amount);
                 }
               }}
               className="rounded-xl gap-1.5 font-semibold cursor-pointer bg-success hover:bg-success/90 text-success-foreground shadow-xs"
