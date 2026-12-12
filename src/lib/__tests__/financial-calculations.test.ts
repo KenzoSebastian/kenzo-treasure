@@ -12,6 +12,7 @@ import {
   calculateRemainingDebtMonths,
   calculateMonthlyInstallment,
   calculateTenorFromMonthly,
+  calculateInstallmentDueThisCycle,
   calculateSafetyMonths,
   calculateFreeSavings,
   calculateWishlistProgress,
@@ -180,6 +181,25 @@ describe("Financial Calculation Engine & Icon Registry (Kenzo Treasury Invariant
       // Tenor from monthly
       expect(calculateTenorFromMonthly(4000000, 334000)).toBe(12);
       expect(calculateTenorFromMonthly(17000000, 200000)).toBe(85);
+    });
+
+    it("calculateInstallmentDueThisCycle hanya menagih sisa cicilan siklus berjalan", () => {
+      const due = (monthlyPayment: number, remainingDebt: number, paidThisCycle: number) =>
+        calculateInstallmentDueThisCycle({ monthlyPayment, remainingDebt, paidThisCycle });
+      // Belum dibayar: tagih cicilan penuh.
+      expect(due(200000, 1000000, 0)).toBe(200000);
+      // Sudah dibayar sebagian lewat pos cicilan: tagih sisanya saja (audit No 1).
+      expect(due(200000, 900000, 100000)).toBe(100000);
+      // Sudah dibayar penuh atau lebih: tidak ada tagihan reguler lagi.
+      expect(due(200000, 800000, 200000)).toBe(0);
+      expect(due(200000, 700000, 300000)).toBe(0);
+      // Bulan terakhir (SC-05): target = sisa pokok di awal siklus.
+      expect(due(200000, 150000, 0)).toBe(150000);
+      expect(due(200000, 50000, 100000)).toBe(50000);
+      // Lunas atau data tidak sah.
+      expect(due(200000, 0, 0)).toBe(0);
+      expect(due(0, 500000, 0)).toBe(0);
+      expect(due(-200000, -1, -5)).toBe(0);
     });
   });
 

@@ -1,6 +1,6 @@
 # PLANAUDITUANG — Perbaikan Angka & Data yang Salah (Audit 11 Des 2026)
 
-> **Status:** PROPOSED
+> **Status:** IN PROGRESS — plan disetujui Kenzo 2026-12-12 22:15 WIB ("1 1 aja gas": plan dijalankan satu per satu)
 > **Goal:** Semua angka uang yang tampil dan tersimpan sesuai kenyataan pada pemakaian normal: cicilan tidak tertagih dobel, nominal tempelan terbaca benar, defisit tidak tampil sebagai "+Rp 0", dan kegagalan database tidak menyamar jadi Rp 0.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-12)
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
@@ -97,13 +97,13 @@ flowchart TD
 - [ ] `git status --short` bersih, cabang `main`, catat `git rev-parse HEAD` di plan ini sebagai commit awal.
 - [ ] Jalankan baseline: `bun run lint`, `bun run typecheck`, `bun test` (unit). Catat yang sudah gagal sebelum plan dimulai.
 - [ ] Siapkan Postgres lokal untuk integration test. **`DATABASE_URL` dan `TEST_DATABASE_URL` wajib di-override ke Postgres lokal**, karena Bun otomatis memuat `.env.local` yang mengarah ke DB asli.
-- [ ] Tambah fungsi murni di `src/lib/financial-calculations.ts` sebagai kontrak bersama:
-  - [ ] `resolveInstallmentTarget(monthlyPayment, remainingDebt)` → `min(cicilan, sisa utang)`, tidak pernah negatif.
-  - [ ] `resolveInstallmentDueThisMonth(target, paidThisMonth)` → sisa yang masih boleh ditagih bulan ini.
-  - [ ] `computeFreeMoney({ uangBebasTarget, bonusIncome, spent })` → satu rumus Uang Bebas yang dipakai Dashboard, Bayar Ekstra, dan Analitik.
-  - [ ] `computeCashBalance(totalIncome, totalSpent)` → selisih bertanda, boleh negatif.
-- [ ] Unit test untuk keempat fungsi, termasuk sisa utang 0, bayar lebih, bonus 0, dan defisit.
-- [ ] Commit: `refactor(finance): add shared calculation helpers for audit fixes`.
+- [ ] Kontrak hitungan bersama. Saat preflight ternyata sebagian besar fungsi sudah ada, jadi yang dipakai ulang (bukan dibuat baru):
+  - [ ] Target cicilan dibatasi sisa pokok: `calculateAllocatedInstallmentTarget` di `src/lib/month-generator.ts` (SC-05), dipakai F1 untuk No 2.
+  - [ ] Uang Bebas termasuk bonus: `calculateDynamicFreedomBuffer` di `src/lib/financial-calculations.ts`, dipakai F4 untuk No 21.
+  - [ ] Selisih kas bertanda: `calculateNetCashflow` di `src/lib/financial-calculations.ts`, dipakai F2 untuk No 7.
+  - [ ] **Baru:** `calculateInstallmentDueThisCycle({ monthlyPayment, remainingDebt, paidThisCycle })` untuk No 1.
+- [ ] Unit test fungsi baru: belum dibayar, bayar sebagian, bayar penuh/lebih, bulan terakhir, lunas, input negatif.
+- [ ] Commit: `feat(finance): add installment due helper for audit fixes`.
 
 ---
 
@@ -213,3 +213,13 @@ flowchart TD
 - [ ] Tidak ada perubahan ke DB asli.
 - [ ] Review silang selesai dan temuannya ditangani.
 - [ ] Changelog dan `laporan.md` diperbarui.
+
+---
+
+## 6. Log Eksekusi
+
+| Waktu (WIB) | Kejadian |
+|---|---|
+| 2026-12-12 22:15 | Plan disetujui Kenzo. Commit plan: `1a3b077` (commit awal review). |
+| 2026-12-12 22:16 | Baseline: lint 0 error (48 baris peringatan lama), typecheck PASS, unit 154 pass / 21 skip / 0 fail, integration lokal 19 pass. |
+

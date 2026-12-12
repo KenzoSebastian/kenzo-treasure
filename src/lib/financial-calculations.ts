@@ -337,6 +337,34 @@ export function calculateTenorFromMonthly(
   return Math.max(1, Math.ceil(safeTotal / safeMonthly));
 }
 
+/**
+ * Sisa cicilan reguler yang masih boleh ditagih pada siklus berjalan.
+ *
+ * Kenapa perlu: pembayaran cicilan bisa masuk lewat dua jalan, tombol bayar di kartu cicilan
+ * dan catat transaksi biasa ke pos cicilan. Tanpa fungsi ini tombol bayar selalu menagih
+ * cicilan penuh, sehingga cicilan 200 rb yang sudah dicatat 100 rb tercatat total 300 rb.
+ *
+ * Aturan:
+ * - Target siklus = min(cicilan, sisa pokok di awal siklus) (SC-05). Sisa pokok di awal siklus
+ *   = `remainingDebt` (setelah pembayaran siklus ini) + `paidThisCycle`.
+ * - Yang masih boleh ditagih = target dikurangi `paidThisCycle`, tidak melebihi sisa pokok,
+ *   dan tidak negatif. Kelebihan di atas angka ini hanya boleh lewat Bayar Ekstra.
+ *
+ * Contoh: cicilan 200 rb, sudah dibayar 100 rb siklus ini, sisa pokok 1 jt -> 100 rb.
+ */
+export function calculateInstallmentDueThisCycle(params: {
+  monthlyPayment: number;
+  remainingDebt: number;
+  paidThisCycle: number;
+}): number {
+  const safeMonthly = Math.max(0, toIntegerRupiah(params.monthlyPayment));
+  const safeRemaining = Math.max(0, toIntegerRupiah(params.remainingDebt));
+  const safePaid = Math.max(0, toIntegerRupiah(params.paidThisCycle));
+
+  const cycleTarget = Math.min(safeMonthly, safeRemaining + safePaid);
+  return Math.max(0, Math.min(cycleTarget - safePaid, safeRemaining));
+}
+
 /* ══════════════════════════════════════════════════════════════════════════════
    5. DANA DARURAT & KETAHANAN FINANSIAL (SAFETY MONTHS)
    ══════════════════════════════════════════════════════════════════════════════ */
