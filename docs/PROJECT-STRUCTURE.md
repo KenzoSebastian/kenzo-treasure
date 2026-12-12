@@ -46,7 +46,8 @@ kenzo-treasure/
 │   ├── app/                          # Next.js 16 App Router (Server Component Orchestrators)
 │   │   ├── page.tsx                  # Root URL '/' — Public Landing Page (12 seksi)
 │   │   ├── onboarding/
-│   │   │   └── page.tsx              # Fase R3 & R10: Guided Onboarding Wizard 3 Langkah
+│   │   │   ├── page.tsx              # Fase R3 & R10: Guided Onboarding Wizard 3 Langkah
+│   │   │   └── error.tsx             # Kartu "coba lagi" bila konfigurasi gagal dibaca (audit No 8)
 │   │   ├── (auth)/                   # Zona Autentikasi Publik
 │   │   │   ├── login/page.tsx        # Halaman Masuk Akun
 │   │   │   └── register/page.tsx     # Halaman Registrasi Akun
@@ -129,6 +130,7 @@ kenzo-treasure/
 │   │   │   ├── settings.ts           # Fase R3 & R10: getUserFinanceSetup & getUserBudgetTemplates
 │   │   │   ├── months.ts
 │   │   │   ├── month-cycles.ts       # Tanggal gajian & rentang siklus dari DB (getMonthCycle)
+│   │   │   ├── assert-loaded.ts      # assertLoaded & assertSessionReadable: gagal baca DB jadi error, bukan Rp 0
 │   │   │   ├── incomes.ts
 │   │   │   ├── liabilities.ts
 │   │   │   ├── categories.ts
@@ -136,7 +138,7 @@ kenzo-treasure/
 │   │   │   ├── wishlists.ts
 │   │   │   ├── savings.ts
 │   │   │   ├── analytics.ts          # Termasuk resolveAnalyticsCategoryTarget (target Uang Bebas + bonus, sama dengan Dashboard)
-│   │   │   ├── __tests__/            # savings-snapshots.test.ts, analytics-target.test.ts
+│   │   │   ├── __tests__/            # savings-snapshots.test.ts, analytics-target.test.ts, read-failures.test.ts
 │   │   │   └── index.ts
 │   │   ├── ai/
 │   │   │   └── gemini.ts             # Fase B13 & R1: Google GenAI SDK client & deterministic evaluator

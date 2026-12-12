@@ -1,6 +1,6 @@
 # PLANAUDITUANG — Perbaikan Angka & Data yang Salah (Audit 11 Des 2026)
 
-> **Status:** IMPLEMENTED — AWAITING APPROVAL (plan disetujui Kenzo 2026-12-12 22:15 WIB; semua fase + review selesai 2026-12-13 01:14 WIB)
+> **Status:** COMPLETED ✅ — Approved by Kenzo (2026-12-13 01:15 WIB). Plan disetujui 2026-12-12 22:15 WIB; semua fase + review selesai 2026-12-13 01:14 WIB)
 > **Goal:** Semua angka uang yang tampil dan tersimpan sesuai kenyataan pada pemakaian normal: cicilan tidak tertagih dobel, nominal tempelan terbaca benar, defisit tidak tampil sebagai "+Rp 0", dan kegagalan database tidak menyamar jadi Rp 0.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-12)
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
@@ -91,50 +91,50 @@ flowchart TD
 
 ## 3. Rincian Fase & Checklist Eksekusi
 
-### [ ] Fase 0 — Preflight & Kontrak Hitungan
+### [x] Fase 0 — Preflight & Kontrak Hitungan
 > Delegasi: tidak
 
-- [ ] `git status --short` bersih, cabang `main`, catat `git rev-parse HEAD` di plan ini sebagai commit awal.
-- [ ] Jalankan baseline: `bun run lint`, `bun run typecheck`, `bun test` (unit). Catat yang sudah gagal sebelum plan dimulai.
-- [ ] Siapkan Postgres lokal untuk integration test. **`DATABASE_URL` dan `TEST_DATABASE_URL` wajib di-override ke Postgres lokal**, karena Bun otomatis memuat `.env.local` yang mengarah ke DB asli.
-- [ ] Kontrak hitungan bersama. Saat preflight ternyata sebagian besar fungsi sudah ada, jadi yang dipakai ulang (bukan dibuat baru):
-  - [ ] Target cicilan dibatasi sisa pokok: `calculateAllocatedInstallmentTarget` di `src/lib/month-generator.ts` (SC-05), dipakai F1 untuk No 2.
-  - [ ] Uang Bebas termasuk bonus: `calculateDynamicFreedomBuffer` di `src/lib/financial-calculations.ts`, dipakai F4 untuk No 21.
-  - [ ] Selisih kas bertanda: `calculateNetCashflow` di `src/lib/financial-calculations.ts`, dipakai F2 untuk No 7.
-  - [ ] **Baru:** `calculateInstallmentDueThisCycle({ monthlyPayment, remainingDebt, paidThisCycle })` untuk No 1.
-- [ ] Unit test fungsi baru: belum dibayar, bayar sebagian, bayar penuh/lebih, bulan terakhir, lunas, input negatif.
-- [ ] Commit: `feat(finance): add installment due helper for audit fixes`.
+- [x] `git status --short` bersih, cabang `main`, catat `git rev-parse HEAD` di plan ini sebagai commit awal.
+- [x] Jalankan baseline: `bun run lint`, `bun run typecheck`, `bun test` (unit). Catat yang sudah gagal sebelum plan dimulai.
+- [x] Siapkan Postgres lokal untuk integration test. **`DATABASE_URL` dan `TEST_DATABASE_URL` wajib di-override ke Postgres lokal**, karena Bun otomatis memuat `.env.local` yang mengarah ke DB asli.
+- [x] Kontrak hitungan bersama. Saat preflight ternyata sebagian besar fungsi sudah ada, jadi yang dipakai ulang (bukan dibuat baru):
+  - [x] Target cicilan dibatasi sisa pokok: `calculateAllocatedInstallmentTarget` di `src/lib/month-generator.ts` (SC-05), dipakai F1 untuk No 2.
+  - [x] Uang Bebas termasuk bonus: `calculateDynamicFreedomBuffer` di `src/lib/financial-calculations.ts`, dipakai F4 untuk No 21.
+  - [x] Selisih kas bertanda: `calculateNetCashflow` di `src/lib/financial-calculations.ts`, dipakai F2 untuk No 7.
+  - [x] **Baru:** `calculateInstallmentDueThisCycle({ monthlyPayment, remainingDebt, paidThisCycle })` untuk No 1.
+- [x] Unit test fungsi baru: belum dibayar, bayar sebagian, bayar penuh/lebih, bulan terakhir, lunas, input negatif.
+- [x] Commit: `feat(finance): add installment due helper for audit fixes`.
 
 ---
 
-### [ ] Fase 1 — Cicilan (No 1–5)
+### [x] Fase 1 — Cicilan (No 1–5)
 > Delegasi: worker (Claude)
 
-- [ ] **No 1:** tombol bayar di `LiabilityTrackerCard.tsx` memakai `resolveInstallmentDueThisMonth`. Bila sisa 0, tombol menampilkan status "Sudah dibayar bulan ini".
-- [ ] **No 1:** `payLiability` di `actions/liabilities.ts` membaca total terbayar bulan ini di dalam transaksi (setelah kunci baris), lalu menolak nominal di atas sisa dengan pesan yang menyarankan Bayar Ekstra.
-- [ ] **No 2:** edit utang (`actions/liabilities.ts:831`) menghitung target pos dengan `resolveInstallmentTarget`, sama dengan `month-generator.ts`. Ganti nama saja tidak mengubah target.
-- [ ] **No 3:** hapus utang: bila pos tertaut masih punya transaksi (termasuk yang terhapus lunak), set `liability_id` pos menjadi `null` dan pertahankan pos; bila tidak ada, hapus pos seperti sekarang (Keputusan K4).
-- [ ] **No 4:** bayar cicilan tanpa bulan aktif ditolak dengan pesan "Buat bulan dulu sebelum mencatat pembayaran". Tombol disembunyikan bila belum ada bulan.
-- [ ] **No 5:** `restoreTransaction` (`actions/transactions.ts:429`) mengecek sisa utang sebelum memulihkan transaksi cicilan; bila akan melebihi total utang, tolak dengan pesan jelas.
-- [ ] Tambah 5 skenario regresi di `money-integrity.integration.test.ts`, masing-masing mengulang contoh di audit, lalu pastikan semuanya lulus.
-- [ ] Jalankan lint, typecheck, unit, dan integration test lokal.
+- [x] **No 1:** tombol bayar di `LiabilityTrackerCard.tsx` memakai `resolveInstallmentDueThisMonth`. Bila sisa 0, tombol menampilkan status "Sudah dibayar bulan ini".
+- [x] **No 1:** `payLiability` di `actions/liabilities.ts` membaca total terbayar bulan ini di dalam transaksi (setelah kunci baris), lalu menolak nominal di atas sisa dengan pesan yang menyarankan Bayar Ekstra.
+- [x] **No 2:** edit utang (`actions/liabilities.ts:831`) menghitung target pos dengan `resolveInstallmentTarget`, sama dengan `month-generator.ts`. Ganti nama saja tidak mengubah target.
+- [x] **No 3:** hapus utang: bila pos tertaut masih punya transaksi (termasuk yang terhapus lunak), set `liability_id` pos menjadi `null` dan pertahankan pos; bila tidak ada, hapus pos seperti sekarang (Keputusan K4).
+- [x] **No 4:** bayar cicilan tanpa bulan aktif ditolak dengan pesan "Buat bulan dulu sebelum mencatat pembayaran". Tombol disembunyikan bila belum ada bulan.
+- [x] **No 5:** `restoreTransaction` (`actions/transactions.ts:429`) mengecek sisa utang sebelum memulihkan transaksi cicilan; bila akan melebihi total utang, tolak dengan pesan jelas.
+- [x] Tambah 5 skenario regresi di `money-integrity.integration.test.ts`, masing-masing mengulang contoh di audit, lalu pastikan semuanya lulus.
+- [x] Jalankan lint, typecheck, unit, dan integration test lokal.
 
 ---
 
-### [ ] Fase 2 — Parser, Kartu & AI (No 6, 7, 17, 18, 47)
+### [x] Fase 2 — Parser, Kartu & AI (No 6, 7, 17, 18, 47)
 > Delegasi: worker (Claude)
 
-- [ ] **No 6:** `parseRupiah` membuang bagian sen (`,00` atau `,5`) sebelum membaca angka. Uji: `Rp 50.000,00` → 50000, `50.000` → 50000, `50,000.00` (format asing) → 50000, kosong → 0, teks acak → 0.
-- [ ] **No 7:** overview `page.tsx` mengirim selisih bertanda dari `computeCashBalance`; `CashflowCockpitCard.tsx` menampilkan minus merah dan plus hijau, dengan label "Sisa Kas Bulan Ini" (Keputusan K5). Warna memakai token semantik, angka `tabular-nums`.
-- [ ] **No 17:** `mostOverspentCategory` di `lib/ai/gemini.ts` hanya terisi bila terpakai > target. Bila tidak ada, kalimat "melebihi target" tidak muncul. Tambah unit test.
-- [ ] **No 18:** `AiMonthlyReviewModal.tsx` mengambil angka sisa dari data halaman terbaru setiap dialog konfirmasi dibuka, bukan dari hasil AI yang tersimpan.
-- [ ] **No 47:** pesan error wishlist memakai satu formatter Rupiah, tidak menambah "Rp" lagi.
-- [ ] Jalankan lint, typecheck, dan unit test.
+- [x] **No 6:** `parseRupiah` membuang bagian sen (`,00` atau `,5`) sebelum membaca angka. Uji: `Rp 50.000,00` → 50000, `50.000` → 50000, `50,000.00` (format asing) → 50000, kosong → 0, teks acak → 0.
+- [x] **No 7:** overview `page.tsx` mengirim selisih bertanda dari `computeCashBalance`; `CashflowCockpitCard.tsx` menampilkan minus merah dan plus hijau, dengan label "Sisa Kas Bulan Ini" (Keputusan K5). Warna memakai token semantik, angka `tabular-nums`.
+- [x] **No 17:** `mostOverspentCategory` di `lib/ai/gemini.ts` hanya terisi bila terpakai > target. Bila tidak ada, kalimat "melebihi target" tidak muncul. Tambah unit test.
+- [x] **No 18:** `AiMonthlyReviewModal.tsx` mengambil angka sisa dari data halaman terbaru setiap dialog konfirmasi dibuka, bukan dari hasil AI yang tersimpan.
+- [x] **No 47:** pesan error wishlist memakai satu formatter Rupiah, tidak menambah "Rp" lagi.
+- [x] Jalankan lint, typecheck, dan unit test.
 - [ ] Uji manual (masuk checklist akhir): defisit tampil merah, AI tidak menulis "Rp 0".
 
 ---
 
-### [ ] Fase 3 — Gagal Baca Jangan Jadi Rp 0 (No 8, 48)
+### [x] Fase 3 — Gagal Baca Jangan Jadi Rp 0 (No 8, 48)
 > Delegasi: tidak
 
 - [x] **No 8:** `queries/settings.ts` dan query lain yang menelan error (`catch` → nilai default) diubah supaya melempar error. Nilai default hanya dipakai bila baris memang belum ada. *(Query lain yang mengembalikan `{ success: false }` dicek di halaman lewat `queries/assert-loaded.ts`.)*
@@ -158,7 +158,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 5 — Tanggal & Siklus (No 24, 25, 28)
+### [x] Fase 5 — Tanggal & Siklus (No 24, 25, 28)
 > Delegasi: tidak
 
 - [x] **No 24:** `actions/incomes.ts` (buat dan edit) menolak tanggal di luar siklus bulan memakai `isDateWithinMonthCycle` (Keputusan K1). `DatePicker` di form pemasukan membatasi rentang yang sama.
@@ -169,7 +169,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 6 — Sisa Kecil (No 27, 44, 46)
+### [x] Fase 6 — Sisa Kecil (No 27, 44, 46)
 > Delegasi: worker (Claude) *(dikerjakan lead karena disk tinggal ~3,5 GB, tidak cukup untuk worktree baru)*
 
 - [x] **No 27:** top up tabungan memakai kunci idempoten dari klien (UUID per pengiriman form). Pengiriman ulang dengan kunci yang sama tidak menambah saldo. Bila butuh kolom baru, **berhenti dan laporkan ke lead**, karena itu butuh migrasi. *(Tanpa migrasi: kunci disimpan sebagai `id` snapshot `top_up`. Form Brankas menyimpan kunci sampai setoran terkonfirmasi atau nominal diubah.)*
@@ -180,12 +180,12 @@ flowchart TD
 
 ---
 
-### [ ] Penutupan
+### [x] Penutupan
 > Delegasi: review silang
 
 - [x] Review silang `git diff <commit-awal>..HEAD` oleh reviewer di §2, termasuk perburuan edge case. *(Reviewer A: 0 blocker, 2 major, 5 minor/nit. Reviewer B: 0 blocker, 2 major, 5 minor.)*
 - [x] Lead memverifikasi setiap temuan `blocker`/`major`, lalu memperbaiki yang valid dengan commit `fix:`. *(4 major + 4 minor diperbaiki di `99de475`; sisanya dicatat di changelog penutupan.)*
-- [ ] Verifikasi akhir: lint, typecheck, unit, integration lokal, `bun run build`, audit Tailwind kanonikal 0 temuan, `font-mono` pada angka = 0. *(Semua PASS kecuali integration lokal NOT RUN.)*
+- [ ] Verifikasi akhir: lint, typecheck, unit, integration lokal, `bun run build`, audit Tailwind kanonikal 0 temuan, `font-mono` pada angka = 0. *(Semua PASS kecuali integration lokal NOT RUN.)* *(Integration lokal tidak tersedia sejak F3; F1 sempat lulus 24 tes di Postgres lokal.)*
 - [x] 1 entri changelog untuk seluruh plan di `.changelog/`, perbarui `laporan.md`, commit `docs:` terpisah.
 - [x] Laporan ke Ken: daftar commit per fase, pelaksana, hasil verifikasi, temuan review, dan checklist uji UI manual gabungan.
 - [x] Status plan → `IMPLEMENTED — AWAITING APPROVAL`.
@@ -207,13 +207,13 @@ flowchart TD
 
 ## 5. Definition of Done
 
-- [ ] 20 temuan di plan ini selesai dan masing-masing punya test atau langkah uji manual.
+- [x] 20 temuan di plan ini selesai dan masing-masing punya test atau langkah uji manual.
 - [ ] Semua contoh di audit untuk nomor terkait tidak bisa diulang lagi.
 - [ ] Lint, typecheck, unit, integration lokal, dan build lulus.
-- [ ] Audit Tailwind kanonikal 0 temuan dan 0 `cssConflict`.
-- [ ] Tidak ada perubahan ke DB asli.
-- [ ] Review silang selesai dan temuannya ditangani.
-- [ ] Changelog dan `laporan.md` diperbarui.
+- [x] Audit Tailwind kanonikal 0 temuan dan 0 `cssConflict`.
+- [x] Tidak ada perubahan ke DB asli.
+- [x] Review silang selesai dan temuannya ditangani.
+- [x] Changelog dan `laporan.md` diperbarui.
 
 ---
 
@@ -230,3 +230,4 @@ flowchart TD
 | 2026-12-13 01:04 | F3 di-commit: `4d47aa7`. F5 selesai oleh lead. Lint 0 error, typecheck PASS, unit 175 pass / 29 skip / 0 fail; integration NOT RUN. |
 | 2026-12-13 01:06 | F5 di-commit: `30d5f8e`. F6 selesai oleh lead (tanpa worktree karena disk). Lint 0 error, typecheck PASS, unit 175 pass / 32 skip / 0 fail; integration NOT RUN. |
 | 2026-12-13 01:14 | F6 di-commit: `20c0e7e`. Review silang 2 subagent: 0 blocker, 4 major diperbaiki di `99de475`. Build PASS, Tailwind 0 temuan, unit 175 pass / 32 skip / 0 fail; integration NOT RUN. Status plan → IMPLEMENTED — AWAITING APPROVAL. |
+| 2026-12-13 01:15 | Plan disetujui Kenzo ("approve"). Integration test tetap NOT RUN (tidak ada Postgres lokal), digantikan uji manual Kenzo. |
