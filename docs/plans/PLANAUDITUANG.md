@@ -1,6 +1,6 @@
 # PLANAUDITUANG — Perbaikan Angka & Data yang Salah (Audit 11 Des 2026)
 
-> **Status:** IN PROGRESS — plan disetujui Kenzo 2026-12-12 22:15 WIB ("1 1 aja gas": plan dijalankan satu per satu)
+> **Status:** IMPLEMENTED — AWAITING APPROVAL (plan disetujui Kenzo 2026-12-12 22:15 WIB; semua fase + review selesai 2026-12-13 01:14 WIB)
 > **Goal:** Semua angka uang yang tampil dan tersimpan sesuai kenyataan pada pemakaian normal: cicilan tidak tertagih dobel, nominal tempelan terbaca benar, defisit tidak tampil sebagai "+Rp 0", dan kegagalan database tidak menyamar jadi Rp 0.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-12)
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
@@ -183,12 +183,12 @@ flowchart TD
 ### [ ] Penutupan
 > Delegasi: review silang
 
-- [ ] Review silang `git diff <commit-awal>..HEAD` oleh reviewer di §2, termasuk perburuan edge case.
-- [ ] Lead memverifikasi setiap temuan `blocker`/`major`, lalu memperbaiki yang valid dengan commit `fix:`.
-- [ ] Verifikasi akhir: lint, typecheck, unit, integration lokal, `bun run build`, audit Tailwind kanonikal 0 temuan, `font-mono` pada angka = 0.
-- [ ] 1 entri changelog untuk seluruh plan di `.changelog/`, perbarui `laporan.md`, commit `docs:` terpisah.
-- [ ] Laporan ke Ken: daftar commit per fase, pelaksana, hasil verifikasi, temuan review, dan checklist uji UI manual gabungan.
-- [ ] Status plan → `IMPLEMENTED — AWAITING APPROVAL`.
+- [x] Review silang `git diff <commit-awal>..HEAD` oleh reviewer di §2, termasuk perburuan edge case. *(Reviewer A: 0 blocker, 2 major, 5 minor/nit. Reviewer B: 0 blocker, 2 major, 5 minor.)*
+- [x] Lead memverifikasi setiap temuan `blocker`/`major`, lalu memperbaiki yang valid dengan commit `fix:`. *(4 major + 4 minor diperbaiki di `99de475`; sisanya dicatat di changelog penutupan.)*
+- [ ] Verifikasi akhir: lint, typecheck, unit, integration lokal, `bun run build`, audit Tailwind kanonikal 0 temuan, `font-mono` pada angka = 0. *(Semua PASS kecuali integration lokal NOT RUN.)*
+- [x] 1 entri changelog untuk seluruh plan di `.changelog/`, perbarui `laporan.md`, commit `docs:` terpisah.
+- [x] Laporan ke Ken: daftar commit per fase, pelaksana, hasil verifikasi, temuan review, dan checklist uji UI manual gabungan.
+- [x] Status plan → `IMPLEMENTED — AWAITING APPROVAL`.
 
 ---
 
@@ -229,3 +229,4 @@ flowchart TD
 | 2026-12-13 01:00 | F4 di-commit: `a5ed446`. F3 selesai oleh lead (`assertLoaded` di halaman, `onboarding/error.tsx`, login tidak lagi pura-pura sukses). Lint 0 error, typecheck PASS, unit 170 pass / 27 skip / 0 fail; integration NOT RUN (tidak ada Postgres lokal). Temuan `incomes.ts:501-524` dicatat ke Fase 3 `PLANAUDITKEAMANAN`. |
 | 2026-12-13 01:04 | F3 di-commit: `4d47aa7`. F5 selesai oleh lead. Lint 0 error, typecheck PASS, unit 175 pass / 29 skip / 0 fail; integration NOT RUN. |
 | 2026-12-13 01:06 | F5 di-commit: `30d5f8e`. F6 selesai oleh lead (tanpa worktree karena disk). Lint 0 error, typecheck PASS, unit 175 pass / 32 skip / 0 fail; integration NOT RUN. |
+| 2026-12-13 01:14 | F6 di-commit: `20c0e7e`. Review silang 2 subagent: 0 blocker, 4 major diperbaiki di `99de475`. Build PASS, Tailwind 0 temuan, unit 175 pass / 32 skip / 0 fail; integration NOT RUN. Status plan → IMPLEMENTED — AWAITING APPROVAL. |

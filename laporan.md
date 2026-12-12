@@ -33,7 +33,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - 🛠️ **Backend Roadmap:** [`docs/plans/PLANBACKEND.md`](docs/plans/PLANBACKEND.md) (13 Fase Granular: B1–B13 Disetujui ✅)
 - 🎨 **Frontend Roadmap:** [`docs/plans/PLANFRONTEND.md`](docs/plans/PLANFRONTEND.md) (18 Fase Granular: F1–F18 Disetujui ✅)
 - 🔄 **Revisi Roadmap:** [`docs/plans/PLANREVISI.md`](docs/plans/PLANREVISI.md) (10 Fase Granular: R1–R10 Disetujui ✅)
-- 🛡️ **Perbaikan Audit 11 Des 2026 (IN PROGRESS, mode ORKESTRASI; Uang F4 disetujui ✅):** [`PLANAUDITUANG.md`](docs/plans/PLANAUDITUANG.md) → [`PLANAUDITKEAMANAN.md`](docs/plans/PLANAUDITKEAMANAN.md) → [`PLANAUDITLANDING.md`](docs/plans/PLANAUDITLANDING.md) → [`PLANAUDITUI.md`](docs/plans/PLANAUDITUI.md)
+- 🛡️ **Perbaikan Audit 11 Des 2026 (mode ORKESTRASI; PLANAUDITUANG `IMPLEMENTED — AWAITING APPROVAL`, F4 disetujui ✅):** [`PLANAUDITUANG.md`](docs/plans/PLANAUDITUANG.md) → [`PLANAUDITKEAMANAN.md`](docs/plans/PLANAUDITKEAMANAN.md) → [`PLANAUDITLANDING.md`](docs/plans/PLANAUDITLANDING.md) → [`PLANAUDITUI.md`](docs/plans/PLANAUDITUI.md)
 
 > **Status Roadmap:** Seluruh item checklist Fase B1–B13, F1–F18, dan R1–R10 telah dicentang (`- [x]`) setelah persetujuan eksplisit dari Kenzo.
 
@@ -41,7 +41,17 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 
 ## 📝 Log Checkpoint Terbaru (Maksimal 5 Checkpoint Aktif)
 
-### Checkpoint 1: PLANAUDITUANG Fase 4 — Hitungan Uang Bebas Seragam (2026-12-12 22:55 WIB)
+### Checkpoint 1: PLANAUDITUANG Selesai — F0–F6, Review Silang & Penutupan (2026-12-13 01:13 WIB)
+- **Status:** `IMPLEMENTED — AWAITING APPROVAL` (F4 sudah disetujui 2026-12-12 22:55 WIB)
+- **Agent:** Claude Code
+- **Capaian Utama:**
+  1. 8 commit lokal di `main` (belum di-push): F0 `54c7e52`, F1 `dc6ba24`, F2 `4594619`, F4 `a5ed446`, F3 `4d47aa7`, F5 `30d5f8e`, F6 `20c0e7e`, perbaikan review `99de475`.
+  2. Review silang 2 subagent: 0 blocker, 4 major diperbaiki; sisa minor dicatat di changelog dan `PLANAUDITKEAMANAN.md`.
+  3. **Verifikasi:** typecheck PASS, lint 0 error, unit 175 pass / 32 skip / 0 fail, build PASS, Tailwind kanonikal 0 temuan, `font-mono` baru 0. Integration NOT RUN (tidak ada Postgres lokal).
+- **Berikutnya:** Kenzo uji manual + review akhir, push sendiri, lalu `PLANAUDITKEAMANAN.md`.
+- **File Changelog:** [`2026-12-13_audit_uang_closing.md`](.changelog/2026-12-13_audit_uang_closing.md).
+
+### Checkpoint 2: PLANAUDITUANG Fase 4 — Hitungan Uang Bebas Seragam (2026-12-12 22:55 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-12 22:55 WIB)`
 - **Agent:** Claude Code
 - **Capaian Utama:**
@@ -51,7 +61,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** commit oleh Kenzo, lalu fase PLANAUDITUANG berikutnya.
 - **File Changelog:** [`2026-12-12_audit_f4_uniform_free_money.md`](.changelog/2026-12-12_audit_f4_uniform_free_money.md).
 
-### Checkpoint 2: 4 Plan Perbaikan Hasil Audit Codebase (2026-12-12 21:58 WIB)
+### Checkpoint 3: 4 Plan Perbaikan Hasil Audit Codebase (2026-12-12 21:58 WIB)
 - **Status:** `Plan disetujui Kenzo (2026-12-12 22:15 WIB) — eksekusi IN PROGRESS`
 - **Agent:** Claude Code
 - **Capaian Utama:**
@@ -60,7 +70,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** Kenzo me-review dan menyetujui plan, lalu eksekusi dimulai dari `PLANAUDITUANG.md`.
 - **File Changelog:** [`2026-12-12_audit_fix_plans.md`](.changelog/2026-12-12_audit_fix_plans.md).
 
-### Checkpoint 3: Siklus Bulanan Berdasarkan Tanggal Gajian (2026-12-11 20:36 WIB)
+### Checkpoint 4: Siklus Bulanan Berdasarkan Tanggal Gajian (2026-12-11 20:36 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-11 21:14 WIB)`
 - **Agent:** Claude Code
 - **Capaian Utama:**
@@ -72,7 +82,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Belum dilakukan:** uji manual UI.
 - **File Changelog:** [`2026-12-11_payday_based_month_cycle.md`](.changelog/2026-12-11_payday_based_month_cycle.md).
 
-### Checkpoint 4: Perbaikan Integritas Uang, Validasi Sesi, Antrean Offline, RLS & Lint (2026-12-11 20:06 WIB)
+### Checkpoint 5: Perbaikan Integritas Uang, Validasi Sesi, Antrean Offline, RLS & Lint (2026-12-11 20:06 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-11 20:18 WIB)`
 - **Agent:** Claude Code
 - **Capaian Utama:**
@@ -84,22 +94,13 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Migrasi RLS `0005`:** dijalankan ke database asli atas izin Kenzo (2026-12-11 20:20 WIB).
 - **File Changelog:** [`2026-12-11_money_integrity_session_guard_and_offline_queue.md`](.changelog/2026-12-11_money_integrity_session_guard_and_offline_queue.md).
 
-### Checkpoint 5: Penyederhanaan Onboarding, Fix Premature Submit, Hydration & Redirect Guard (2026-12-01 21:50 WIB)
-- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-01 21:51 WIB)`
-- **Agent:** Antigravity
-- **Capaian Utama:**
-  1. **Opsi Pos Hanya `Pos Wajib` | `Kebutuhan` (`OnboardingWizard.tsx`, `BudgetTemplateManager.tsx`):** Menghapus opsi `Uang Bebas` dan kartu redundan karena `Sisa Uang Bebas` sudah tampil di progress bar dan pos `"Uang Bebas / Tabungan"` dibuat otomatis.
-  2. **Fix Premature Submit Langkah 2 → 3:** Memberi `key` unik pada tombol footer serta guard `if (step < 3)` di `handleComplete`.
-  3. **Redirect Guard & Idempotensi (`onboarding/page.tsx`, `actions/onboarding.ts`):** Redirect otomatis `/onboarding` → `/dashboard` bila `onboardingCompletedAt` sudah terisi, hydrate `initialTemplates`, dan proteksi idempoten pada `completeOnboarding`/`skipOnboarding`.
-  4. **Verifikasi Kualitas:** `tsc --noEmit` PASS (0 errors), `bun test` 122/122 PASS (637 expect calls across 11 suites), Turbopack build PASS (11/11 routes).
-- **File Changelog:** [`2026-12-01_onboarding_readonly_uang_bebas.md`](.changelog/2026-12-01_onboarding_readonly_uang_bebas.md).
-
 ---
 
 ## 📚 Rekapitulasi Arsip Milestone Lengkap
 
 | Milestone / Fase | Tanggal Selesai | Ringkasan Capaian Utama | Berkas Changelog |
 | :--- | :--- | :--- | :--- |
+| **Penyederhanaan Onboarding, Fix Premature Submit, Hydration & Redirect Guard** | 2026-12-01 | Opsi pos onboarding disederhanakan, submit prematur langkah 2→3 diperbaiki, redirect guard & idempotensi onboarding. | [`2026-12-01_onboarding_readonly_uang_bebas.md`](.changelog/2026-12-01_onboarding_readonly_uang_bebas.md) |
 | **Reveal Password Toggle, Konfirmasi Password & Nonaktif Autocomplete Auth** | 2026-12-01 | `PasswordInput` dengan toggle reveal, field konfirmasi password, dan suggestion browser dimatikan di halaman auth. | [`2026-12-01_auth_password_reveal_and_confirm.md`](.changelog/2026-12-01_auth_password_reveal_and_confirm.md) |
 | **Auth Neo-Brutalism + DotGrid, Full-Viewport Hero & ShapeGrid** | 2026-11-30 | Halaman login dan daftar bergaya Neo-Brutalism dengan latar DotGrid, hero landing setinggi layar dengan latar ShapeGrid. | [`2026-11-30_auth_brutalism_hero_shapegrid.md`](.changelog/2026-11-30_auth_brutalism_hero_shapegrid.md) |
 | **Neo-Brutalism Theme & Circular Theme Reveal** | 2026-11-29 | Warna terpusat di CSS variables semantik, tema Neo-Brutalism, dan transisi tema melingkar. | [`2026-11-29_neo_brutalism_semantic_colors_and_theme_transition.md`](.changelog/2026-11-29_neo_brutalism_semantic_colors_and_theme_transition.md) |
