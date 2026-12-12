@@ -170,13 +170,13 @@ flowchart TD
 ---
 
 ### [ ] Fase 6 — Sisa Kecil (No 27, 44, 46)
-> Delegasi: worker (Claude)
+> Delegasi: worker (Claude) *(dikerjakan lead karena disk tinggal ~3,5 GB, tidak cukup untuk worktree baru)*
 
-- [ ] **No 27:** top up tabungan memakai kunci idempoten dari klien (UUID per pengiriman form). Pengiriman ulang dengan kunci yang sama tidak menambah saldo. Bila butuh kolom baru, **berhenti dan laporkan ke lead**, karena itu butuh migrasi.
-- [ ] **No 44:** hapus wishlist yang mengembalikan uang ke tabungan ikut memperbarui snapshot hari ini lewat helper `lib/savings-snapshots.ts` yang sudah ada.
-- [ ] **No 46:** jalur lama `createMonthlyCycle` (`actions/months.ts:87`) memakai validasi yang sama dengan jalur baru, atau dihapus bila tidak dipanggil. `closeMonth` pilihan "simpan" mengembalikan angka sapuan yang benar (`actions/months.ts:405`).
-- [ ] Integration test untuk ketiganya.
-- [ ] Jalankan lint, typecheck, unit, dan integration test.
+- [x] **No 27:** top up tabungan memakai kunci idempoten dari klien (UUID per pengiriman form). Pengiriman ulang dengan kunci yang sama tidak menambah saldo. Bila butuh kolom baru, **berhenti dan laporkan ke lead**, karena itu butuh migrasi. *(Tanpa migrasi: kunci disimpan sebagai `id` snapshot `top_up`. Form Brankas menyimpan kunci sampai setoran terkonfirmasi atau nominal diubah.)*
+- [x] **No 44:** hapus wishlist yang mengembalikan uang ke tabungan ikut memperbarui snapshot hari ini lewat helper `lib/savings-snapshots.ts` yang sudah ada.
+- [x] **No 46:** jalur lama `createMonthlyCycle` (`actions/months.ts:87`) memakai validasi yang sama dengan jalur baru, atau dihapus bila tidak dipanggil. `closeMonth` pilihan "simpan" mengembalikan angka sapuan yang benar (`actions/months.ts:405`). *(Jalur lama dihapus karena tidak dipanggil.)*
+- [x] Integration test untuk ketiganya. *(Ditulis, belum dijalankan.)*
+- [ ] Jalankan lint, typecheck, unit, dan integration test. *(Lint 0 error, typecheck PASS, unit 175 pass / 32 skip / 0 fail; integration NOT RUN.)*
 
 ---
 
@@ -228,3 +228,4 @@ flowchart TD
 | 2026-12-12 22:24 | F1 di-commit: `dc6ba24`. F2 diintegrasikan + wiring `paidThisCycleByLiabilityId` di `page.tsx` (lead). Unit 184 tes 0 fail, typecheck PASS, lint 0 error (48 peringatan lama). Catatan worker: angka 0 di kartu Arus Kas netral (bukan hijau); ringkasan AI lain di modal tetap ter-cache sampai "Analisis Ulang". |
 | 2026-12-13 01:00 | F4 di-commit: `a5ed446`. F3 selesai oleh lead (`assertLoaded` di halaman, `onboarding/error.tsx`, login tidak lagi pura-pura sukses). Lint 0 error, typecheck PASS, unit 170 pass / 27 skip / 0 fail; integration NOT RUN (tidak ada Postgres lokal). Temuan `incomes.ts:501-524` dicatat ke Fase 3 `PLANAUDITKEAMANAN`. |
 | 2026-12-13 01:04 | F3 di-commit: `4d47aa7`. F5 selesai oleh lead. Lint 0 error, typecheck PASS, unit 175 pass / 29 skip / 0 fail; integration NOT RUN. |
+| 2026-12-13 01:06 | F5 di-commit: `30d5f8e`. F6 selesai oleh lead (tanpa worktree karena disk). Lint 0 error, typecheck PASS, unit 175 pass / 32 skip / 0 fail; integration NOT RUN. |

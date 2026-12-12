@@ -30,6 +30,8 @@ export type SnapshotSourceEvent =
   | "wishlist_withdraw";
 
 export interface RecordSavingsSnapshotParams {
+  /** ID baris dari klien; dipakai top up sebagai kunci idempoten (audit No 27). */
+  id?: string;
   userId: string;
   freeSavingsBalance: number;
   emergencyFundBalance: number;
@@ -56,6 +58,7 @@ export async function recordSavingsSnapshot(
   const [inserted] = await txOrDb
     .insert(savingsSnapshots)
     .values({
+      ...(params.id ? { id: params.id } : {}),
       userId: params.userId,
       snapshotDate,
       freeSavingsBalance: freeSavings,

@@ -696,6 +696,15 @@ export async function deleteWishlist(
             updatedAt: new Date(),
           })
           .where(eq(savingsAccount.userId, userId));
+
+        // Grafik tabungan ikut naik hari ini, sama seperti tarik dana wishlist (audit No 44).
+        await recordSavingsSnapshot(tx, {
+          userId,
+          freeSavingsBalance: savingsRow.balance + refundedAmount,
+          emergencyFundBalance: savingsRow.emergencyFundBalance,
+          deltaAmount: refundedAmount,
+          sourceEvent: "wishlist_withdraw",
+        });
       }
 
       // Hapus riwayat mutasi alokasi terkait

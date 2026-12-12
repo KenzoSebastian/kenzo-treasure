@@ -63,10 +63,7 @@ export { getActiveMonth, getAllMonths };
    ══════════════════════════════════════════════════════════════════════════════ */
 
 export async function createMonthlyCycle(
-  param1: string | CreateMonthInput,
-  param2?: number,
-  param3?: number,
-  explicitAllowUnclosed?: boolean
+  input: CreateMonthInput
 ): Promise<
   ActionResponse<{
     monthId: string;
@@ -76,39 +73,27 @@ export async function createMonthlyCycle(
     budgetShortfall: number;
   }>
 > {
-  let userId: string | null = null;
-  let year: number;
-  let monthIndex: number;
-  let explicitBaseSalary: number | undefined;
-  let customName: string | undefined;
-  let explicitStartDate: string | undefined;
-  let allowUnclosedPrevious = false;
-
-  if (typeof param1 === "string") {
-    userId = param1;
-    year = param2!;
-    monthIndex = param3!;
-    allowUnclosedPrevious = Boolean(explicitAllowUnclosed);
-  } else {
-    const parsed = createMonthSchema.safeParse(param1);
-    if (!parsed.success) {
-      return {
-        success: false,
-        error:
-          parsed.error.issues[0]?.message ??
-          "Input pembuatan bulan tidak valid",
-        fieldErrors: parsed.error.flatten().fieldErrors,
-      };
-    }
-    year = parsed.data.year;
-    monthIndex = parsed.data.monthIndex;
-    explicitBaseSalary = parsed.data.baseSalary;
-    customName = parsed.data.name;
-    explicitStartDate = parsed.data.startDate;
-    allowUnclosedPrevious = Boolean(parsed.data.allowUnclosedPrevious);
+  // Jalur lama `(userId, year, monthIndex)` dihapus (audit No 46): tidak dipanggil di mana pun
+  // dan melewati `createMonthSchema`, sehingga tahun/bulan tidak tervalidasi.
+  const parsed = createMonthSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error:
+        parsed.error.issues[0]?.message ?? "Input pembuatan bulan tidak valid",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
   }
+  const {
+    year,
+    monthIndex,
+    baseSalary: explicitBaseSalary,
+    name: customName,
+    startDate: explicitStartDate,
+  } = parsed.data;
+  const allowUnclosedPrevious = Boolean(parsed.data.allowUnclosedPrevious);
 
-  const resolvedUserId = await resolveAuthenticatedUserId(userId ?? undefined);
+  const resolvedUserId = await resolveAuthenticatedUserId();
   if (!resolvedUserId) {
     return {
       success: false,
@@ -402,17 +387,19 @@ export async function closeMonth(
         });
       }
 
+      // Pilihan "simpan" tidak menyapu apa pun, jadi angka yang dilaporkan juga 0 (audit No 46).
+      const swept = surplusAction === "sweep_to_savings" ? surplus : 0;
+
       await tx
         .update(months)
         .set({
           isClosed: true,
-          sweptAmount:
-            surplusAction === "sweep_to_savings" ? surplus : 0,
+          sweptAmount: swept,
           updatedAt: new Date(),
         })
         .where(eq(months.id, monthId));
 
-      return surplus;
+      return swept;
     });
 
     revalidateDashboardRoutes();

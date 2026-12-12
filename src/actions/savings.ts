@@ -15,8 +15,9 @@
  */
 
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/db";
-import { savingsAccount } from "@/db/schema";
+import { savingsAccount, savingsSnapshots } from "@/db/schema";
 import {
   transferEmergencyFundSchema,
   updateEmergencyTargetSchema,
@@ -315,9 +316,16 @@ export async function updateEmergencyFundTarget(
    4. SERVER ACTION: topUpFreeSavings (Setor Saldo Tabungan Bebas)
    ══════════════════════════════════════════════════════════════════════════════ */
 
+/**
+ * `requestId` adalah UUID per pengiriman form (audit No 27). Bila koneksi putus setelah setoran
+ * tersimpan, form menampilkan error dan pengguna mengirim ulang dengan ID yang sama. ID ini
+ * disimpan sebagai `id` snapshot `top_up`, sehingga kiriman ulang tidak menambah saldo lagi.
+ * Tidak butuh kolom baru: snapshot tidak pernah dihapus selain ikut terhapus bersama pengguna.
+ */
 export async function topUpFreeSavings(
   amount: number,
-  explicitUserId?: string
+  explicitUserId?: string,
+  requestId?: string
 ): Promise<ActionResponse<SavingsVaultSummary>> {
   try {
     const parsed = transferEmergencyFundSchema.safeParse({ amount });
@@ -329,6 +337,10 @@ export async function topUpFreeSavings(
       };
     }
 
+    if (requestId !== undefined && !z.string().uuid().safeParse(requestId).success) {
+      return { success: false, error: "ID pengiriman setoran tidak valid." };
+    }
+
     const userId = await resolveAuthenticatedUserId(explicitUserId);
     if (!userId) {
       return {
@@ -338,7 +350,21 @@ export async function topUpFreeSavings(
     }
 
     await db.transaction(async (tx) => {
+      // Kunci rekening dulu agar kiriman ganda dengan ID sama berjalan bergantian.
       const account = await lockSavingsAccount(tx, userId);
+
+      if (requestId) {
+        const [alreadySaved] = await tx
+          .select({ userId: savingsSnapshots.userId })
+          .from(savingsSnapshots)
+          .where(eq(savingsSnapshots.id, requestId))
+          .limit(1);
+        if (alreadySaved) {
+          if (alreadySaved.userId !== userId) throw new Error("REQUEST_ID_CONFLICT");
+          return;
+        }
+      }
+
       const newFree = account.balance + parsed.data.amount;
 
       await tx
@@ -355,6 +381,7 @@ export async function topUpFreeSavings(
         emergencyFundBalance: account.emergencyFundBalance,
         deltaAmount: parsed.data.amount,
         sourceEvent: "top_up",
+        id: requestId,
       });
     });
 
@@ -362,6 +389,9 @@ export async function topUpFreeSavings(
 
     return getSavingsAccount(userId);
   } catch (err) {
+    if (err instanceof Error && err.message === "REQUEST_ID_CONFLICT") {
+      return { success: false, error: "ID pengiriman setoran tidak valid." };
+    }
     console.error("Gagal menambah saldo tabungan bebas:", err);
     return {
       success: false,

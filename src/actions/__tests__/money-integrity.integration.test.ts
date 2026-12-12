@@ -586,6 +586,49 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
     });
   });
 
+  describe("sisa kecil (PLANAUDITUANG F6)", () => {
+    it("No 27: top up yang dikirim ulang dengan ID sama hanya menambah saldo sekali", async () => {
+      const requestId = crypto.randomUUID();
+      const results = await Promise.all(
+        Array.from({ length: 3 }, () => savings.topUpFreeSavings(250_000, undefined, requestId))
+      );
+      expect(results.every((r) => r.success)).toBe(true);
+      expect((await account()).balance).toBe(1_250_000);
+
+      // ID milik pengguna lain tidak bisa dipakai ulang.
+      sessionUserId = USER_B;
+      expect((await savings.topUpFreeSavings(250_000, undefined, requestId)).success).toBe(false);
+      expect((await account(USER_B)).balance).toBe(1_000_000);
+    });
+
+    it("No 44: hapus wishlist yang mengembalikan dana ikut mencatat snapshot hari ini", async () => {
+      const [wish] = await db
+        .insert(t.wishlists)
+        .values({ userId: USER_A, name: "Laptop", targetAmount: 900_000, savedAmount: 300_000 })
+        .returning();
+      const removed = await wishlistActions.deleteWishlist(wish.id);
+      if (!removed.success) throw new Error(removed.error);
+
+      const snaps = await db
+        .select()
+        .from(t.savingsSnapshots)
+        .where(orm.eq(t.savingsSnapshots.userId, USER_A));
+      expect(snaps.at(-1)).toMatchObject({
+        freeSavingsBalance: 1_300_000,
+        deltaAmount: 300_000,
+        sourceEvent: "wishlist_withdraw",
+      });
+    });
+
+    it("No 46: tutup buku pilihan simpan melaporkan sapuan 0", async () => {
+      const { month } = await seedMonth();
+      const closed = await monthActions.closeMonth({ monthId: month.id, surplusAction: "keep" });
+      if (!closed.success) throw new Error(closed.error);
+      expect(closed.data.sweptAmount).toBe(0);
+      expect((await account()).balance).toBe(1_000_000);
+    });
+  });
+
   describe("tanggal & siklus (PLANAUDITUANG F5)", () => {
     it("No 24: pemasukan di luar siklus ditolak saat dibuat dan diedit", async () => {
       const { month } = await seedMonth();

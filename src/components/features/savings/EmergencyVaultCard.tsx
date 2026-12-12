@@ -49,6 +49,7 @@ import {
   withdrawFromEmergencyFund,
   topUpFreeSavings,
 } from "@/actions/savings";
+import { createClientTransactionId } from "@/lib/offline-transaction-queue";
 import { cn } from "@/lib/utils";
 import type { SavingsVaultSummary } from "@/types/savings";
 
@@ -79,6 +80,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
   const [doubleConfirmed, setDoubleConfirmed] = React.useState(false);
   const [allowOverTarget, setAllowOverTarget] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const topUpRequestIdRef = React.useRef<string | null>(null);
   const [isPending, startTransition] = React.useTransition();
 
   const safetyMonthsLabel = vault.safetyMonths.toLocaleString("id-ID", {
@@ -144,11 +146,19 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
           `${formatRupiah(numericAmount)} ditarik dari Dana Darurat ke Tabungan Bebas`
         );
       } else {
-        const res = await topUpFreeSavings(numericAmount);
+        // ID dipertahankan selama setoran belum terkonfirmasi, jadi kirim ulang setelah error
+        // koneksi tidak menambah saldo dua kali (audit No 27).
+        topUpRequestIdRef.current ??= createClientTransactionId();
+        const res = await topUpFreeSavings(
+          numericAmount,
+          undefined,
+          topUpRequestIdRef.current
+        );
         if (!res.success) {
           setErrorMsg(res.error);
           return;
         }
+        topUpRequestIdRef.current = null;
         toast.success(
           `+${formatRupiah(numericAmount)} ditambahkan ke Saldo Tabungan Bebas`
         );
@@ -276,6 +286,8 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
                       : ""
                   }
                   onChange={(e) => {
+                    // Nominal berubah berarti setoran baru, jadi butuh ID pengiriman baru.
+                    topUpRequestIdRef.current = null;
                     setAmountRaw(String(parseRupiah(e.target.value)));
                     setErrorMsg(null);
                   }}
