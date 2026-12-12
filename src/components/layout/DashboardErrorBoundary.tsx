@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AlertCircle, RefreshCw, Home, LifeBuoy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,12 +21,16 @@ export function DashboardErrorBoundary({
   error,
   reset,
 }: DashboardErrorBoundaryProps) {
-  const [isResetting, setIsResetting] = React.useState(false);
+  const router = useRouter();
+  const [isResetting, startRetry] = React.useTransition();
 
+  // `reset()` saja hanya merender ulang hasil server yang sudah gagal. Error database perlu
+  // `router.refresh()` agar Server Component mengambil data lagi (review akhir PLANAUDITUANG).
   const handleRetry = () => {
-    setIsResetting(true);
-    reset();
-    setTimeout(() => setIsResetting(false), 1000);
+    startRetry(() => {
+      router.refresh();
+      reset();
+    });
   };
 
   return (

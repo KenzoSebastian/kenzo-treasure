@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { getCachedAuthenticatedSession } from "@/lib/queries/auth";
 import { getWishlists } from "@/lib/queries/wishlists";
 import { getSavingsAccount } from "@/lib/queries/savings";
-import { assertLoaded } from "@/lib/queries/assert-loaded";
+import { assertLoaded, assertSessionReadable } from "@/lib/queries/assert-loaded";
 import { WishlistGrid } from "@/components/features/wishlists";
 
 export const metadata = {
@@ -14,6 +14,7 @@ export const metadata = {
 
 export default async function WishlistsPage() {
   const sessionRes = await getCachedAuthenticatedSession();
+  assertSessionReadable(sessionRes);
   const userId = sessionRes.success ? sessionRes.data.userId : undefined;
 
   const [wishlistsRes, savingsRes] = userId

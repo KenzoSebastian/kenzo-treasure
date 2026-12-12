@@ -229,6 +229,9 @@ export async function login(
     // Jangan pura-pura sukses dengan profil kosong (audit No 8): `onboardingCompletedAt: null`
     // palsu mengirim pengguna lama ke wizard onboarding, yang bisa menimpa gaji & template aslinya.
     console.error("Gagal memeriksa profil saat login:", dbError);
+    // Cookie sesi sudah terpasang oleh `signInWithPassword`; lepas lagi agar pengguna tidak
+    // setengah masuk dan diarahkan ke dashboard yang datanya belum bisa dibaca.
+    await supabase.auth.signOut().catch(() => undefined);
     return {
       success: false,
       error: "Gagal memuat profil. Periksa koneksi lalu coba masuk lagi.",

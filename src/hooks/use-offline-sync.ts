@@ -54,6 +54,11 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
       if (!userId || isFlushingRef.current) return null;
       isFlushingRef.current = true;
       try {
+        const failedBefore = new Set(
+          readQueue(userId)
+            .filter((item) => item.status === "failed")
+            .map((item) => item.payload.clientId)
+        );
         const result = await flushQueue(userId, createTransaction, {
           includeFailed,
         });
@@ -61,8 +66,13 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
           const sentInfo = result.sent > 0 ? `, ${result.sent} terkirim` : "";
           // Sebut alasan penolakan (audit No 25), misalnya tanggal di luar siklus yang masih
           // terbuka. Rincian per transaksi tetap ada di daftar banner offline.
-          const reason = readQueue(userId).find(
+          const failedNow = readQueue(userId).filter(
             (item) => item.status === "failed" && item.error
+          );
+          // Utamakan penolakan dari pengiriman ini, bukan sisa penolakan lama di antrean.
+          const reason = (
+            failedNow.find((item) => !failedBefore.has(item.payload.clientId)) ??
+            failedNow[0]
           )?.error;
           toast.error(
             `${result.failed} transaksi offline ditolak server${sentInfo}`,

@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getCachedAuthenticatedSession } from "@/lib/queries/auth";
 import { getSavingsAccount } from "@/lib/queries/savings";
-import { assertLoaded } from "@/lib/queries/assert-loaded";
+import { assertLoaded, assertSessionReadable } from "@/lib/queries/assert-loaded";
 import { EmergencyVaultCard } from "@/components/features/savings";
 import type { SavingsVaultSummary } from "@/types/savings";
 
@@ -15,6 +15,7 @@ export const metadata = {
 
 export default async function VaultPage() {
   const sessionRes = await getCachedAuthenticatedSession();
+  assertSessionReadable(sessionRes);
   const userId = sessionRes.success ? sessionRes.data.userId : undefined;
 
   const savingsRes = userId

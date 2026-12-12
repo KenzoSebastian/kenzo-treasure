@@ -14,6 +14,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCachedAuthenticatedSession } from "@/lib/queries/auth";
 import { getUserFinanceSetup } from "@/lib/queries/settings";
+import { assertSessionReadable } from "@/lib/queries/assert-loaded";
 import { OnboardingWizard } from "@/components/features/onboarding";
 
 export const metadata: Metadata = {
@@ -24,6 +25,7 @@ export const metadata: Metadata = {
 
 export default async function OnboardingPage() {
   const sessionResult = await getCachedAuthenticatedSession();
+  assertSessionReadable(sessionResult);
   if (!sessionResult.success) {
     redirect("/login");
   }

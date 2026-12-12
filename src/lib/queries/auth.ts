@@ -78,9 +78,12 @@ export const getCachedAuthenticatedSession = cache(
         };
       }
       console.error("Gagal memverifikasi sesi terautentikasi:", err);
+      // `retryable` membedakan "database gagal dibaca" dari "belum login", supaya halaman
+      // tidak merender saldo Rp 0 seolah pengguna anonim (review akhir PLANAUDITUANG).
       return {
         success: false,
         error: "Gagal membaca sesi pengguna.",
+        retryable: true,
       };
     }
   }

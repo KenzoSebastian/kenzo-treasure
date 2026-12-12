@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getCachedAuthenticatedSession } from "@/lib/queries/auth";
+import { assertSessionReadable } from "@/lib/queries/assert-loaded";
 import {
   getUserBudgetTemplates,
   getUserFinanceSetup,
@@ -20,6 +21,7 @@ export const metadata = {
 
 export default async function SettingsPage() {
   const sessionRes = await getCachedAuthenticatedSession();
+  assertSessionReadable(sessionRes);
   const userId = sessionRes.success ? sessionRes.data.userId : undefined;
 
   // Error baca dibiarkan terlempar ke `error.tsx` (audit No 8). Form Pengaturan tidak boleh

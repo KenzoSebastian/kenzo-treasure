@@ -22,7 +22,7 @@
  *    - Membersihkan transaksi yang sudah di-soft-delete dan melewati window undo.
  */
 
-import { eq, and, lt, ne } from "drizzle-orm";
+import { eq, and, asc, desc, lt, ne } from "drizzle-orm";
 import { db } from "@/db";
 import {
   transactions,
@@ -93,7 +93,10 @@ async function findCategoryInCycleOfDate(
         eq(budgetCategories.name, origin.name),
         ne(budgetCategories.id, origin.categoryId)
       )
-    );
+    )
+    // Siklus berbagi tanggal gajian (`lastEntryDate` = awal siklus berikutnya); pilih yang
+    // terbaru agar hasilnya pasti, sama seperti pencatatan pada hari gajian.
+    .orderBy(desc(months.year), desc(months.monthIndex), asc(budgetCategories.sortOrder));
 
   for (const category of candidates) {
     if (category.group !== origin.group) continue;

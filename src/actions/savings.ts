@@ -355,12 +355,23 @@ export async function topUpFreeSavings(
 
       if (requestId) {
         const [alreadySaved] = await tx
-          .select({ userId: savingsSnapshots.userId })
+          .select({
+            userId: savingsSnapshots.userId,
+            sourceEvent: savingsSnapshots.sourceEvent,
+            deltaAmount: savingsSnapshots.deltaAmount,
+          })
           .from(savingsSnapshots)
           .where(eq(savingsSnapshots.id, requestId))
           .limit(1);
         if (alreadySaved) {
-          if (alreadySaved.userId !== userId) throw new Error("REQUEST_ID_CONFLICT");
+          // Hanya kiriman ulang yang identik dianggap sudah tersimpan.
+          if (
+            alreadySaved.userId !== userId ||
+            alreadySaved.sourceEvent !== "top_up" ||
+            alreadySaved.deltaAmount !== parsed.data.amount
+          ) {
+            throw new Error("REQUEST_ID_CONFLICT");
+          }
           return;
         }
       }

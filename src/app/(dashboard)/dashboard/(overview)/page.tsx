@@ -52,7 +52,7 @@ import {
   DashboardMonthShell,
 } from "@/components/features/months";
 import { getAllTimeframeSnapshots } from "@/lib/queries/savings-snapshots";
-import { assertLoaded } from "@/lib/queries/assert-loaded";
+import { assertLoaded, assertSessionReadable } from "@/lib/queries/assert-loaded";
 import {
   DashboardHubCard,
   WealthHeroCard,
@@ -80,6 +80,7 @@ export default async function DashboardPage(props: DashboardPageProps) {
   const selectedMonthId = searchParams?.month;
 
   const sessionRes = await getCachedAuthenticatedSession();
+  assertSessionReadable(sessionRes);
   const userId = sessionRes.success ? sessionRes.data.userId : undefined;
   const firstName = sessionRes.success
     ? sessionRes.data.name.split(" ")[0] || "Pengguna"

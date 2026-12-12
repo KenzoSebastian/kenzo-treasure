@@ -338,7 +338,6 @@ export async function recordInstallmentPayment(
     const {
       liabilityId,
       amount,
-      transactionId,
       monthId,
       method,
       description,
@@ -347,15 +346,17 @@ export async function recordInstallmentPayment(
     } = parsed.data;
 
     // Audit No 4: tanpa bulan, pembayaran tidak punya pos untuk dicatat, sehingga
-    // `paidAmount` naik tanpa satu pun transaksi. Jalur `transactionId` (transaksi sudah ada)
-    // tetap dilayani apa adanya.
-    if (!monthId && !transactionId) {
+    // `paidAmount` naik tanpa satu pun transaksi. Jalur lama `transactionId` juga dihapus
+    // (review akhir PLANAUDITUANG): ia menaikkan `paidAmount` tanpa memeriksa transaksinya ada,
+    // milik pengguna, atau sudah terhitung, sehingga 3 panggilan dengan UUID acak bisa melunasi utang.
+    // Kolom `transactionId` di input kini diabaikan; pembayaran selalu lewat pos bulan.
+    if (!monthId) {
       throw new Error("MONTH_REQUIRED");
     }
 
     const updatedRecord = await db.transaction(async (tx) => {
       // Jalur terintegrasi bulan berjalan (sinkron ke transactions + budget_categories)
-      if (monthId && !transactionId) {
+      {
         const targetMonth = await lockOpenMonth(tx, monthId, userId);
 
         const cycle = await getMonthCycle(tx, userId, targetMonth);
@@ -587,59 +588,6 @@ export async function recordInstallmentPayment(
 
         return txResult.updatedLiability;
       }
-
-      // Jalur langsung tanpa monthId (tetap memakai FOR UPDATE & guard anti-overpayment)
-      const [existing] = await tx
-        .select()
-        .from(liabilities)
-        .where(
-          and(eq(liabilities.id, liabilityId), eq(liabilities.userId, userId))
-        )
-        .for("update");
-
-      if (!existing) {
-        throw new Error("NOT_FOUND");
-      }
-
-      const remainingDebt = Math.max(
-        0,
-        existing.totalAmount - existing.paidAmount
-      );
-
-      if (existing.isSettled || remainingDebt <= 0) {
-        throw new Error("LIABILITY_ALREADY_SETTLED");
-      }
-
-      if (amount > remainingDebt) {
-        throw new Error("LIABILITY_OVERPAYMENT");
-      }
-
-      const nextPaidAmount = existing.paidAmount + amount;
-      const nextIsSettled = nextPaidAmount >= existing.totalAmount;
-
-      const [updated] = await tx
-        .update(liabilities)
-        .set({
-          paidAmount: nextPaidAmount,
-          isSettled: nextIsSettled,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(eq(liabilities.id, liabilityId), eq(liabilities.userId, userId))
-        )
-        .returning();
-
-      if (nextIsSettled) {
-        await tx
-          .update(budgetCategories)
-          .set({
-            isTemporary: true,
-            updatedAt: new Date(),
-          })
-          .where(eq(budgetCategories.liabilityId, liabilityId));
-      }
-
-      return updated;
     });
 
     revalidateDashboardRoutes();
@@ -904,14 +852,20 @@ export async function updateLiability(
         } else {
           // SC-05, sama dengan pembuatan bulan: target = min(cicilan, sisa pokok di awal siklus).
           // Sisa pokok awal siklus = pokok sekarang + yang sudah dibayar lewat pos ini siklus ini.
+          // Target tidak boleh turun di bawah yang sudah dibelanjakan siklus ini (review akhir
+          // PLANAUDITUANG): cicilan 200 rb yang sudah dibayar lalu diubah ke 100 rb tidak boleh
+          // mengembalikan 100 rb yang sudah terpakai ke Uang Bebas.
           const nextTarget = isFinancialChange
-            ? calculateAllocatedInstallmentTarget({
-                id: updatedRow.id,
-                name: nextName,
-                monthlyPayment: nextMonthly,
-                totalAmount: nextTotal,
-                paidAmount: Math.max(0, nextPaid - spent),
-              })
+            ? Math.max(
+                spent,
+                calculateAllocatedInstallmentTarget({
+                  id: updatedRow.id,
+                  name: nextName,
+                  monthlyPayment: nextMonthly,
+                  totalAmount: nextTotal,
+                  paidAmount: Math.max(0, nextPaid - spent),
+                })
+              )
             : linkedCat.targetBudget;
           const delta = nextTarget - linkedCat.targetBudget;
           if (delta > 0) {
