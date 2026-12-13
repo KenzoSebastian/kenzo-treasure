@@ -26,7 +26,7 @@ dist/
 next-env.d.ts
 
 # 4. PWA / Service Worker Generated Artifacts (@ducanh2912/next-pwa)
-public/sw.js
+# public/sw.js ditulis manual agar fitur offline aktif di produksi, jadi tetap di-track git.
 public/workbox-*.js
 public/worker-*.js
 public/fallback-*.js

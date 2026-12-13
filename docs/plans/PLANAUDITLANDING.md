@@ -1,8 +1,9 @@
 # PLANAUDITLANDING — Landing Page Jujur & Fitur yang Dijanjikan (Audit 11 Des 2026)
 
-> **Status:** PROPOSED
+> **Status:** IN PROGRESS
 > **Goal:** Setiap klaim di landing page benar untuk aplikasi saat ini, fitur yang memang layak dijanjikan dibuat sungguhan, dan pilihan form yang tidak berfungsi dihapus.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-12)
+> **Persetujuan & Baseline:** K1 disetujui Kenzo (2026-12-12); K2–K8 serta pelaksanaan & 2 reviewer oleh Antigravity disetujui Kenzo pada 2026-12-13 18:33 WIB (baseline `4976b54`).
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
 > **Sumber temuan:** [`docs/review/AUDIT_CODEBASE.md`](../review/AUDIT_CODEBASE.md), nomor 9, 13–16, 29, 31–33, 53, 54.
 > **Urutan antar-plan:** dimulai setelah [`PLANAUDITKEAMANAN.md`](PLANAUDITKEAMANAN.md) di-review Ken. Fase 3 memakai kuota AI dari plan itu.
@@ -34,13 +35,13 @@
 | # | Topik | Rekomendasi | Status |
 |---|---|---|---|
 | K1 | No 9: dua pilihan form yang tidak berfungsi | **Hapus keduanya** beserta field skemanya | **Disetujui Ken (2026-12-12)** |
-| K2 | No 13: tombol Batal setelah simpan | **Buat di aplikasi.** Setelah pengeluaran tersimpan, toast menampilkan tombol "Batal" selama 5 detik yang menghapus transaksi itu lewat `softDeleteTransaction`. Untuk transaksi yang masih di antrean offline, Batal mengeluarkannya dari antrean | Menunggu approval plan |
-| K3 | No 14: data ke Google Gemini | Dialog Evaluasi AI **tidak lagi mengirim otomatis**. Ada layar penjelasan (data apa yang dikirim ke Google Gemini) dan tombol "Kirim ke AI". Persetujuan diingat di perangkat. Landing ditulis terus terang | Menunggu approval plan |
-| K4 | No 15: offline | Teks diubah menjadi "Catat pengeluaran saat sinyal putus, terkirim otomatis saat online kembali". `public/sw.js` dicek di Fase 0: bila ditulis tangan, dikeluarkan dari `.gitignore` agar ikut ter-deploy | Menunggu approval plan |
-| K5 | No 16: Excel | Label tombol jadi "Unduh CSV", teks landing menyebut CSV untuk pos dan transaksi serta JSON untuk cadangan lengkap. Tidak membuat file Excel asli | Menunggu approval plan |
-| K6 | No 29: Backup Penuh | Ganti nama jadi "Cadangan Data (JSON)", tambahkan riwayat snapshot tabungan dan transaksi terhapus. Fitur pulihkan **di luar cakupan** plan ini | Menunggu approval plan |
-| K7 | No 33: ikon aplikasi | Buat ikon PNG 192, 512, dan `apple-touch-icon` dari SVG yang ada **hanya bila** alat konversi sudah tersedia tanpa dependensi baru. Bila tidak, lapor ke Ken | Menunggu approval plan |
-| K8 | No 32: siklus gajian | Ditampilkan sebagai salah satu fitur utama di landing | Menunggu approval plan |
+| K2 | No 13: tombol Batal setelah simpan | **Buat di aplikasi.** Setelah pengeluaran tersimpan, toast menampilkan tombol "Batal" selama 5 detik yang menghapus transaksi itu lewat `softDeleteTransaction`. Untuk transaksi yang masih di antrean offline, Batal mengeluarkannya dari antrean | **Disetujui Ken (2026-12-13)** |
+| K3 | No 14: data ke Google Gemini | Dialog Evaluasi AI **tidak lagi mengirim otomatis**. Ada layar penjelasan (data apa yang dikirim ke Google Gemini) dan tombol "Kirim ke AI". Persetujuan diingat di perangkat. Landing ditulis terus terang | **Disetujui Ken (2026-12-13)** |
+| K4 | No 15: offline | Teks diubah menjadi "Catat pengeluaran saat sinyal putus, terkirim otomatis saat online kembali". `public/sw.js` dicek di Fase 0: bila ditulis tangan, dikeluarkan dari `.gitignore` agar ikut ter-deploy | **Disetujui Ken (2026-12-13)** |
+| K5 | No 16: Excel | Label tombol jadi "Unduh CSV", teks landing menyebut CSV untuk pos dan transaksi serta JSON untuk cadangan lengkap. Tidak membuat file Excel asli | **Disetujui Ken (2026-12-13)** |
+| K6 | No 29: Backup Penuh | Ganti nama jadi "Cadangan Data (JSON)", tambahkan riwayat snapshot tabungan dan transaksi terhapus. Fitur pulihkan **di luar cakupan** plan ini | **Disetujui Ken (2026-12-13)** |
+| K7 | No 33: ikon aplikasi | Buat ikon PNG 192, 512, dan `apple-touch-icon` dari SVG yang ada **hanya bila** alat konversi sudah tersedia tanpa dependensi baru. Bila tidak, lapor ke Ken | **Disetujui Ken (2026-12-13)** |
+| K8 | No 32: siklus gajian | Ditampilkan sebagai salah satu fitur utama di landing | **Disetujui Ken (2026-12-13)** |
 
 ---
 
@@ -80,13 +81,32 @@ flowchart TD
 ## 3. Rincian Fase & Checklist Eksekusi
 
 ### [ ] Fase 0 — Inventaris Klaim & sw.js
-> Delegasi: tidak
+> Delegasi: tidak (Baseline `4976b54`, 2026-12-13 18:37 WIB: typecheck PASS, lint 0 error / 49 warning lama, unit test 263 pass / 90 skip / 0 fail, Tailwind v4 106 file `.tsx`: 0 non-kanonikal / 0 konflik)
 
-- [ ] `git status --short` bersih, catat commit awal.
-- [ ] Baseline lint, typecheck, unit test, dan audit Tailwind kanonikal.
-- [ ] Inventaris semua kalimat landing yang menyebut: Batal/undo, pihak ketiga, offline/sinyal, Excel/CSV/backup, awal/akhir bulan, proporsional, otomatis, enkripsi, "tidak ada orang lain", nama Kenzo, "7 pos". Tulis tabelnya (file, baris, kalimat lama, kalimat baru) di bawah fase ini sebagai acuan F5.
-- [ ] Cek `public/sw.js`: ditulis tangan atau hasil build. Bila ditulis tangan, hapus baris `public/sw.js` dari `.gitignore` (Keputusan K4).
-- [ ] Commit: `chore: track service worker and inventory landing claims`.
+- [x] `git status --short` bersih, catat commit awal (`4976b54`).
+- [x] Baseline lint, typecheck, unit test, dan audit Tailwind kanonikal.
+- [x] Inventaris semua kalimat landing yang menyebut: Batal/undo, pihak ketiga, offline/sinyal, Excel/CSV/backup, awal/akhir bulan, proporsional, otomatis, enkripsi, "tidak ada orang lain", nama Kenzo, "7 pos". Tulis tabelnya (file, baris, kalimat lama, kalimat baru) di bawah fase ini sebagai acuan F5.
+- [x] Cek `public/sw.js`: ditulis tangan (29 baris), jadi dikeluarkan dari `.gitignore` agar ikut ter-deploy; file `public/sw.js` tidak diubah isinya.
+- [x] Commit: `chore: track service worker and inventory landing claims`.
+
+#### Tabel Inventaris Klaim, Anchor & Metadata (14 Berkas Acuan F5)
+
+| # | Berkas | Baris | Klaim / Bagian Lama | Arah Perbaikan F5 |
+|---|---|---|---|---|
+| 1 | `src/components/features/landing/LandingNavbar.tsx` | 61, 87–89 | Menu `Cara Kerja -> #cara-kerja` (menuju Masalah & Solusi) | Tetap `#cara-kerja`, target `id="cara-kerja"` dipindah ke `WorkflowSection.tsx` |
+| 2 | `src/components/features/landing/HeroSection.tsx` | 47–48, 194 | "di awal bulan", "secara otomatis", cicilan "Selesai otomatis" | Ganti ke siklus gajian, hitung sisa langsung, dan cicilan dibayar & ditandai lunas sesuai progres (K8) |
+| 3 | `src/components/features/landing/MetricsStrip.tsx` | 10, 22 | "di awal bulan", "tidak pernah dibagikan ke pihak ketiga" | Ganti ke awal siklus gajian, tanpa pelacak iklan, dan AI opsional ke Google Gemini hanya saat disetujui |
+| 4 | `src/components/features/landing/ProblemSolutionSection.tsx` | 35, 39, 43, 47, 52 | `id="cara-kerja"`, janji Excel/CSV, kalimat bonus & cicilan implisit | Ubah `id` ke `masalah-solusi`, jujur soal CSV/JSON & Bayar Ekstra cicilan + template anggaran |
+| 5 | `src/components/features/landing/WorkflowSection.tsx` | 16–34, 39, 49–50 | Belum punya `id="cara-kerja"`, "di awal/akhir bulan", bonus "otomatis", AI langsung | Tambah `id="cara-kerja"`, pakai siklus gajian, template anggaran, Bayar Ekstra, buka kembali bulan, dan AI atas permintaan |
+| 6 | `src/components/features/landing/BentoFeatures.tsx` | 19–22, 30, 41, 74, 93 | "awal/akhir bulan", bonus "proporsional", AI otomatis | Jelaskan siklus gajian, bonus 100% ke Uang Bebas, tab Analitik, AI atas permintaan & persetujuan (5×/hari) |
+| 7 | `src/components/features/landing/MobileShowcase.tsx` | 76–79, 206–214 | Contoh HP Batal 5 detik (kini nyata lewat F2) | Pertahankan & selaraskan copy Batal 5 detik untuk online dan antrean offline |
+| 8 | `src/components/features/landing/SecuritySection.tsx` | 22, 27, 32, 47–48 | "enkripsi ketat", "Excel atau CSV", "tanpa sinyal", "tanpa campur tangan pihak ketiga" | Jujur: HTTPS + autentikasi Supabase & akses terisolasi per akun, unduh CSV & cadangan JSON, antrean offline saat sinyal putus, tanpa pelacak iklan + Google Gemini hanya atas persetujuan |
+| 9 | `src/components/features/landing/ComparisonTable.tsx` | 37, 73, 91 | "Otomatis menambah belanja & tabungan", "Excel / CSV", "AI otomatis tersedia" | Sesuaikan ke siklus gajian + bonus 100% Uang Bebas, ekspor CSV & JSON, dan AI atas persetujuan + Analitik |
+| 10 | `src/components/features/landing/FaqAccordion.tsx` | 22, 28, 34, 40, 44–46 | "tidak ada orang lain yang dapat melihat", "Excel atau CSV" | Isolasi akun aplikasi + HTTPS (pengelola DB tetap memiliki akses administratif), Batal 5 detik, CSV + cadangan JSON |
+| 11 | `src/components/features/landing/LandingFooter.tsx` | 60, 67, 90 | "setiap bulan", "Privasi Terenkripsi", `#cara-kerja` | Sesuaikan ke siklus gajian dan "Privasi Terisolasi per Akun", `#cara-kerja` tetap ke `WorkflowSection` |
+| 12 | `src/app/page.tsx` | 15–18 | Metadata landing: "bulanan", "menabung otomatis" | Sesuaikan copy metadata agar menyebut siklus gajian & bebas iklan tanpa klaim berlebihan |
+| 13 | `src/app/layout.tsx` | 16–37 | "independen untuk Kenzo Sebastian", themeColor lama, tanpa ikon PNG | Copy umum untuk semua pengguna, themeColor `#faf9f6`/`#141210`, tambah `icons` PNG & `apple-touch-icon` |
+| 14 | `public/manifest.json` & `public/icons/*` | 2–26 | "7 pos anggaran wajib", warna `#09090b`, hanya ikon SVG | Hapus "7 pos anggaran wajib", pakai warna tema baru `#faf9f6`/`#c2410c`, tambah ikon PNG 192/512 & selaraskan warna SVG |
 
 ---
 
