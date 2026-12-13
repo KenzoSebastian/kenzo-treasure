@@ -210,10 +210,17 @@ flowchart TD
 ### [ ] Fase 7 — Audit Dependensi (No 52)
 > Delegasi: tidak
 
-- [ ] Jalankan `bun audit` dan kelompokkan per paket langsung yang menariknya.
-- [ ] Untuk tiap paket langsung, cek dokumentasi resmi dan changelog versi perbaikan. Update hanya bila memenuhi Keputusan K5.
-- [ ] Jalankan lint, typecheck, unit, dan build setelah update.
-- [ ] Catat sisa peringatan yang tidak diperbaiki beserta alasannya di laporan akhir.
+- [x] Jalankan `bun audit` dan kelompokkan per paket langsung yang menariknya. Awal: 33 peringatan (1 critical, 11 high, 18 moderate, 3 low).
+- [x] Untuk tiap paket langsung, cek dokumentasi resmi dan changelog versi perbaikan. Update hanya bila memenuhi Keputusan K5. Hanya 2 paket langsung yang rentan:
+  - `postcss` 8.5.3 → **8.5.29** (pin exact; CHANGELOG resmi 8.5.4–8.5.29 hanya perbaikan bug/keamanan; versi yang sama sudah dipakai `@tailwindcss/postcss` dan `shadcn`). Menutup 4 advisory postcss.
+  - `zod` langsung sudah 4.6.7 (aman, advisory `<4.6.6`). Yang rentan adalah salinan `zod@3.25.76` milik `shadcn`/MCP SDK.
+- [x] Jalankan lint, typecheck, unit, dan build setelah update: semua PASS. `bun audit` akhir: 29 peringatan (1 critical, 9 high, 16 moderate, 3 low).
+- [x] Catat sisa peringatan yang tidak diperbaiki beserta alasannya di laporan akhir. Semua sisa adalah paket turunan. Sesuai K5, tidak dipaksa lewat `overrides`:
+  - `@google/genai` → `@modelcontextprotocol/sdk`: `hono`, `@hono/node-server`, `express`/`body-parser`/`qs`, `ajv`/`fast-uri`, `zod@3`. Ini kode server dan klien MCP yang tidak dijalankan aplikasi; aplikasi hanya memanggil Gemini.
+  - `shadcn` (CLI pembuat komponen): `undici`, `systeminformation`, `minimatch`, `execa`/`cross-spawn`, `zod@3`. Hanya jalan saat menambah komponen.
+  - `drizzle-kit` (dev): `esbuild@0.18.20`. Advisory-nya untuk dev server esbuild, yang tidak dipakai.
+  - Satu-satunya critical (`cross-spawn`) dan `systeminformation` hanya berlaku di Windows, jadi tidak memenuhi syarat override K5 (kritis dan berlaku di macOS/Linux).
+  - Opsi lanjutan bila Ken mau: `bun audit fix` menaikkan paket turunan dalam rentang induknya (tanpa override). Opsi ini di luar K5, jadi tidak dijalankan.
 
 ---
 
@@ -260,4 +267,5 @@ flowchart TD
 |---|---|---|---|
 | Persiapan | Lead | `c21ea7d` | Integration dipindah ke database `kenzo_test` (keputusan Ken 2026-12-13) |
 | F0 | Lead | `935d004` | typecheck PASS, lint 0 error, integration 34/34 PASS |
-| F1 | Worker Claude `claude-opus-5-5` (effort high) | (commit F1) | typecheck PASS, lint 0 error, unit 0 fail, integration 43/43 PASS |
+| F1 | Worker Claude `claude-opus-5-5` (effort high) | `8bab9ea` | typecheck PASS, lint 0 error, unit 0 fail, integration 43/43 PASS (dijalankan ulang lead) |
+| F7 | Lead | (commit F7) | typecheck PASS, lint 0 error, unit 0 fail, build PASS, `bun audit` 33 → 29 |
