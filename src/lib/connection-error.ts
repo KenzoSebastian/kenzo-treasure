@@ -13,18 +13,33 @@ const CONNECTION_ERROR_CODES = new Set([
   "CONNECTION_DESTROYED",
 ]);
 
+/** SQLSTATE PostgreSQL untuk pelanggaran constraint unik. */
+const UNIQUE_VIOLATION = "23505";
+
 /**
- * `true` bila server gagal menjangkau database, bukan karena datanya ditolak.
- * Drizzle membungkus error postgres.js di `cause`, sehingga rantainya ikut diperiksa.
+ * Kode error di sepanjang rantai `cause`. Drizzle membungkus error postgres.js di `cause`,
+ * sehingga kode aslinya tidak ada di error terluar.
  */
-export function isConnectionError(error: unknown): boolean {
+function errorCodes(error: unknown): string[] {
+  const codes: string[] = [];
   let current = error;
   for (let depth = 0; depth < 5 && current instanceof Error; depth++) {
     const code = (current as Error & { code?: unknown }).code;
-    if (typeof code === "string" && CONNECTION_ERROR_CODES.has(code)) {
-      return true;
-    }
+    if (typeof code === "string") codes.push(code);
     current = current.cause;
   }
-  return false;
+  return codes;
+}
+
+/** `true` bila server gagal menjangkau database, bukan karena datanya ditolak. */
+export function isConnectionError(error: unknown): boolean {
+  return errorCodes(error).some((code) => CONNECTION_ERROR_CODES.has(code));
+}
+
+/**
+ * `true` bila database menolak baris karena melanggar constraint unik, misalnya dua
+ * permintaan bersamaan yang sama-sama lolos cek "sudah ada" lalu menyisipkan baris yang sama.
+ */
+export function isUniqueViolation(error: unknown): boolean {
+  return errorCodes(error).includes(UNIQUE_VIOLATION);
 }

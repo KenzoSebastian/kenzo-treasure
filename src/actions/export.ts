@@ -26,21 +26,13 @@ import {
   wishlistAllocations,
   userBudgetTemplates,
 } from "@/db/schema";
+import { escapeCsvCell } from "@/lib/csv";
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
 import type {
   ActionResponse,
   ExportFormat,
   ExportFilePayload,
 } from "@/types";
-
-function escapeCsvCell(value: string | number | boolean | null | undefined): string {
-  if (value === null || value === undefined) return "";
-  const str = String(value);
-  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
 
 /**
  * Mengekspor data finansial pengguna:

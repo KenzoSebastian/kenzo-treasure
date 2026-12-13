@@ -18,6 +18,7 @@ import {
   calculateSavingsRate,
 } from "@/lib/financial-calculations";
 import { INDONESIAN_MONTH_NAMES } from "@/lib/month-generator";
+import { getJakartaYear } from "@/lib/month-cycle";
 import { resolveAuthenticatedUserId } from "./months";
 import type {
   ActionResponse,
@@ -147,7 +148,7 @@ export async function getMonthlyCashflowSummary(
     };
   }
 
-  const targetYear = year ?? new Date().getFullYear();
+  const targetYear = year ?? getJakartaYear();
 
   try {
     const userMonths = await db
@@ -643,7 +644,7 @@ export async function getAnalyticsDashboardData(
     };
   }
 
-  const currentYear = year ?? new Date().getFullYear();
+  const currentYear = year ?? getJakartaYear();
 
   const [cashflowRes, yearlyRes, yearCategoryData] = await Promise.all([
     getMonthlyCashflowSummary(resolvedUserId, currentYear),

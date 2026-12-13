@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   createClientTransactionId,
+  describeRelocatedTransactions,
   enqueueTransaction,
   flushQueue,
   readQueue,
@@ -64,7 +65,12 @@ describe("offline-transaction-queue", () => {
       { storage }
     );
 
-    expect(result).toEqual({ sent: 1, failed: 1, interrupted: false });
+    expect(result).toEqual({
+      sent: 1,
+      failed: 1,
+      interrupted: false,
+      relocatedMonths: [],
+    });
     const [rejected] = readQueue("user-a", storage);
     expect(rejected).toMatchObject({ status: "failed", error: "Bulan ditutup" });
 
@@ -112,6 +118,7 @@ describe("offline-transaction-queue", () => {
       sent: 0,
       failed: 0,
       interrupted: true,
+      relocatedMonths: [],
     });
     expect(readQueue("user-a", storage)[0].status).toBe("pending");
 
@@ -121,6 +128,51 @@ describe("offline-transaction-queue", () => {
       status: "pending",
       error: undefined,
     });
+  });
+
+  it("hanya mengirim antrean akun yang diminta; antrean akun lain tetap menunggu (audit No 45)", async () => {
+    const storage = memoryStorage();
+    enqueueTransaction("user-a", transaction("Kopi A"), storage);
+    enqueueTransaction("user-b", transaction("Kopi B"), storage);
+    const sent: string[] = [];
+
+    await flushQueue(
+      "user-a",
+      async (payload) => {
+        sent.push(payload.description);
+        return { success: true };
+      },
+      { storage }
+    );
+
+    expect(sent).toEqual(["Kopi A"]);
+    expect(readQueue("user-b", storage)).toMatchObject([
+      { status: "pending", payload: { description: "Kopi B" } },
+    ]);
+  });
+
+  it("mengumpulkan bulan tujuan transaksi yang dipindah server ke siklus lain (audit U4)", async () => {
+    const storage = memoryStorage();
+    enqueueTransaction("user-a", transaction("Kopi"), storage);
+    enqueueTransaction("user-a", transaction("Roti"), storage);
+
+    const result = await flushQueue(
+      "user-a",
+      async (payload) =>
+        payload.description === "Kopi"
+          ? { success: true, data: { relocatedToMonth: "Februari 2026" } }
+          : { success: true, data: {} },
+      { storage }
+    );
+
+    expect(result).toMatchObject({ sent: 2, relocatedMonths: ["Februari 2026"] });
+    expect(describeRelocatedTransactions(result.relocatedMonths)).toBe(
+      "1 transaksi dicatat di bulan Februari 2026 sesuai tanggalnya."
+    );
+    expect(
+      describeRelocatedTransactions(["Februari 2026", "Februari 2026", "Maret 2026"])
+    ).toBe("3 transaksi dicatat di bulan Februari 2026, Maret 2026 sesuai tanggalnya.");
+    expect(describeRelocatedTransactions([])).toBeUndefined();
   });
 
   it("melewati entri rusak dan menghapus hanya ID yang diminta", () => {

@@ -45,7 +45,8 @@ type QueueStorage = Pick<
 type SendTransaction = (
   payload: QueuedTransactionInput
 ) => Promise<
-  { success: true } | { success: false; error: string; retryable?: boolean }
+  | { success: true; data?: { relocatedToMonth?: string } }
+  | { success: false; error: string; retryable?: boolean }
 >;
 
 export interface FlushResult {
@@ -53,6 +54,23 @@ export interface FlushResult {
   failed: number;
   /** `true` bila pengiriman terhenti karena koneksi/server tidak terjangkau. */
   interrupted: boolean;
+  /**
+   * Nama bulan tujuan, satu per transaksi yang dipindah server ke siklus lain karena
+   * siklus asalnya sudah berganti selama tertahan di perangkat (audit U4).
+   */
+  relocatedMonths: string[];
+}
+
+/**
+ * Kalimat untuk toast sinkronisasi bila ada transaksi yang dicatat di bulan lain dari
+ * pos yang dipilih saat offline. `undefined` bila tidak ada yang dipindah.
+ */
+export function describeRelocatedTransactions(
+  relocatedMonths: string[]
+): string | undefined {
+  if (relocatedMonths.length === 0) return undefined;
+  const monthNames = [...new Set(relocatedMonths)].join(", ");
+  return `${relocatedMonths.length} transaksi dicatat di bulan ${monthNames} sesuai tanggalnya.`;
 }
 
 /** localStorage dapat melempar error saat diblokir browser atau mode privat. */
@@ -170,7 +188,12 @@ export async function flushQueue(
 ): Promise<FlushResult> {
   const storage =
     options.storage === undefined ? browserStorage() : options.storage;
-  const result: FlushResult = { sent: 0, failed: 0, interrupted: false };
+  const result: FlushResult = {
+    sent: 0,
+    failed: 0,
+    interrupted: false,
+    relocatedMonths: [],
+  };
   if (!storage) return result;
 
   for (const item of readQueue(userId, storage)) {
@@ -198,6 +221,8 @@ export async function flushQueue(
     if (response.success) {
       storage.removeItem(itemKey(userId, item.payload.clientId));
       result.sent++;
+      const relocatedToMonth = response.data?.relocatedToMonth;
+      if (relocatedToMonth) result.relocatedMonths.push(relocatedToMonth);
     } else {
       writeItem(storage, userId, {
         ...item,

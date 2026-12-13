@@ -602,6 +602,16 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
       const relocated = await offline("2026-02-10", crypto.randomUUID());
       if (!relocated.success) throw new Error(relocated.error);
       expect(relocated.data.categoryId).toBe(februaryFree.id);
+      // U4: perangkat diberi nama bulan tujuan untuk toast "dicatat di bulan X".
+      expect(relocated.data.relocatedToMonth).toBe("Februari 2026");
+
+      const direct = await txActions.createTransaction({
+        ...expense(februaryFree.id, 10_000),
+        date: "2026-02-11",
+        clientId: crypto.randomUUID(),
+      });
+      if (!direct.success) throw new Error(direct.error);
+      expect(direct.data.relocatedToMonth).toBeUndefined();
 
       // Tidak ada siklus terbuka yang memuat tanggalnya: tetap gagal dengan pesan rentang.
       const orphan = await offline("2026-06-10", crypto.randomUUID());

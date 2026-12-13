@@ -40,6 +40,7 @@ import {
   calculateCycleStartDate,
   validateCycleStartDate,
 } from "@/lib/month-cycle";
+import { isUniqueViolation } from "@/lib/connection-error";
 import { getUserPayday } from "@/lib/queries/month-cycles";
 import { recordSavingsSnapshot } from "@/lib/savings-snapshots";
 import {
@@ -282,14 +283,16 @@ export async function createMonthlyCycle(
       data: result,
     };
   } catch (err: unknown) {
+    // Audit No 49: pesan error database memuat teks SQL beserta parameternya (termasuk ID
+    // pengguna), jadi rinciannya hanya untuk log server. Klien menerima pesan yang aman.
     console.error("Gagal membuat siklus bulanan baru:", err);
-    const errorMessage =
-      err instanceof Error
-        ? err.message
-        : "Terjadi kesalahan sistem saat membuat bulan baru";
     return {
       success: false,
-      error: errorMessage,
+      // Permintaan bersamaan yang sama-sama lolos cek "bulan sudah ada" di atas ditolak
+      // constraint unik `months_user_year_month_unique`; hasilnya sama dengan cek itu.
+      error: isUniqueViolation(err)
+        ? `Siklus bulan untuk ${monthName} sudah pernah dibuat.`
+        : "Terjadi kesalahan sistem saat membuat bulan baru. Silakan coba lagi.",
     };
   }
 }

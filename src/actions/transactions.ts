@@ -54,7 +54,11 @@ import {
 } from "@/lib/queries/transactions";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
 import { lockOpenMonth } from "@/lib/row-locks";
-import type { ActionResponse, Transaction } from "@/types";
+import type {
+  ActionResponse,
+  CreateTransactionResult,
+  Transaction,
+} from "@/types";
 
 export { getTransactionsByMonth, getTransactionsByCategory };
 
@@ -113,7 +117,7 @@ async function findCategoryInCycleOfDate(
 export async function createTransaction(
   input: CreateTransactionInput,
   explicitUserId?: string
-): Promise<ActionResponse<Transaction>> {
+): Promise<ActionResponse<CreateTransactionResult>> {
   try {
     const parsed = createTransactionSchema.safeParse(input);
     if (!parsed.success) {
@@ -236,7 +240,14 @@ export async function createTransaction(
 
     return {
       success: true,
-      data: createdTx,
+      data: {
+        ...createdTx,
+        // Audit U4: perangkat mengabarkan pengguna bahwa transaksinya masuk bulan lain.
+        relocatedToMonth:
+          targetCategory.monthId !== originCategory.monthId
+            ? targetCategory.monthName
+            : undefined,
+      },
     };
   } catch (err) {
     if (err instanceof Error) {

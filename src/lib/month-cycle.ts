@@ -70,6 +70,14 @@ export function getJakartaToday(referenceDate: Date = new Date()): string {
 }
 
 /**
+ * Tahun kalender hari ini di WIB. Server berjalan di UTC, sehingga `getFullYear()` masih
+ * menunjuk tahun lama sampai pukul 07.00 WIB tanggal 1 Januari.
+ */
+export function getJakartaYear(referenceDate: Date = new Date()): number {
+  return Number(getJakartaToday(referenceDate).slice(0, 4));
+}
+
+/**
  * Tanggal gajian yang membuka siklus `monthIndex` (1–12). Tanggal 29–31 memakai hari
  * terakhir pada bulan yang lebih pendek.
  */

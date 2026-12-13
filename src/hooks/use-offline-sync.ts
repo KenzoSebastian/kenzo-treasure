@@ -8,6 +8,7 @@ import { createTransaction } from "@/actions/transactions";
 import {
   OFFLINE_QUEUE_EVENT,
   OFFLINE_TOAST_ID,
+  describeRelocatedTransactions,
   flushQueue,
   readQueue,
   removeQueuedTransactions,
@@ -59,9 +60,17 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
             .filter((item) => item.status === "failed")
             .map((item) => item.payload.clientId)
         );
-        const result = await flushQueue(userId, createTransaction, {
-          includeFailed,
-        });
+        const result = await flushQueue(
+          userId,
+          // Audit No 45: sertakan pemilik antrean. Bila sesi browser sudah berganti akun di
+          // tab lain, server membalas `retryable`, sehingga transaksi akun lama tetap menunggu
+          // akunnya login lagi, bukan ditandai ditolak. Identitas tetap diambil dari sesi.
+          (payload) => createTransaction(payload, userId),
+          { includeFailed }
+        );
+        const relocationNote = describeRelocatedTransactions(
+          result.relocatedMonths
+        );
         if (result.failed > 0) {
           const sentInfo = result.sent > 0 ? `, ${result.sent} terkirim` : "";
           // Sebut alasan penolakan (audit No 25), misalnya tanggal di luar siklus yang masih
@@ -76,13 +85,18 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
           )?.error;
           toast.error(
             `${result.failed} transaksi offline ditolak server${sentInfo}`,
-            { ...OFFLINE_TOAST, description: reason }
+            {
+              ...OFFLINE_TOAST,
+              description:
+                [reason, relocationNote].filter(Boolean).join(" ") || undefined,
+            }
           );
         } else if (result.sent > 0) {
-          toast.success(
-            `${result.sent} transaksi offline berhasil dikirim`,
-            OFFLINE_TOAST
-          );
+          // Audit U4: sebut bulan tujuan bila server memindahkan transaksi ke siklus lain.
+          toast.success(`${result.sent} transaksi offline berhasil dikirim`, {
+            ...OFFLINE_TOAST,
+            description: relocationNote,
+          });
         }
         if (result.sent > 0) router.refresh();
         return result;

@@ -3,6 +3,7 @@ import {
   calculateCycleStartDate,
   describeCycleDateError,
   formatCycleRange,
+  getJakartaYear,
   isDateWithinMonthCycle,
   resolveCycleMonth,
   resolveDefaultCycleDate,
@@ -174,3 +175,10 @@ describe("batas siklus pemasukan & transaksi (audit No 24)", () => {
   });
 });
 
+describe("getJakartaYear", () => {
+  it("memakai tahun WIB walau jam server (UTC) masih tahun lalu (audit U3)", () => {
+    // 31 Des 2026 18.00 UTC = 1 Jan 2027 01.00 WIB.
+    expect(getJakartaYear(new Date("2026-12-31T18:00:00Z"))).toBe(2027);
+    expect(getJakartaYear(new Date("2026-12-31T16:59:59Z"))).toBe(2026);
+  });
+});

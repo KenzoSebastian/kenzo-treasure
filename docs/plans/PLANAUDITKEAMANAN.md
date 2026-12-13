@@ -88,7 +88,7 @@ flowchart TD
 | 2 | F7 Audit dependensi | Lead — Claude Code | `package.json`, `bun.lock` | F0 | Lanjut |
 | 3 | F2 Migrasi hak akses & RLS | Lead — Claude Code | `src/db/migrations/0007_*.sql`, `src/db/migrations/meta/**`, `src/db/schema.ts`, `src/actions/__tests__/helpers/integration-env.ts`, `src/actions/__tests__/db-grants.integration.test.ts`, `src/actions/__tests__/money-integrity.integration.test.ts` (uji RLS dipindah) | F1 | **STOP** |
 | 4 | F3 Kunci di dalam transaksi | Worker — Claude `claude-opus-5-5` | `src/actions/categories.ts`, `src/actions/onboarding.ts`, `src/actions/incomes.ts`. Aktual: ditambah `src/lib/row-locks.ts` (helper baru `lockOpenMonthForUpdate` saja) dan `src/actions/__tests__/locking.integration.test.ts` | F2 | Lanjut |
-| 4 | F6 Error, header, CSV, antrean, U3, U4 | Lead — Claude Code | `src/actions/months.ts`, `next.config.ts`, `src/actions/export.ts`, `src/hooks/use-offline-sync.ts`, `src/lib/offline-transaction-queue.ts`, `src/app/(dashboard)/dashboard/analytics/page.tsx`, `src/actions/transactions.ts` (hasil `createTransaction`) | F2 | Lanjut |
+| 4 | F6 Error, header, CSV, antrean, U3, U4 | Lead — Claude Code | `src/actions/months.ts`, `next.config.ts`, `src/actions/export.ts`, `src/hooks/use-offline-sync.ts`, `src/lib/offline-transaction-queue.ts`, `src/app/(dashboard)/dashboard/analytics/page.tsx`, `src/actions/transactions.ts` (hasil `createTransaction`). Aktual: ditambah `src/lib/{csv,connection-error,month-cycle}.ts`, `src/lib/queries/analytics.ts` (tahun bawaan), `src/types/transaction.ts`, unit test terkait, `src/actions/__tests__/client-safety.integration.test.ts`, dan test No 25 di `money-integrity.integration.test.ts` | F2 | Lanjut |
 | 5 | F4 Urutan kunci & batas nominal, U1, U2 | Worker — Claude `claude-opus-5-5` | `src/lib/category-transaction-tx.ts`, `src/lib/row-locks.ts`, `src/actions/liabilities.ts`, `src/schemas/*.ts`, `src/lib/financial-calculations.ts` (`parseRupiah`), `src/actions/transactions.ts` (`restoreTransaction`) | F3, F6 | Lanjut |
 | 5 | F5 Batas Evaluasi AI | Lead — Claude Code | `src/actions/ai-review.ts`, `src/lib/ai/**` | F2 | Lanjut |
 
@@ -226,14 +226,14 @@ COMMIT;
 ### [ ] Fase 6 — Error, Header, CSV, Antrean (No 45, 49, 50, 51, U3, U4)
 > Delegasi: tidak
 
-- [ ] **No 49:** `actions/months.ts:299` memetakan error unik (bulan sudah ada) ke pesan ramah, dan error lain ke pesan umum. SQL dan ID tidak pernah dikirim ke klien; detailnya hanya di log server.
-- [ ] **No 50:** tambahkan header di `next.config.ts` sesuai Keputusan K4. CSP dimulai sebagai `Content-Security-Policy-Report-Only`.
-- [ ] **No 51:** `actions/export.ts:36` menambahkan awalan `'` pada sel yang diawali `=`, `+`, `-`, `@`, tab, atau carriage return.
-- [ ] **No 45:** `use-offline-sync.ts` menyimpan `userId` pada setiap item antrean dan hanya mengirim item milik sesi aktif. Item akun lain dibiarkan menunggu, tidak ditandai gagal.
-- [ ] **U3:** tahun bawaan Analitik memakai `getJakartaToday()`, bukan `new Date().getFullYear()`.
-- [ ] **U4:** `createTransaction` mengembalikan nama bulan tujuan bila transaksi offline dipindah ke siklus lain, dan sinkronisasi offline menampilkan toast "dicatat di bulan X".
-- [ ] Unit test untuk pemetaan error, escape CSV, dan filter antrean.
-- [ ] Jalankan lint, typecheck, unit, dan `bun run build` (header tidak merusak build).
+- [x] **No 49:** `actions/months.ts:299` memetakan error unik (bulan sudah ada) ke pesan ramah, dan error lain ke pesan umum. SQL dan ID tidak pernah dikirim ke klien; detailnya hanya di log server. Deteksinya lewat `isUniqueViolation` baru di `lib/connection-error.ts` (SQLSTATE 23505 di rantai `cause`). Integration test: 3 pembuatan bulan yang sama bersamaan → 1 sukses, 2 pesan ramah tanpa SQL/ID; gagal dengan kode lama.
+- [x] **No 50:** tambahkan header di `next.config.ts` sesuai Keputusan K4. CSP dimulai sebagai `Content-Security-Policy-Report-Only`. Header: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`. CSP mengikuti contoh "Without Nonces" di dokumentasi Next.js 16 yang terpasang, ditambah `img-src https:` (foto wishlist dari URL luar), tanpa `upgrade-insecure-requests` (akses LAN `http://`). Belum ada endpoint laporan: pelanggaran CSP terlihat di console browser.
+- [x] **No 51:** `actions/export.ts:36` menambahkan awalan `'` pada sel yang diawali `=`, `+`, `-`, `@`, tab, atau carriage return. Fungsinya dipindah ke `lib/csv.ts` agar bisa diuji. Angka tidak diberi awalan (nominal tetap angka), begitu juga teks satu karakter seperti pengganti data kosong `-`.
+- [x] **No 45:** `use-offline-sync.ts` menyimpan `userId` pada setiap item antrean dan hanya mengirim item milik sesi aktif. Item akun lain dibiarkan menunggu, tidak ditandai gagal. Kunci antrean sudah memuat `userId` sejak sebelumnya. Yang ditambah: perangkat mengirim pemilik antrean ke `createTransaction`, sehingga bila sesi browser sudah berganti akun di tab lain, server membalas `retryable` dan transaksi tetap menunggu.
+- [x] **U3:** tahun bawaan Analitik memakai `getJakartaToday()`, bukan `new Date().getFullYear()`. Lewat helper `getJakartaYear()` di `lib/month-cycle.ts`, dipakai juga di nilai bawaan tahun `lib/queries/analytics.ts` (bug yang sama).
+- [x] **U4:** `createTransaction` mengembalikan nama bulan tujuan bila transaksi offline dipindah ke siklus lain, dan sinkronisasi offline menampilkan toast "dicatat di bulan X". Field `relocatedToMonth` (tipe `CreateTransactionResult`), dikumpulkan `flushQueue` di `relocatedMonths`. Kiriman ulang ID yang sudah tersimpan tidak membawa nama bulan; transaksinya tetap tersimpan benar.
+- [x] Unit test untuk pemetaan error, escape CSV, dan filter antrean. Total +10 test: `csv.test.ts` (5), `isUniqueViolation` (2), `getJakartaYear` (1), antrean (2: antrean akun lain tidak tersentuh, bulan tujuan). Integration: `client-safety.integration.test.ts` (No 49, No 45) dan assertion U4 di test No 25.
+- [x] Jalankan lint, typecheck, unit, dan `bun run build` (header tidak merusak build). Hasil: typecheck PASS, lint 0 error (49 warning lama), unit 185 pass / 66 skip / 0 fail, integration 63/63 PASS, build PASS. Header terkirim (dicek dengan `next start` sementara + `curl -I`; CSP produksi tanpa `unsafe-eval`). Audit Tailwind baris `.tsx` yang berubah: 0 temuan.
 
 ---
 
@@ -301,4 +301,5 @@ COMMIT;
 | F7 | Lead | `f8d0c5f` | typecheck PASS, lint 0 error, unit 0 fail, build PASS, `bun audit` 33 → 29 |
 | F2 (kode & uji `kenzo_test`) | Lead | `ff19e67` | typecheck PASS, lint 0 error, unit 0 fail, build PASS, integration 48/48 PASS, uji negatif tanpa 0007 terdeteksi. **STOP: menunggu izin Ken untuk migrasi DB asli** |
 | F2 (migrasi DB asli) | Lead, izin Ken 2026-12-13 16:32 WIB | - | Migrasi 0007 dijalankan 16:33 WIB. Hitungan baris dan total uang identik, 0 hak `anon`/`authenticated`, policy memeriksa induk, 8 migrasi, 0 tabel tanpa RLS |
-| F3 | Worker Claude `claude-opus-5-5` (effort high), 1 putaran revisi | (commit F3) | typecheck PASS, lint 0 error, unit 175 pass / 66 skip / 0 fail, integration 61/61 PASS (dijalankan ulang lead) |
+| F3 | Worker Claude `claude-opus-5-5` (effort high), 1 putaran revisi | `7bf99ed` | typecheck PASS, lint 0 error, unit 175 pass / 66 skip / 0 fail, integration 61/61 PASS (dijalankan ulang lead) |
+| F6 | Lead | (commit F6) | typecheck PASS, lint 0 error, unit 185 pass / 66 skip / 0 fail, integration 63/63 PASS, build PASS, header dicek `curl -I`, uji negatif No 49 gagal tanpa perbaikan |

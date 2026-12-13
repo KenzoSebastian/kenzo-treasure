@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { AnalyticsSkeleton } from "@/components/layout/AnalyticsSkeleton";
 import { getCachedAuthenticatedSession } from "@/lib/queries/auth";
 import { getAnalyticsDashboardData } from "@/lib/queries/analytics";
+import { getJakartaYear } from "@/lib/month-cycle";
 import { assertLoaded, assertSessionReadable } from "@/lib/queries/assert-loaded";
 import { AnalyticsDashboard } from "@/components/features/analytics";
 import type { AnalyticsDashboardData } from "@/types/analytics";
@@ -26,7 +27,7 @@ export default async function AnalyticsPage(props: AnalyticsPageProps) {
   const currentYear =
     Number.isInteger(parsedYear) && parsedYear >= 2020 && parsedYear <= 2100
       ? parsedYear
-      : new Date().getFullYear();
+      : getJakartaYear();
 
   return (
     <React.Suspense fallback={<AnalyticsSkeleton />}>
