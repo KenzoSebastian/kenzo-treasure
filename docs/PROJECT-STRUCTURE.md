@@ -86,7 +86,8 @@ kenzo-treasure/
 │   │   ├── savings.ts                # Fase B11: transferToEmergencyFund, withdrawFromEmergencyFund, updateEmergencyFundTarget, topUpFreeSavings
 │   │   ├── analytics.ts              # Fase B12: Server Action wrapper analitik
 │   │   ├── ai-review.ts              # Fase B13: generateMonthlyReview (Gemini + Deterministic Fallback)
-│   │   └── export.ts                 # Fase B13 & R1: exportFinancialData (CSV, Excel, JSON)
+│   │   ├── export.ts                 # Fase B13 & R1: exportFinancialData (CSV, Excel, JSON)
+│   │   └── __tests__/                # Unit test actions + helpers/integration-env.ts & 8 suite *.integration.test.ts
 │   ├── components/
 │   │   ├── ui/                       # Primitif/reusable Shadcn UI
 │   │   ├── layout/                   # AppHeader, MobileBottomNav, DashboardLayout, DashboardSkeleton, VaultSkeleton, WishlistsSkeleton, AnalyticsSkeleton, SettingsSkeleton, PageSectionSkeleton, DashboardErrorBoundary, ThemeToggle
@@ -117,7 +118,7 @@ kenzo-treasure/
 │   ├── db/
 │   │   ├── index.ts                  # Koneksi/klien DB Drizzle + Postgres
 │   │   ├── schema.ts                 # Skema 10 Tabel Drizzle ORM (termasuk user_budget_templates)
-│   │   └── migrations/               # Migrasi SQL (0000 init, 0001 RLS, 0002 onboarding, 0003 cleanup emojis, 0004 swept_amount, 0005 ensure RLS, 0006 payday cycle)
+│   │   └── migrations/               # Migrasi SQL (0000 init, 0001 RLS, 0002 onboarding, 0003 cleanup emojis, 0004 swept_amount, 0005 ensure RLS, 0006 payday cycle, 0007 revoke data api grants & ai quota)
 │   ├── hooks/                        # Hook React (Fase F18, R6 & R10)
 │   │   ├── use-mobile.ts
 │   │   ├── use-offline-sync.ts       # Status jaringan & pengiriman otomatis antrean offline
@@ -141,13 +142,16 @@ kenzo-treasure/
 │   │   │   ├── __tests__/            # savings-snapshots.test.ts, analytics-target.test.ts, read-failures.test.ts
 │   │   │   └── index.ts
 │   │   ├── ai/
-│   │   │   └── gemini.ts             # Fase B13 & R1: Google GenAI SDK client & deterministic evaluator
+│   │   │   ├── gemini.ts             # Fase B13 & R1: Google GenAI SDK client & deterministic evaluator
+│   │   │   ├── review-quota.ts       # Batas harian WIB evaluasi AI & plafon percobaan provider
+│   │   │   └── __tests__/            # gemini.test.ts, review-quota.test.ts
 │   │   ├── supabase/                 # Helper SSR/browser Supabase Auth
 │   │   ├── category-icons.ts         # Fase R1: Registry 36 ikon kurasi Lucide & fallback emoji historis
 │   │   ├── category-transaction-tx.ts# Fase R8: Helper atomik transaksi pos + cicilan dengan FOR UPDATE
 │   │   ├── connection-error.ts       # Membedakan server tidak terjangkau dari data yang ditolak
+│   │   ├── csv.ts                    # Escape sel CSV anti-formula injection
 │   │   ├── offline-transaction-queue.ts # Antrean transaksi offline per akun (localStorage)
-│   │   ├── row-locks.ts              # Penguncian baris months & savings_account dalam transaksi DB
+│   │   ├── row-locks.ts              # Penguncian baris users, months, budget_categories & savings_account dalam transaksi DB
 │   │   ├── revalidate.ts             # Fase R10: revalidateDashboardRoutes terpusat 5 rute
 │   │   ├── month-cycle.ts            # Rentang tanggal siklus gajian (pure functions)
 │   │   ├── month-generator.ts        # Generator pos anggaran bulanan dinamis dari DB, inheritance ZBB & capping cicilan akhir (SC-05)
@@ -166,6 +170,8 @@ kenzo-treasure/
 │   │   ├── transaction.schema.ts
 │   │   ├── wishlist.schema.ts
 │   │   ├── savings.schema.ts
+│   │   ├── money.ts                  # Konstanta batas nominal rupiah (MAX_RUPIAH_AMOUNT = Rp 2 miliar)
+│   │   ├── __tests__/                # money-limits.test.ts
 │   │   └── index.ts
 │   ├── types/                        # Kontrak tipe bersama lintas modul (Single Entry Point via index.ts)
 │   │   ├── month.ts

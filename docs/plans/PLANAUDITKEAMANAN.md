@@ -1,6 +1,6 @@
 # PLANAUDITKEAMANAN — Celah Keamanan & Aksi Bersamaan (Audit 11 Des 2026)
 
-> **Status:** IMPLEMENTED — AWAITING APPROVAL (2026-12-13 18:15 WIB)
+> **Status:** COMPLETED ✅ — Approved by Kenzo (2026-12-13 18:22 WIB). Plan disetujui 2026-12-13 15:59 WIB; semua fase + review selesai 2026-12-13 18:15 WIB.
 > **Disetujui:** Ken, 2026-12-13 15:59 WIB ("approve, masukin semua"), termasuk 4 sisa temuan PLANAUDITUANG (U1–U4 di §0).
 > **Commit awal (basis review):** `c21ea7d`
 > **Goal:** Tidak ada akun lain yang bisa menulis ke data Ken, klik ganda atau beberapa tab tidak menggandakan uang, dan kuota Gemini tidak bisa dihabiskan sembarangan.
@@ -106,7 +106,7 @@ flowchart TD
 
 ## 3. Rincian Fase & Checklist Eksekusi
 
-### [ ] Fase 0 — Preflight & Alat Uji Bersamaan
+### [x] Fase 0 — Preflight & Alat Uji Bersamaan
 > Delegasi: tidak
 
 - [x] `git status --short` bersih, catat commit awal di plan ini (`c21ea7d`).
@@ -118,7 +118,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 1 — Saring Pemilik di Kode (No 12 bagian kode, No 43)
+### [x] Fase 1 — Saring Pemilik di Kode (No 12 bagian kode, No 43)
 > Delegasi: worker (Claude)
 
 - [x] **No 12:** semua query pemasukan per bulan (`queries/months.ts:152`, sapuan di `actions/months.ts:357`) menambah syarat `incomes.user_id = userId`.
@@ -130,7 +130,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 2 — Migrasi Hak Akses & RLS (No 12 bagian DB, No 30 kolom kuota) — STOP
+### [x] Fase 2 — Migrasi Hak Akses & RLS (No 12 bagian DB, No 30 kolom kuota) — STOP
 > Delegasi: tidak. Gate: **STOP sebelum menjalankan ke DB asli**
 
 - [x] Buat `src/db/migrations/0007_revoke_data_api_grants.sql` berisi daftar di bawah. Dibuat lewat `drizzle-kit generate` agar jurnal dan snapshot memuat kolom baru, lalu SQL custom ditambahkan di berkas yang sama.
@@ -202,7 +202,7 @@ COMMIT;
 
 ---
 
-### [ ] Fase 3 — Kunci di Dalam Transaksi (No 10, 11, 19, 26)
+### [x] Fase 3 — Kunci di Dalam Transaksi (No 10, 11, 19, 26)
 > Delegasi: worker (Claude)
 
 - [x] **No 10:** nonaktifkan dan hapus pos (`actions/categories.ts:684,781`) membaca ulang pos dengan `FOR UPDATE` di dalam transaksi. Bila pos sudah nonaktif, kembalikan sukses tanpa mengembalikan kuota lagi. Kuota yang dikembalikan diambil dari baris terkunci; pos yang sudah dihapus permintaan lain dibalas sukses dengan kuota 0.
@@ -217,7 +217,7 @@ COMMIT;
 
 ---
 
-### [ ] Fase 4 — Urutan Kunci & Batas Nominal (No 20, 23, U1, U2)
+### [x] Fase 4 — Urutan Kunci & Batas Nominal (No 20, 23, U1, U2)
 > Delegasi: worker (Codex `gpt-6.2-astra`)
 
 - [x] **No 23:** samakan urutan kunci di `lib/category-transaction-tx.ts:66` dan `actions/liabilities.ts:328,522` (users → bulan → pos → utang). Pakai helper di `lib/row-locks.ts`.
@@ -233,7 +233,7 @@ COMMIT;
 
 ---
 
-### [ ] Fase 5 — Batas Evaluasi AI (No 30)
+### [x] Fase 5 — Batas Evaluasi AI (No 30)
 > Delegasi: tidak
 
 - [x] `actions/ai-review.ts` menambah hitungan kuota secara atomik (`UPDATE ... RETURNING`) dan menolak bila melebihi 5 per hari WIB (Keputusan K3), dengan pesan sisa waktu (`review-quota.ts`).
@@ -244,7 +244,7 @@ COMMIT;
 
 ---
 
-### [ ] Fase 6 — Error, Header, CSV, Antrean (No 45, 49, 50, 51, U3, U4)
+### [x] Fase 6 — Error, Header, CSV, Antrean (No 45, 49, 50, 51, U3, U4)
 > Delegasi: tidak
 
 - [x] **No 49:** `actions/months.ts:299` memetakan error unik (bulan sudah ada) ke pesan ramah, dan error lain ke pesan umum. SQL dan ID tidak pernah dikirim ke klien; detailnya hanya di log server. Deteksinya lewat `isUniqueViolation` baru di `lib/connection-error.ts` (SQLSTATE 23505 di rantai `cause`). Integration test: 3 pembuatan bulan yang sama bersamaan → 1 sukses, 2 pesan ramah tanpa SQL/ID; gagal dengan kode lama.
@@ -258,7 +258,7 @@ COMMIT;
 
 ---
 
-### [ ] Fase 7 — Audit Dependensi (No 52)
+### [x] Fase 7 — Audit Dependensi (No 52)
 > Delegasi: tidak
 
 - [x] Jalankan `bun audit` dan kelompokkan per paket langsung yang menariknya. Awal: 33 peringatan (1 critical, 11 high, 18 moderate, 3 low).
@@ -275,7 +275,7 @@ COMMIT;
 
 ---
 
-### [ ] Penutupan
+### [x] Penutupan
 > Delegasi: review silang
 
 - [x] Review silang `git diff c21ea7d` oleh dua reviewer independen (Review A: isolasi akun/AI/keamanan klien; Review B: integritas uang/urutan kunci/batas nominal/dependensi), termasuk perburuan edge case.
@@ -329,3 +329,4 @@ Pada 13 Desember 2026 Ken menyetujui Codex untuk meneruskan F4 dan kedua review 
 | F5 | Claude Code + Codex | `9f351ad` | 6/6 integration test kuota lulus di `kenzo_test`, termasuk 6 permintaan serentak, refund, dan pergantian hari WIB (Gemini tiruan); typecheck & build PASS |
 | F4 | Worker Codex `gpt-6.2-astra` (effort high), di-commit Antigravity | `c407075` | typecheck PASS, build PASS, 260 unit test PASS |
 | Review silang + Perbaikan | Reviewer A & B (Codex `gpt-6.2-astra` high), perbaikan oleh Codex & Antigravity | `d0f0d19` | typecheck PASS, lint 0 error (49 warning lama), unit 263 pass / 90 skip / 0 fail, integration `kenzo_test` 82/82 PASS, build PASS, Tailwind v4 0 temuan di `.tsx` berubah, 0 `font-mono` baru, DB asli read-only 11/11 RLS & 0 hak `anon`/`authenticated` |
+| Penutupan Docs & Approval | Lead (Antigravity) | `7c8f6fc` | Status `IMPLEMENTED — AWAITING APPROVAL` di-commit `7c8f6fc`; disetujui Kenzo ("okee") pada 2026-12-13 18:22 WIB |
