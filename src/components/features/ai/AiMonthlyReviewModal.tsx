@@ -26,6 +26,9 @@ import {
   Lock,
   Unlock,
   Loader2,
+  ShieldAlert,
+  Send,
+  Info,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -48,10 +51,18 @@ import {
   buildDeterministicMonthlyEvaluation,
   DEFAULT_GEMINI_MODEL,
 } from "@/lib/ai/gemini";
+import {
+  AI_DISCLOSED_DATA_ITEMS,
+  AI_NOT_SENT_SUMMARY,
+  grantAiReviewConsent,
+  hasAiReviewConsent,
+  revokeAiReviewConsent,
+} from "@/lib/ai/review-consent";
 import type { MonthlyAiReview } from "@/types/ai-review";
 import type { BudgetCategoryItem } from "@/components/features/categories/BudgetCategoryCard";
 
 export interface AiMonthlyReviewModalProps {
+  userId?: string;
   monthId?: string;
   monthName: string;
   isClosed?: boolean;
@@ -60,9 +71,11 @@ export interface AiMonthlyReviewModalProps {
   totalSpent: number;
   categories: BudgetCategoryItem[];
   trigger?: React.ReactNode;
+  defaultOpen?: boolean;
 }
 
 export function AiMonthlyReviewModal({
+  userId,
   monthId,
   monthName,
   isClosed = false,
@@ -71,86 +84,120 @@ export function AiMonthlyReviewModal({
   totalSpent,
   categories,
   trigger,
+  defaultOpen = false,
 }: AiMonthlyReviewModalProps) {
   const router = useRouter();
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(defaultOpen);
+  const [hasConsent, setHasConsent] = React.useState(false);
+  const [showDisclosureDetails, setShowDisclosureDetails] =
+    React.useState(false);
   const [isLoadingAi, setIsLoadingAi] = React.useState(false);
+  const [aiError, setAiError] = React.useState<string | null>(null);
   const [reviewData, setReviewData] = React.useState<MonthlyAiReview | null>(
     null
   );
   const [isClosing, startCloseTransition] = React.useTransition();
   const [showCloseConfirm, setShowCloseConfirm] = React.useState(false);
 
+  React.useEffect(() => {
+    setHasConsent(hasAiReviewConsent(userId));
+  }, [userId]);
+
+  React.useEffect(() => {
+    setReviewData(null);
+    setAiError(null);
+  }, [monthId]);
+
+  const buildLocalFallback = React.useCallback((): MonthlyAiReview => {
+    const fallback = buildDeterministicMonthlyEvaluation({
+      id: monthId ?? "preview-month",
+      userId: userId ?? "preview-user",
+      name: monthName,
+      year: new Date().getFullYear(),
+      monthIndex: new Date().getMonth() + 1,
+      isClosed,
+      sweptAmount,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      incomes: [],
+      totalIncome,
+      totalBudget: categories.reduce((acc, c) => acc + c.target, 0),
+      totalSpent,
+      netCashflow: totalIncome - totalSpent,
+      categories: categories.map((c, idx) => ({
+        id: c.id ?? `cat-${idx}`,
+        monthId: monthId ?? "preview-month",
+        liabilityId: c.liabilityId ?? null,
+        name: c.name,
+        icon: c.icon,
+        group: c.group ?? "kebutuhan",
+        targetBudget: c.target,
+        spentAmount: c.spent,
+        remainingBudget: c.remaining,
+        status:
+          c.spent > c.target
+            ? "overbudget"
+            : c.usagePercent >= 80
+            ? "warning"
+            : "healthy",
+        isTemporary: false,
+        sortOrder: idx,
+      })),
+    });
+
+    return {
+      ...fallback,
+      generatedBy: "deterministic-engine",
+      modelUsed: DEFAULT_GEMINI_MODEL,
+      generatedAt: new Date().toISOString(),
+    };
+  }, [monthId, userId, monthName, isClosed, sweptAmount, totalIncome, totalSpent, categories]);
+
   const runEvaluation = React.useCallback(async () => {
+    if (isLoadingAi) return;
+    if (userId) {
+      grantAiReviewConsent(userId);
+    }
+    setHasConsent(true);
+    setShowDisclosureDetails(false);
+    setAiError(null);
     setIsLoadingAi(true);
     try {
       if (monthId) {
         const res = await generateMonthlyReview(monthId);
         if (res.success) {
           setReviewData(res.data);
-          setIsLoadingAi(false);
           return;
         }
-        // Kuota harian habis atau jawaban Gemini tidak valid: beri tahu alasannya, lalu
-        // tetap tampilkan evaluasi deterministik di bawah agar modal tidak kosong.
+        // Kuota harian habis atau jawaban Gemini tidak valid: tampilkan alasannya secara
+        // persisten di dalam modal lalu tetap tampilkan evaluasi lokal.
+        setAiError(res.error);
         toast.error(res.error);
       }
 
-      // Fallback deterministik ketika dievaluasi secara lokal
-      const fallback = buildDeterministicMonthlyEvaluation({
-        id: monthId ?? "preview-month",
-        userId: "preview-user",
-        name: monthName,
-        year: new Date().getFullYear(),
-        monthIndex: new Date().getMonth() + 1,
-        isClosed,
-        sweptAmount,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        incomes: [],
-        totalIncome,
-        totalBudget: categories.reduce((acc, c) => acc + c.target, 0),
-        totalSpent,
-        netCashflow: totalIncome - totalSpent,
-        categories: categories.map((c, idx) => ({
-          id: c.id ?? `cat-${idx}`,
-          monthId: monthId ?? "preview-month",
-          liabilityId: c.liabilityId ?? null,
-          name: c.name,
-          icon: c.icon,
-          group: c.group ?? "kebutuhan",
-          targetBudget: c.target,
-          spentAmount: c.spent,
-          remainingBudget: c.remaining,
-          status:
-            c.spent > c.target
-              ? "overbudget"
-              : c.usagePercent >= 80
-              ? "warning"
-              : "healthy",
-          isTemporary: false,
-          sortOrder: idx,
-        })),
-      });
-
-      setReviewData({
-        ...fallback,
-        generatedBy: "deterministic-engine",
-        modelUsed: DEFAULT_GEMINI_MODEL,
-        generatedAt: new Date().toISOString(),
-      });
+      setReviewData(buildLocalFallback());
     } catch {
-      toast.error("Gagal memuat evaluasi bulanan AI.");
+      const msg = "Gagal menghubungi layanan evaluasi AI.";
+      setAiError(msg);
+      toast.error(msg);
+      setReviewData(buildLocalFallback());
     } finally {
       setIsLoadingAi(false);
     }
-  }, [monthId, monthName, isClosed, totalIncome, totalSpent, categories]);
+  }, [isLoadingAi, userId, monthId, buildLocalFallback]);
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
-    if (nextOpen && !reviewData) {
-      void runEvaluation();
+    if (nextOpen) {
+      setHasConsent(hasAiReviewConsent(userId));
     }
+  };
+
+  const handleRevokeConsent = () => {
+    revokeAiReviewConsent(userId);
+    setHasConsent(false);
+    setShowDisclosureDetails(false);
+    toast.info("Persetujuan kirim ke AI dicabut pada perangkat ini.");
   };
 
   const handleToggleMonthClose = () => {
@@ -227,12 +274,25 @@ export function AiMonthlyReviewModal({
               Evaluasi Finansial Siklus {monthName}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-              Analisis otomatis kepatuhan pos anggaran, rasio tabungan, dan
-              rekomendasi taktis bulan berikutnya.
+              Evaluasi kepatuhan pos anggaran, rasio tabungan, dan rekomendasi
+              taktis untuk siklus berikutnya.
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 min-h-0">
+            {aiError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3.5 text-xs text-destructive"
+              >
+                <ShieldAlert className="size-4 shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <p className="font-semibold">Evaluasi Gemini tidak berjalan</p>
+                  <p className="leading-relaxed text-destructive/90">{aiError}</p>
+                </div>
+              </div>
+            )}
+
             {isLoadingAi ? (
               /* Animasi Loading Shimmering saat AI Menganalisis */
               <div className="space-y-4 py-2" aria-live="polite">
@@ -243,10 +303,93 @@ export function AiMonthlyReviewModal({
                 </div>
                 <div className="h-28 w-full rounded-xl bg-muted animate-pulse" />
                 <p className="text-center text-xs text-muted-foreground">
-                  Menganalisis realisasi anggaran dan rasio kas {monthName}...
+                  Mengirim ringkasan siklus {monthName} ke Google Gemini...
                 </p>
               </div>
-            ) : reviewData ? (
+            ) : !reviewData ? (
+              !hasConsent ? (
+                /* Layar Persetujuan Eksplisit sebelum data dikirim ke Google Gemini */
+                <div className="space-y-4 py-1">
+                  <div className="rounded-2xl border border-warning/30 bg-warning/5 p-4 space-y-3">
+                    <div className="flex items-start gap-2.5">
+                      <Info className="size-4 shrink-0 mt-0.5 text-warning" />
+                      <div className="space-y-1">
+                        <h4 className="text-xs font-bold text-foreground">
+                          Persetujuan Pengiriman Ringkasan ke Google Gemini
+                        </h4>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          Evaluasi AI bersifat opsional dan hanya mengirim data
+                          ringkasan siklus{" "}
+                          <strong className="text-foreground">{monthName}</strong>{" "}
+                          ke layanan eksternal{" "}
+                          <strong className="text-foreground">Google Gemini</strong>{" "}
+                          setelah Anda menekan tombol{" "}
+                          <strong className="text-foreground">Kirim ke AI</strong>.
+                        </p>
+                      </div>
+                    </div>
+
+                    <AiDisclosureBox userId={userId} />
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                      <span className="text-[11px] text-muted-foreground">
+                        Batas pemakaian AI: maksimal 5 kali per hari WIB.
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => void runEvaluation()}
+                        className="rounded-xl gap-1.5 text-xs font-semibold cursor-pointer"
+                      >
+                        <Send className="size-3.5" />
+                        <span>Kirim ke AI</span>
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                /* Sudah pernah setuju di perangkat: tetap tidak mengirim otomatis saat dibuka */
+                <div className="space-y-3 py-1">
+                  <div className="rounded-2xl border border-border/80 bg-muted/20 p-4 space-y-3">
+                    <div className="space-y-1">
+                      <h4 className="text-xs font-bold text-foreground">
+                        Siap Meminta Evaluasi AI untuk {monthName}
+                      </h4>
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        Ringkasan anggaran baru dikirim ke{" "}
+                        <strong className="text-foreground">Google Gemini</strong>{" "}
+                        setelah Anda menekan tombol di bawah. Anda tetap bisa
+                        menutup atau membuka buku siklus tanpa memanggil AI.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowDisclosureDetails((prev) => !prev)}
+                        className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground cursor-pointer"
+                      >
+                        Data apa yang dikirim?
+                      </button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => void runEvaluation()}
+                        className="rounded-xl gap-1.5 text-xs font-semibold cursor-pointer"
+                      >
+                        <Send className="size-3.5" />
+                        <span>Kirim ke AI</span>
+                      </Button>
+                    </div>
+                    {showDisclosureDetails && (
+                      <AiDisclosureBox
+                        userId={userId}
+                        onRevokeConsent={handleRevokeConsent}
+                      />
+                    )}
+                  </div>
+                </div>
+              )
+            ) : (
               <div className="space-y-4 py-1">
               {/* 1. Kartu Skor Disiplin Finansial */}
               <div className="flex items-center justify-between gap-4 rounded-2xl border border-border/80 bg-muted/20 p-4">
@@ -349,8 +492,26 @@ export function AiMonthlyReviewModal({
                   ))}
                 </ul>
               </div>
+
+              {hasConsent && (
+                <div className="space-y-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowDisclosureDetails((prev) => !prev)}
+                    className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground cursor-pointer"
+                  >
+                    Data apa yang dikirim?
+                  </button>
+                  {showDisclosureDetails && (
+                    <AiDisclosureBox
+                      userId={userId}
+                      onRevokeConsent={handleRevokeConsent}
+                    />
+                  )}
+                </div>
+              )}
             </div>
-          ) : null}
+          )}
           </div>
 
           <DialogFooter className="w-full border-t border-border/60 bg-background px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 shrink-0 mt-auto">
@@ -379,16 +540,18 @@ export function AiMonthlyReviewModal({
             )}
 
             <div className="flex items-center gap-2 self-end sm:self-auto">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={isLoadingAi}
-                onClick={() => void runEvaluation()}
-                className="rounded-xl text-xs cursor-pointer"
-              >
-                Analisis Ulang
-              </Button>
+              {reviewData && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isLoadingAi}
+                  onClick={() => void runEvaluation()}
+                  className="rounded-xl text-xs cursor-pointer"
+                >
+                  Kirim Ulang ke AI
+                </Button>
+              )}
               <Button
                 type="button"
                 size="sm"
@@ -495,3 +658,39 @@ export function AiMonthlyReviewModal({
     </>
     );
   }
+
+function AiDisclosureBox({
+  userId,
+  onRevokeConsent,
+}: {
+  userId?: string;
+  onRevokeConsent?: () => void;
+}) {
+  return (
+    <div className="rounded-xl border border-border/60 bg-background/80 p-3 space-y-2 text-xs">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        Data yang dikirim ke Google Gemini:
+      </p>
+      <ul className="space-y-1.5 text-foreground/90">
+        {AI_DISCLOSED_DATA_ITEMS.map((item) => (
+          <li key={item} className="flex items-start gap-2">
+            <CheckCircle2 className="size-3.5 shrink-0 mt-0.5 text-success" />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-[11px] text-muted-foreground leading-relaxed">
+        {AI_NOT_SENT_SUMMARY}
+      </p>
+      {userId && onRevokeConsent && (
+        <button
+          type="button"
+          onClick={onRevokeConsent}
+          className="text-[11px] font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground cursor-pointer"
+        >
+          Ingatkan saya lagi sebelum mengirim
+        </button>
+      )}
+    </div>
+  );
+}

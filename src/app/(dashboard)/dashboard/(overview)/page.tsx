@@ -342,6 +342,7 @@ async function DashboardMonthContent({
               {/* 2. Modal Evaluasi AI */}
               {currentMonthDetail ? (
                 <AiMonthlyReviewModal
+                  userId={userId}
                   monthId={currentMonthDetail.id}
                   monthName={currentMonthDetail.name}
                   isClosed={currentMonthDetail.isClosed}
