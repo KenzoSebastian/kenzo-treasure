@@ -31,7 +31,7 @@ export function WorkflowSection() {
       step: "04",
       icon: Sparkles,
       title: "Tutup Buku & Evaluasi Opsional",
-      desc: "Di akhir siklus, tutup buku untuk menyapu sisa Uang Bebas ke tabungan (bisa dibuka kembali bila perlu koreksi), lalu kirim Evaluasi AI jika diinginkan.",
+      desc: "Di akhir siklus, tutup buku untuk menyapu sisa surplus kas ke Tabungan Bebas (bisa dibuka kembali bila perlu koreksi), lalu kirim Evaluasi AI jika diinginkan.",
     },
   ];
 

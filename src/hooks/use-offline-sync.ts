@@ -18,11 +18,12 @@ import {
 /** Jeda kirim ulang otomatis; nilai terakhir dipakai terus selama antrean belum kosong. */
 const RETRY_DELAYS_MS = [3_000, 10_000, 30_000, 60_000];
 
-/** `description` & `action` ditulis eksplisit karena Sonner mewarisi isi lama pada ID yang sama. */
+/** Field opsional ditulis eksplisit karena Sonner mewarisi isi lama pada ID yang sama. */
 const OFFLINE_TOAST = {
   id: OFFLINE_TOAST_ID,
   description: undefined,
   action: undefined,
+  icon: undefined,
 };
 
 export interface OfflineSyncState {
@@ -73,7 +74,17 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
           {
             includeFailed,
             onCancelInFlight: async (payload) => {
-              await softDeleteTransaction(payload.clientId);
+              const deleteRes = await softDeleteTransaction(
+                payload.clientId,
+                userId
+              ).catch(() => null);
+              if (!deleteRes?.success) {
+                toast.error(
+                  deleteRes?.error ||
+                    "Pengeluaran sempat terkirim dan gagal dibatalkan otomatis."
+                );
+              }
+              router.refresh();
             },
           }
         );

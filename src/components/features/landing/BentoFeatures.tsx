@@ -16,7 +16,7 @@ export function BentoFeatures() {
       badge: "Pilar 1",
       title: "1. Siklus Gajian Mandiri",
       subtitle: "Tanggal Gajian Fleksibel",
-      desc: "Atur awal siklus mengikuti tanggal gajian (1–28) dan kelola template pos rutin. Sisa Uang Bebas disapu ke tabungan saat tutup buku, dan dapat dibuka kembali jika perlu koreksi.",
+      desc: "Atur awal siklus mengikuti tanggal gajian (1–31) dan kelola template pos rutin. Sisa surplus kas (anggaran yang belum terpakai) disapu ke Tabungan Bebas saat tutup buku, dan dapat dibuka kembali jika perlu koreksi.",
       preview: {
         label: "Alur Siklus & Tutup Buku",
         highlight: "Siklus Gajian + Tutup Buku & Buka Kembali",

@@ -45,8 +45,8 @@ import {
 } from "@/schemas/transaction.schema";
 import { createTransaction, softDeleteTransaction } from "@/actions/transactions";
 import {
-  OFFLINE_TOAST_ID,
   TRANSACTION_UNDO_TOAST_ID,
+  TRANSACTION_UNDO_TOAST_RESET,
   cancelQueuedOrSavedTransaction,
   createClientTransactionId,
   enqueueTransaction,
@@ -275,12 +275,13 @@ export function QuickTransactionDrawer({
       if (userId && enqueueTransaction(userId, payload)) {
         let isCancelling = false;
         toast.info("Tersimpan di perangkat", {
-          id: OFFLINE_TOAST_ID,
+          ...TRANSACTION_UNDO_TOAST_RESET,
           duration: 5000,
           description: `${summaryText}. Dikirim otomatis saat server terjangkau.`,
           action: {
             label: "Batal",
-            onClick: async () => {
+            onClick: async (event) => {
+              event.preventDefault();
               if (isCancelling) return;
               isCancelling = true;
               const cancelRes = await cancelQueuedOrSavedTransaction({
@@ -289,6 +290,7 @@ export function QuickTransactionDrawer({
                 deleteSaved: (id) => softDeleteTransaction(id),
               });
               if (cancelRes.outcome === "failed") {
+                toast.dismiss(TRANSACTION_UNDO_TOAST_ID);
                 toast.error(
                   cancelRes.error ||
                     "Pengeluaran sudah terkirim dan gagal dibatalkan."
@@ -296,13 +298,12 @@ export function QuickTransactionDrawer({
                 return;
               }
               toast.info("Pengeluaran dibatalkan.", {
-                id: OFFLINE_TOAST_ID,
+                ...TRANSACTION_UNDO_TOAST_RESET,
                 duration: 3000,
                 description:
                   cancelRes.outcome === "removed_from_queue"
                     ? `${summaryText} dihapus dari antrean.`
                     : `${summaryText} telah dihapus.`,
-                action: undefined,
               });
               if (cancelRes.outcome === "deleted_from_server") {
                 router.refresh();
@@ -338,20 +339,22 @@ export function QuickTransactionDrawer({
     let isCancelling = false;
     const savedTransactionId = res.data.id;
     toast.success("Pengeluaran tersimpan", {
-      id: TRANSACTION_UNDO_TOAST_ID,
+      ...TRANSACTION_UNDO_TOAST_RESET,
       duration: 5000,
       description: res.data.relocatedToMonth
         ? `${summaryText} (dicatat di bulan ${res.data.relocatedToMonth})`
         : summaryText,
       action: {
         label: "Batal",
-        onClick: async () => {
+        onClick: async (event) => {
+          event.preventDefault();
           if (isCancelling) return;
           isCancelling = true;
           const deleteRes = await softDeleteTransaction(
             savedTransactionId
           ).catch(() => null);
           if (!deleteRes?.success) {
+            toast.dismiss(TRANSACTION_UNDO_TOAST_ID);
             toast.error(
               deleteRes?.error ||
                 "Gagal membatalkan pengeluaran yang tersimpan."
@@ -359,10 +362,9 @@ export function QuickTransactionDrawer({
             return;
           }
           toast.info("Pengeluaran dibatalkan.", {
-            id: TRANSACTION_UNDO_TOAST_ID,
+            ...TRANSACTION_UNDO_TOAST_RESET,
             duration: 3000,
             description: `${summaryText} telah dihapus.`,
-            action: undefined,
           });
           router.refresh();
         },

@@ -30,6 +30,13 @@ export const OFFLINE_QUEUE_EVENT = "kenzo:offline-queue-changed";
 export const OFFLINE_TOAST_ID = "offline-sync";
 /** Satu ID untuk toast Batal/Undo transaksi agar pesan pembatalan tidak menumpuk. */
 export const TRANSACTION_UNDO_TOAST_ID = "transaction-undo";
+/** Reset eksplisit field opsional Sonner karena update dengan ID yang sama mewarisi props lama. */
+export const TRANSACTION_UNDO_TOAST_RESET = {
+  id: TRANSACTION_UNDO_TOAST_ID,
+  description: undefined,
+  action: undefined,
+  icon: undefined,
+} as const;
 const KEY_PREFIX = "kenzo:offline-tx";
 
 export type QueuedTransactionInput = CreateTransactionInput & {
@@ -306,6 +313,9 @@ export async function flushQueue(
     if (item.status === "failed" && !options.includeFailed) continue;
 
     const key = itemKey(userId, item.payload.clientId);
+    // Bisa dibatalkan pengguna ("Batal") saat item sebelumnya sedang menunggu respons server.
+    if (storage.getItem(key) === null) continue;
+
     let response: Awaited<ReturnType<SendTransaction>>;
     try {
       response = await send(item.payload);

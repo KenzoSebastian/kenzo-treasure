@@ -344,4 +344,29 @@ describe("offline-transaction-queue", () => {
     expect(cancelledInFlight).toEqual([item.clientId]);
     expect(readQueue("user-a", storage)).toHaveLength(0);
   });
+
+  it("melewati antrean berikutnya yang sudah dibatalkan pengguna saat item sebelumnya masih dikirim", async () => {
+    const storage = memoryStorage();
+    const first = transaction("Satu");
+    const second = transaction("Dua");
+    enqueueTransaction("user-a", first, storage);
+    enqueueTransaction("user-a", second, storage);
+
+    const sent: string[] = [];
+    const flushRes = await flushQueue(
+      "user-a",
+      async (payload) => {
+        sent.push(payload.description);
+        if (payload.clientId === first.clientId) {
+          cancelQueuedTransaction("user-a", second.clientId, storage);
+        }
+        return { success: true };
+      },
+      { storage }
+    );
+
+    expect(sent).toEqual(["Satu"]);
+    expect(flushRes.sent).toBe(1);
+    expect(readQueue("user-a", storage)).toHaveLength(0);
+  });
 });

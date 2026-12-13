@@ -204,6 +204,9 @@ export function AiMonthlyReviewModal({
     revokeAiReviewConsent(userId);
     setHasConsent(false);
     setShowDisclosureDetails(false);
+    setReviewState((prev) =>
+      prev && prev.monthId === monthId ? null : prev
+    );
     toast.info("Persetujuan kirim ke AI dicabut pada perangkat ini.");
   };
 
