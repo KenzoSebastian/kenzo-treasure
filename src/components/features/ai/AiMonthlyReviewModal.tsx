@@ -71,7 +71,6 @@ export interface AiMonthlyReviewModalProps {
   totalSpent: number;
   categories: BudgetCategoryItem[];
   trigger?: React.ReactNode;
-  defaultOpen?: boolean;
 }
 
 export function AiMonthlyReviewModal({
@@ -84,29 +83,25 @@ export function AiMonthlyReviewModal({
   totalSpent,
   categories,
   trigger,
-  defaultOpen = false,
 }: AiMonthlyReviewModalProps) {
   const router = useRouter();
-  const [open, setOpen] = React.useState(defaultOpen);
+  const [open, setOpen] = React.useState(false);
   const [hasConsent, setHasConsent] = React.useState(false);
   const [showDisclosureDetails, setShowDisclosureDetails] =
     React.useState(false);
   const [isLoadingAi, setIsLoadingAi] = React.useState(false);
-  const [aiError, setAiError] = React.useState<string | null>(null);
-  const [reviewData, setReviewData] = React.useState<MonthlyAiReview | null>(
-    null
-  );
+  const [reviewState, setReviewState] = React.useState<{
+    monthId?: string;
+    data: MonthlyAiReview | null;
+    error: string | null;
+  } | null>(null);
   const [isClosing, startCloseTransition] = React.useTransition();
   const [showCloseConfirm, setShowCloseConfirm] = React.useState(false);
 
-  React.useEffect(() => {
-    setHasConsent(hasAiReviewConsent(userId));
-  }, [userId]);
-
-  React.useEffect(() => {
-    setReviewData(null);
-    setAiError(null);
-  }, [monthId]);
+  const reviewData =
+    reviewState && reviewState.monthId === monthId ? reviewState.data : null;
+  const aiError =
+    reviewState && reviewState.monthId === monthId ? reviewState.error : null;
 
   const buildLocalFallback = React.useCallback((): MonthlyAiReview => {
     const fallback = buildDeterministicMonthlyEvaluation({
@@ -160,27 +155,39 @@ export function AiMonthlyReviewModal({
     }
     setHasConsent(true);
     setShowDisclosureDetails(false);
-    setAiError(null);
+    setReviewState((prev) =>
+      prev && prev.monthId === monthId
+        ? { monthId, data: prev.data, error: null }
+        : null
+    );
     setIsLoadingAi(true);
     try {
+      let nextError: string | null = null;
       if (monthId) {
         const res = await generateMonthlyReview(monthId);
         if (res.success) {
-          setReviewData(res.data);
+          setReviewState({ monthId, data: res.data, error: null });
           return;
         }
         // Kuota harian habis atau jawaban Gemini tidak valid: tampilkan alasannya secara
         // persisten di dalam modal lalu tetap tampilkan evaluasi lokal.
-        setAiError(res.error);
+        nextError = res.error;
         toast.error(res.error);
       }
 
-      setReviewData(buildLocalFallback());
+      setReviewState({
+        monthId,
+        data: buildLocalFallback(),
+        error: nextError,
+      });
     } catch {
       const msg = "Gagal menghubungi layanan evaluasi AI.";
-      setAiError(msg);
       toast.error(msg);
-      setReviewData(buildLocalFallback());
+      setReviewState({
+        monthId,
+        data: buildLocalFallback(),
+        error: msg,
+      });
     } finally {
       setIsLoadingAi(false);
     }
