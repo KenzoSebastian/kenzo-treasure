@@ -31,6 +31,7 @@ import {
   softDeleteTransaction,
   restoreTransaction,
 } from "@/actions/transactions";
+import { TRANSACTION_UNDO_TOAST_ID } from "@/lib/offline-transaction-queue";
 import { formatRupiah } from "@/lib/financial-calculations";
 import type { TransactionItem, TransactionMethod } from "@/types";
 
@@ -87,12 +88,16 @@ export function TransactionSubList({
 
     router.refresh();
 
+    let isRestoring = false;
     toast(`Transaksi "${formatDisplayDescription(item.description)}" dihapus`, {
+      id: TRANSACTION_UNDO_TOAST_ID,
       description: `${formatRupiah(item.amount)} • Klik Undo dalam 5 detik untuk membatalkan.`,
       duration: 5000,
       action: {
         label: "Batalkan (Undo)",
         onClick: async () => {
+          if (isRestoring) return;
+          isRestoring = true;
           // Pulihkan secara instan di layar
           setItems((prev) => [item, ...prev]);
           const restoreRes = await restoreTransaction(item.id);
@@ -102,6 +107,9 @@ export function TransactionSubList({
             return;
           }
           toast.success("Transaksi berhasil dipulihkan!", {
+            id: TRANSACTION_UNDO_TOAST_ID,
+            description: undefined,
+            action: undefined,
             icon: <RotateCcw className="size-4" />,
           });
           router.refresh();

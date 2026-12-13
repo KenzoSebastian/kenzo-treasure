@@ -28,6 +28,8 @@ import {
 export const OFFLINE_QUEUE_EVENT = "kenzo:offline-queue-changed";
 /** Satu ID untuk semua kabar antrean, agar pesan baru menggantikan yang lama. */
 export const OFFLINE_TOAST_ID = "offline-sync";
+/** Satu ID untuk toast Batal/Undo transaksi agar pesan pembatalan tidak menumpuk. */
+export const TRANSACTION_UNDO_TOAST_ID = "transaction-undo";
 const KEY_PREFIX = "kenzo:offline-tx";
 
 export type QueuedTransactionInput = CreateTransactionInput & {
@@ -228,13 +230,66 @@ export function removeQueuedTransactions(
 }
 
 /**
+ * Mengeluarkan satu transaksi dari antrean offline jika masih tersimpan di perangkat.
+ * Mengembalikan `false` bila entri sudah tidak ada di antrean (misal sudah terkirim).
+ */
+export function cancelQueuedTransaction(
+  userId: string,
+  clientId: string,
+  storage: QueueStorage | null = browserStorage()
+): boolean {
+  if (!storage) return false;
+  const key = itemKey(userId, clientId);
+  if (storage.getItem(key) === null) return false;
+  storage.removeItem(key);
+  notifyQueueChanged();
+  return true;
+}
+
+export type CancelExpenseOutcome =
+  | { outcome: "removed_from_queue" }
+  | { outcome: "deleted_from_server" }
+  | { outcome: "failed"; error?: string };
+
+/**
+ * Membatalkan pengeluaran yang sempat masuk antrean offline: hapus dari antrean bila
+ * belum terkirim, atau hapus di server jika sinkronisasi sudah lebih dulu menyimpannya.
+ */
+export async function cancelQueuedOrSavedTransaction(params: {
+  userId: string;
+  clientId: string;
+  storage?: QueueStorage | null;
+  deleteSaved: (
+    transactionId: string
+  ) => Promise<{ success: boolean; error?: string }>;
+}): Promise<CancelExpenseOutcome> {
+  const storage =
+    params.storage === undefined ? browserStorage() : params.storage;
+  if (cancelQueuedTransaction(params.userId, params.clientId, storage)) {
+    return { outcome: "removed_from_queue" };
+  }
+
+  try {
+    const res = await params.deleteSaved(params.clientId);
+    if (res.success) return { outcome: "deleted_from_server" };
+    return { outcome: "failed", error: res.error };
+  } catch {
+    return { outcome: "failed" };
+  }
+}
+
+/**
  * Mengirim antrean berurutan. Berhenti saat gagal sementara (sisanya tetap `pending`),
  * tetapi lanjut ke transaksi berikutnya bila satu transaksi ditolak server.
  */
 export async function flushQueue(
   userId: string,
   send: SendTransaction,
-  options: { includeFailed?: boolean; storage?: QueueStorage | null } = {}
+  options: {
+    includeFailed?: boolean;
+    storage?: QueueStorage | null;
+    onCancelInFlight?: (payload: QueuedTransactionInput) => Promise<void>;
+  } = {}
 ): Promise<FlushResult> {
   const storage =
     options.storage === undefined ? browserStorage() : options.storage;
@@ -250,12 +305,22 @@ export async function flushQueue(
     if (item.invalid) continue;
     if (item.status === "failed" && !options.includeFailed) continue;
 
+    const key = itemKey(userId, item.payload.clientId);
     let response: Awaited<ReturnType<SendTransaction>>;
     try {
       response = await send(item.payload);
     } catch {
       result.interrupted = true;
       break;
+    }
+
+    // Jika pengguna menekan "Batal" saat request sedang dikirim, jangan hidupkan lagi
+    // entri di localStorage dan batalkan hasil yang terlanjur tersimpan di server.
+    if (storage.getItem(key) === null) {
+      if (response.success && options.onCancelInFlight) {
+        await options.onCancelInFlight(item.payload).catch(() => {});
+      }
+      continue;
     }
 
     if (!response.success && response.retryable) {
@@ -270,7 +335,7 @@ export async function flushQueue(
     }
 
     if (response.success) {
-      storage.removeItem(itemKey(userId, item.payload.clientId));
+      storage.removeItem(key);
       result.sent++;
       const relocatedToMonth = response.data?.relocatedToMonth;
       if (relocatedToMonth) result.relocatedMonths.push(relocatedToMonth);

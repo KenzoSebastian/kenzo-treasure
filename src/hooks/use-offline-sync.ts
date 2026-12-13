@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { createTransaction } from "@/actions/transactions";
+import { createTransaction, softDeleteTransaction } from "@/actions/transactions";
 import {
   OFFLINE_QUEUE_EVENT,
   OFFLINE_TOAST_ID,
@@ -18,8 +18,12 @@ import {
 /** Jeda kirim ulang otomatis; nilai terakhir dipakai terus selama antrean belum kosong. */
 const RETRY_DELAYS_MS = [3_000, 10_000, 30_000, 60_000];
 
-/** `description` ditulis eksplisit karena Sonner mewarisi isi lama pada ID yang sama. */
-const OFFLINE_TOAST = { id: OFFLINE_TOAST_ID, description: undefined };
+/** `description` & `action` ditulis eksplisit karena Sonner mewarisi isi lama pada ID yang sama. */
+const OFFLINE_TOAST = {
+  id: OFFLINE_TOAST_ID,
+  description: undefined,
+  action: undefined,
+};
 
 export interface OfflineSyncState {
   isOnline: boolean;
@@ -66,7 +70,12 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
           // tab lain, server membalas `retryable`, sehingga transaksi akun lama tetap menunggu
           // akunnya login lagi, bukan ditandai ditolak. Identitas tetap diambil dari sesi.
           (payload) => createTransaction(payload, userId),
-          { includeFailed }
+          {
+            includeFailed,
+            onCancelInFlight: async (payload) => {
+              await softDeleteTransaction(payload.clientId);
+            },
+          }
         );
         const relocationNote = describeRelocatedTransactions(
           result.relocatedMonths
