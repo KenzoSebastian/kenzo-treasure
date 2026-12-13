@@ -2,11 +2,11 @@
  * Uji integritas uang terhadap PostgreSQL sungguhan: identitas sesi, aksi bersamaan,
  * idempotensi, dan RLS. Unit test tidak bisa membuktikan perilaku penguncian baris.
  *
- * Dilewati secara default. Jalankan dengan database khusus uji bernama `kenzo_test`, baik
- * Postgres lokal maupun database terpisah di instance Supabase (data asli ada di database
+ * Dilewati secara default. Jalankan dengan database khusus uji `kenzo_test` di instance
+ * Supabase (butuh peran bawaan `anon` dan `authenticated`; data asli ada di database
  * `postgres`, yang tidak bisa disentuh dari koneksi ke `kenzo_test`):
- *   TEST_DATABASE_URL=postgres://test@127.0.0.1:5432/kenzo_test \
- *     bun test --timeout 120000 integration.test
+ *   TEST_DATABASE_URL=<URL database kenzo_test> bun test --timeout 120000 integration.test
+ * Uji hak akses Data API dan RLS ada di `db-grants.integration.test.ts`.
  *
  * Setup database, mock sesi, dan data awal ada di `helpers/integration-env.ts`, yang juga
  * memastikan URL dan `current_database()` sama-sama `kenzo_test` sebelum menulis apa pun.
@@ -607,24 +607,6 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
       const orphan = await offline("2026-06-10", crypto.randomUUID());
       expect(orphan.success).toBe(false);
       if (!orphan.success) expect(orphan.error).toContain("Tanggal harus berada di siklus");
-    });
-  });
-
-  describe("RLS dari migrasi ber-journal", () => {
-    it("aktif di seluruh tabel publik", async () => {
-      const rows = await db.execute(
-        orm.sql`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`
-      );
-      expect(rows.map((r) => r.relname)).toEqual([]);
-    });
-
-    it("hanya memperlihatkan baris milik pengguna JWT", async () => {
-      const visible = await db.transaction(async (tx) => {
-        await tx.execute(orm.sql`select set_config('request.jwt.claim.sub', ${USER_A}, true)`);
-        await tx.execute(orm.sql`set local role authenticated`);
-        return tx.select().from(t.savingsAccount);
-      });
-      expect(visible.map((r) => r.userId)).toEqual([USER_A]);
     });
   });
 });

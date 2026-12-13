@@ -92,10 +92,19 @@ async function prepare(): Promise<IntegrationEnv> {
   await db.execute(orm.sql`create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$`);
   await db.execute(orm.sql`grant usage on schema auth to authenticated`);
 
+  // Tiruan hak bawaan Supabase di DB asli (dicek read-only 2026-12-13): objek baru buatan
+  // `postgres` di skema `public` otomatis memberi hak penuh ke `anon` dan `authenticated`.
+  // Dipasang SEBELUM migrasi agar tabel 0000–0006 mendapat hak itu seperti di DB asli, lalu
+  // migrasi 0007 harus mencabutnya. Jangan memberi hak tabel lagi setelah migrasi: itu
+  // menutupi pencabutan yang sedang diuji. Pemberian default ini hanya berlaku di database
+  // `kenzo_test` (tersimpan per database), bukan perintah tingkat cluster.
+  await db.execute(orm.sql`grant usage on schema public to anon, authenticated`);
+  await db.execute(orm.sql`alter default privileges for role postgres in schema public grant all on tables to anon, authenticated`);
+  await db.execute(orm.sql`alter default privileges for role postgres in schema public grant all on sequences to anon, authenticated`);
+  await db.execute(orm.sql`alter default privileges for role postgres in schema public grant all on functions to anon, authenticated`);
+
   const { migrate } = await import("drizzle-orm/postgres-js/migrator");
   await migrate(db, { migrationsFolder: "src/db/migrations" });
-  await db.execute(orm.sql`grant usage on schema public to authenticated`);
-  await db.execute(orm.sql`grant select, insert, update, delete on all tables in schema public to authenticated`);
 
   return { db, t, orm };
 }

@@ -86,7 +86,7 @@ flowchart TD
 | 1 | F0 Preflight & alat uji bersamaan | Lead — Claude Code `claude-opus-5-5` | `src/actions/__tests__/helpers/**`, `src/actions/__tests__/money-integrity.integration.test.ts`, `src/actions/__tests__/test-helpers.integration.test.ts` | - | Lanjut |
 | 2 | F1 Saring pemilik di kode | Worker — Claude `claude-opus-5-5` | Rencana: `src/lib/queries/months.ts`, `src/lib/queries/transactions.ts`, `src/lib/queries/wishlists.ts`, `src/actions/months.ts` (bagian sapuan), `src/actions/categories.ts` (tautan utang). Aktual: `src/lib/queries/{months,analytics}.ts`, `src/actions/{months,categories,incomes,liabilities,wishlists}.ts`, `src/actions/__tests__/ownership.integration.test.ts` | F0 | Lanjut |
 | 2 | F7 Audit dependensi | Lead — Claude Code | `package.json`, `bun.lock` | F0 | Lanjut |
-| 3 | F2 Migrasi hak akses & RLS | Lead — Claude Code | `src/db/migrations/0007_*.sql`, `src/db/migrations/meta/**`, `src/db/schema.ts` | F1 | **STOP** |
+| 3 | F2 Migrasi hak akses & RLS | Lead — Claude Code | `src/db/migrations/0007_*.sql`, `src/db/migrations/meta/**`, `src/db/schema.ts`, `src/actions/__tests__/helpers/integration-env.ts`, `src/actions/__tests__/db-grants.integration.test.ts`, `src/actions/__tests__/money-integrity.integration.test.ts` (uji RLS dipindah) | F1 | **STOP** |
 | 4 | F3 Kunci di dalam transaksi | Worker — Claude `claude-opus-5-5` | `src/actions/categories.ts`, `src/actions/onboarding.ts`, `src/actions/incomes.ts` | F2 | Lanjut |
 | 4 | F6 Error, header, CSV, antrean, U3, U4 | Lead — Claude Code | `src/actions/months.ts`, `next.config.ts`, `src/actions/export.ts`, `src/hooks/use-offline-sync.ts`, `src/lib/offline-transaction-queue.ts`, `src/app/(dashboard)/dashboard/analytics/page.tsx`, `src/actions/transactions.ts` (hasil `createTransaction`) | F2 | Lanjut |
 | 5 | F4 Urutan kunci & batas nominal, U1, U2 | Worker — Claude `claude-opus-5-5` | `src/lib/category-transaction-tx.ts`, `src/lib/row-locks.ts`, `src/actions/liabilities.ts`, `src/schemas/*.ts`, `src/lib/financial-calculations.ts` (`parseRupiah`), `src/actions/transactions.ts` (`restoreTransaction`) | F3, F6 | Lanjut |
@@ -133,23 +133,48 @@ flowchart TD
 ### [ ] Fase 2 — Migrasi Hak Akses & RLS (No 12 bagian DB, No 30 kolom kuota) — STOP
 > Delegasi: tidak. Gate: **STOP sebelum menjalankan ke DB asli**
 
-- [ ] Buat `src/db/migrations/0007_*.sql` (lewat `drizzle-kit generate --custom` agar jurnal migrasi tetap rapi) berisi:
-  - [ ] `REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;`
-  - [ ] `REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;`
-  - [ ] `ALTER DEFAULT PRIVILEGES` untuk peran `postgres` di skema `public`, mencabut hak tabel, sequence, dan fungsi dari `anon` dan `authenticated`.
-  - [ ] Policy `incomes_manage_own` diganti agar `USING` dan `WITH CHECK` juga mensyaratkan `EXISTS (months milik auth.uid())`.
-  - [ ] Policy `transactions_manage_own` juga mensyaratkan pos induk berada di bulan milik `auth.uid()`.
-  - [ ] Policy `wishlist_allocations_manage_own` juga mensyaratkan wishlist induk milik `auth.uid()`.
-  - [ ] Kolom kuota AI di `users` (No 30), misalnya `ai_review_count` dan `ai_review_window_start`, lengkap dengan default.
+- [x] Buat `src/db/migrations/0007_revoke_data_api_grants.sql` berisi daftar di bawah. Dibuat lewat `drizzle-kit generate` agar jurnal dan snapshot memuat kolom baru, lalu SQL custom ditambahkan di berkas yang sama.
+  - [x] `REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;`
+  - [x] `REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;`
+  - [x] `ALTER DEFAULT PRIVILEGES` untuk peran `postgres` di skema `public`, mencabut hak tabel, sequence, dan fungsi dari `anon` dan `authenticated`. Default milik `supabase_admin` tidak bisa diubah peran `postgres` dan tetap ada; tabel aplikasi selalu dibuat migrasi sebagai `postgres`.
+  - [x] Policy `incomes_manage_own` diganti agar `USING` dan `WITH CHECK` juga mensyaratkan `EXISTS (months milik auth.uid())`.
+  - [x] Policy `transactions_manage_own` juga mensyaratkan pos induk berada di bulan milik `auth.uid()`.
+  - [x] Policy `wishlist_allocations_manage_own` juga mensyaratkan wishlist induk milik `auth.uid()`.
+  - [x] Kolom kuota AI di `users` (No 30): `ai_review_count integer DEFAULT 0 NOT NULL` dan `ai_review_window_start date`.
   - [x] Kolom kunci idempoten top up: **tidak perlu** (No 27 selesai lewat `savings_snapshots.id`, diuji integration test No 27).
-- [ ] Perbarui `src/db/schema.ts` agar sesuai migrasi.
-- [ ] Setup integration test berhenti memberi `GRANT` tabel ke `authenticated` setelah migrasi, supaya pencabutan hak ikut teruji.
-- [ ] Pastikan tidak ada fungsi di skema `public` yang dipakai lewat RPC, dan unggah gambar wishlist (Storage) tidak memakai hak tabel `public`.
-- [ ] Uji di database `kenzo_test` (peran Supabase asli): sisipan lintas akun ditolak, aplikasi (peran `postgres`) tetap berjalan, integration test lulus.
-- [ ] Tulis SQL rollback (GRANT ulang hak semula dan policy lama) di laporan untuk Ken.
+- [x] Perbarui `src/db/schema.ts` agar sesuai migrasi.
+- [x] Setup integration test berhenti memberi `GRANT` tabel ke `authenticated` setelah migrasi, supaya pencabutan hak ikut teruji. Sebagai gantinya, setup meniru default privileges DB asli **sebelum** migrasi.
+- [x] Pastikan tidak ada fungsi di skema `public` yang dipakai lewat RPC, dan unggah gambar wishlist (Storage) tidak memakai hak tabel `public`. Cek read-only DB asli:
+  - Hanya ada 2 fungsi: `auto_confirm_new_users` (trigger di `auth.users`, hanya mengisi `email_confirmed_at`) dan `rls_auto_enable` (event trigger yang menyalakan RLS). Keduanya tidak bisa dipanggil lewat RPC.
+  - Storage: 0 bucket.
+  - Kode aplikasi: 0 pemakaian `supabase.from`, `rpc`, atau `storage`.
+- [x] Uji di database `kenzo_test` (peran Supabase asli): sisipan lintas akun ditolak, aplikasi (peran `postgres`) tetap berjalan, integration test lulus. Hasil:
+  - Integration 48/48 PASS (`db-grants.integration.test.ts` 7 test).
+  - Uji negatif: tanpa 0007, `anon` bisa SELECT dan `authenticated` bisa INSERT di 11 tabel. Dengan 0007, tidak ada hak sama sekali.
+  - Typecheck, lint, unit, dan build PASS.
+- [x] Tulis SQL rollback (GRANT ulang hak semula dan policy lama) di laporan untuk Ken. Lihat "SQL rollback F2" di bawah.
 - [ ] Commit lokal: `feat(db): revoke data api grants and tighten rls ownership checks`.
 - [ ] **STOP.** Laporkan ke Ken: SQL lengkap, dampak, rollback, dan hasil uji di `kenzo_test`. Tunggu izin eksplisit.
 - [ ] Setelah diizinkan: cadangkan hitungan baris dan total uang, jalankan migrasi ke DB asli, ulangi cek hak akses read-only, lalu bandingkan hitungan dan total uang (harus identik).
+
+**SQL rollback F2** (dijalankan hanya bila perlu; kolom AI dihapus hanya bila kode F5 belum di-deploy):
+
+```sql
+BEGIN;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated;
+DROP POLICY IF EXISTS "incomes_manage_own" ON public.incomes;
+CREATE POLICY "incomes_manage_own" ON public.incomes FOR ALL TO authenticated USING ((select auth.uid()) = user_id) WITH CHECK ((select auth.uid()) = user_id);
+DROP POLICY IF EXISTS "transactions_manage_own" ON public.transactions;
+CREATE POLICY "transactions_manage_own" ON public.transactions FOR ALL TO authenticated USING ((select auth.uid()) = user_id) WITH CHECK ((select auth.uid()) = user_id);
+DROP POLICY IF EXISTS "wishlist_allocations_manage_own" ON public.wishlist_allocations;
+CREATE POLICY "wishlist_allocations_manage_own" ON public.wishlist_allocations FOR ALL TO authenticated USING ((select auth.uid()) = user_id) WITH CHECK ((select auth.uid()) = user_id);
+ALTER TABLE public.users DROP COLUMN ai_review_count, DROP COLUMN ai_review_window_start;
+DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1797153705774;
+COMMIT;
+```
 
 ---
 
@@ -268,4 +293,5 @@ flowchart TD
 | Persiapan | Lead | `c21ea7d` | Integration dipindah ke database `kenzo_test` (keputusan Ken 2026-12-13) |
 | F0 | Lead | `935d004` | typecheck PASS, lint 0 error, integration 34/34 PASS |
 | F1 | Worker Claude `claude-opus-5-5` (effort high) | `8bab9ea` | typecheck PASS, lint 0 error, unit 0 fail, integration 43/43 PASS (dijalankan ulang lead) |
-| F7 | Lead | (commit F7) | typecheck PASS, lint 0 error, unit 0 fail, build PASS, `bun audit` 33 → 29 |
+| F7 | Lead | `f8d0c5f` | typecheck PASS, lint 0 error, unit 0 fail, build PASS, `bun audit` 33 → 29 |
+| F2 (kode & uji `kenzo_test`) | Lead | (commit F2) | typecheck PASS, lint 0 error, unit 0 fail, build PASS, integration 48/48 PASS, uji negatif tanpa 0007 terdeteksi. **STOP: menunggu izin Ken untuk migrasi DB asli** |

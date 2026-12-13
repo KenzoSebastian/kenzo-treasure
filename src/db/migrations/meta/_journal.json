@@ -50,6 +50,13 @@
       "when": 1796996080161,
       "tag": "0006_add_payday_cycle",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797153705774,
+      "tag": "0007_revoke_data_api_grants",
+      "breakpoints": true
     }
   ]
 }

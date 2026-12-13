@@ -82,6 +82,10 @@ export const users = pgTable("users", {
   onboardingCompletedAt: timestamp("onboarding_completed_at", {
     withTimezone: true,
   }), // Null jika user baru belum menyelesaikan wizard /onboarding Step 5
+  // Kuota Evaluasi AI (audit No 30): jumlah evaluasi pada hari WIB `aiReviewWindowStart`.
+  // Hari baru berarti hitungan mulai dari nol lagi; null = belum pernah memakai Evaluasi AI.
+  aiReviewCount: integer("ai_review_count").default(0).notNull(),
+  aiReviewWindowStart: date("ai_review_window_start"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
