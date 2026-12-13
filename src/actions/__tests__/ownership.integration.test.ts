@@ -34,6 +34,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Isolasi antar-akun (PostgreSQL)", () => {
   let wishlistActions: typeof import("../wishlists");
   let liabilityActions: typeof import("../liabilities");
   let categoryActions: typeof import("../categories");
+  let exportActions: typeof import("../export");
 
   beforeAll(async () => {
     ({ db, t, orm } = await setupIntegrationDb());
@@ -45,6 +46,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Isolasi antar-akun (PostgreSQL)", () => {
     wishlistActions = await import("../wishlists");
     liabilityActions = await import("../liabilities");
     categoryActions = await import("../categories");
+    exportActions = await import("../export");
   });
 
   beforeEach(resetTestUsers);
@@ -224,6 +226,70 @@ describe.skipIf(!TEST_DATABASE_URL)("Isolasi antar-akun (PostgreSQL)", () => {
       const res = await categoryActions.addCustomCategory({ monthId: month.id, name: "Cicilan", icon: "wallet", group: "pos_wajib", targetBudget: 0, liabilityId: ownDebt.id, isTemporary: false, sortOrder: 0 });
       if (!res.success) throw new Error(res.error);
       expect(res.data.liabilityId).toBe(ownDebt.id);
+    });
+  });
+
+  describe("No 29: Cadangan Data (JSON) menyertakan snapshot dan transaksi terhapus milik sendiri saja", () => {
+    it("mengekspor savingsSnapshots dan transaksi isDeleted milik akun aktif tanpa data akun lain", async () => {
+      const { category: catA } = await seedMonth();
+      const activeTx = await txActions.createTransaction({
+        ...expense(catA.id, 45_000),
+        description: "Aktif A",
+      });
+      if (!activeTx.success) throw new Error(activeTx.error);
+      const deletedTx = await txActions.createTransaction({
+        ...expense(catA.id, 15_000),
+        description: "Terhapus A",
+      });
+      if (!deletedTx.success) throw new Error(deletedTx.error);
+      await txActions.softDeleteTransaction(deletedTx.data.id);
+
+      const [snapA] = await db
+        .insert(t.savingsSnapshots)
+        .values({
+          userId: USER_A,
+          snapshotDate: "2026-01-15",
+          freeSavingsBalance: 1_000_000,
+          emergencyFundBalance: 0,
+          totalBalance: 1_000_000,
+          deltaAmount: 100_000,
+          sourceEvent: "top_up",
+        })
+        .returning();
+
+      const [snapB] = await db
+        .insert(t.savingsSnapshots)
+        .values({
+          userId: USER_B,
+          snapshotDate: "2026-01-15",
+          freeSavingsBalance: 9_000_000,
+          emergencyFundBalance: 0,
+          totalBalance: 9_000_000,
+          deltaAmount: 900_000,
+          sourceEvent: "top_up",
+        })
+        .returning();
+      const [foreignDeletedTx] = await injectTransaction(catA.id, { isDeleted: true });
+
+      const exported = await exportActions.exportFinancialData("json");
+      if (!exported.success) throw new Error(exported.error);
+      const json = JSON.parse(exported.data.content) as {
+        profile: { id: string } | null;
+        savingsSnapshots: Array<{ id: string; userId: string }>;
+        transactions: Array<{ id: string; userId: string; isDeleted: boolean }>;
+      };
+
+      expect(json.profile?.id).toBe(USER_A);
+      expect(json.savingsSnapshots.map((s) => s.id)).toContain(snapA.id);
+      expect(json.savingsSnapshots.map((s) => s.id)).not.toContain(snapB.id);
+      expect(json.savingsSnapshots.every((s) => s.userId === USER_A)).toBe(true);
+
+      const exportedTxIds = json.transactions.map((row) => row.id);
+      expect(exportedTxIds).toContain(activeTx.data.id);
+      expect(exportedTxIds).toContain(deletedTx.data.id);
+      expect(exportedTxIds).not.toContain(foreignDeletedTx.id);
+      expect(json.transactions.every((row) => row.userId === USER_A)).toBe(true);
+      expect(json.transactions.find((row) => row.id === deletedTx.data.id)?.isDeleted).toBe(true);
     });
   });
 });

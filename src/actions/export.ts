@@ -6,10 +6,11 @@
  * ==============================================================================
  *
  * Menyediakan ekspor data mandiri untuk kedaulatan penuh data pengguna:
- * 1. Format `"csv"`: CSV Transaksi Bulanan & Rekap Pos.
- * 2. Format `"excel"`: Spreadsheet TSV/CSV ber-BOM (`\uFEFF`) yang langsung
- *    terbuka rapi per kolom di Microsoft Excel / Apple Numbers.
- * 3. Format `"json"`: Full JSON Backup seluruh 9 tabel milik pengguna.
+ * 1. Format `"csv"` (serta alias `"excel"` demi kompatibilitas): CSV rekap pos
+ *    anggaran dan log transaksi aktif ber-BOM (`\uFEFF`) yang aman dibuka di
+ *    aplikasi spreadsheet.
+ * 2. Format `"json"`: Cadangan Data (JSON) lengkap milik pengguna, termasuk
+ *    `savingsSnapshots` dan transaksi yang telah dihapus lunak (`isDeleted`).
  */
 
 import { eq, asc, desc, inArray } from "drizzle-orm";
@@ -17,6 +18,7 @@ import { db } from "@/db";
 import {
   users,
   savingsAccount,
+  savingsSnapshots,
   months,
   incomes,
   liabilities,
@@ -26,7 +28,11 @@ import {
   wishlistAllocations,
   userBudgetTemplates,
 } from "@/db/schema";
-import { escapeCsvCell } from "@/lib/csv";
+import {
+  buildCsvExportPayload,
+  buildJsonBackupPayload,
+} from "@/lib/export-builder";
+import { getJakartaToday } from "@/lib/month-cycle";
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
 import type {
   ActionResponse,
@@ -70,6 +76,7 @@ export async function exportFinancialData(
     const [
       [userProfile],
       [savingsRow],
+      userSnapshots,
       userMonths,
       userIncomes,
       userLiabilities,
@@ -84,6 +91,11 @@ export async function exportFinancialData(
         .from(savingsAccount)
         .where(eq(savingsAccount.userId, userId))
         .limit(1),
+      db
+        .select()
+        .from(savingsSnapshots)
+        .where(eq(savingsSnapshots.userId, userId))
+        .orderBy(asc(savingsSnapshots.snapshotDate), asc(savingsSnapshots.createdAt)),
       db
         .select()
         .from(months)
@@ -131,130 +143,39 @@ export async function exportFinancialData(
             .orderBy(asc(budgetCategories.sortOrder))
         : [];
 
-    const monthMap = new Map(userMonths.map((m) => [m.id, m.name]));
-    const categoryMap = new Map(
-      allCategories.map((c) => [
-        c.id,
-        { name: c.name, group: c.group, monthId: c.monthId },
-      ])
-    );
-
-    const dateStamp = new Date().toISOString().slice(0, 10);
+    const dateStamp = getJakartaToday();
+    const exportedAt = new Date().toISOString();
 
     if (format === "json") {
-      const fullBackup = {
-        meta: {
-          application: "Kenzo Treasury",
-          version: "1.0.0",
-          exportedAt: new Date().toISOString(),
-          currency: "IDR (Integer)",
-        },
-        profile: userProfile ?? null,
-        savingsAccount: savingsRow ?? null,
-        budgetTemplates: userTemplates,
-        months: userMonths,
-        incomes: userIncomes,
-        liabilities: userLiabilities,
-        budgetCategories: allCategories,
-        transactions: userTransactions.filter((t) => !t.isDeleted),
-        wishlists: userWishlists,
-        wishlistAllocations: userAllocations,
-      };
-
-      const totalRecords =
-        userTemplates.length +
-        userMonths.length +
-        userIncomes.length +
-        userLiabilities.length +
-        allCategories.length +
-        userTransactions.filter((t) => !t.isDeleted).length +
-        userWishlists.length;
-
       return {
         success: true,
-        data: {
-          filename: `kenzo-treasury-backup-${dateStamp}.json`,
-          mimeType: "application/json;charset=utf-8",
-          content: JSON.stringify(fullBackup, null, 2),
-          recordCount: totalRecords,
-          exportedAt: new Date().toISOString(),
-        },
-      };
-    }
-
-    const activeTx = userTransactions.filter((t) => !t.isDeleted);
-    const headers = [
-      "ID Transaksi",
-      "Tanggal",
-      "Siklus Bulan",
-      "Pos Anggaran",
-      "Kelompok Pos",
-      "Keterangan",
-      "Metode Bayar",
-      "Nominal (Rp)",
-    ];
-
-    const rows = activeTx.map((tx) => {
-      const catInfo = categoryMap.get(tx.categoryId);
-      const monthName = catInfo
-        ? monthMap.get(catInfo.monthId) ?? "-"
-        : "-";
-      return [
-        escapeCsvCell(tx.id),
-        escapeCsvCell(tx.date),
-        escapeCsvCell(monthName),
-        escapeCsvCell(catInfo?.name ?? "-"),
-        escapeCsvCell(catInfo?.group ?? "-"),
-        escapeCsvCell(tx.description),
-        escapeCsvCell(tx.method.toUpperCase()),
-        escapeCsvCell(tx.amount),
-      ].join(",");
-    });
-
-    const csvBody = [headers.join(","), ...rows].join("\n");
-
-    if (format === "excel") {
-      // UTF-8 BOM + ringkasan pos anggaran & transaksi untuk kompatibilitas langsung Excel
-      const summaryHeader = [
-        "Siklus Bulan",
-        "Nama Pos",
-        "Kelompok",
-        "Target Anggaran (Rp)",
-      ].join(",");
-      const summaryRows = allCategories.map((c) =>
-        [
-          escapeCsvCell(monthMap.get(c.monthId) ?? "-"),
-          escapeCsvCell(c.name),
-          escapeCsvCell(c.group),
-          escapeCsvCell(c.targetBudget),
-        ].join(",")
-      );
-
-      const excelContent = `\uFEFF# REKAPITULASI POS ANGGARAN KENZO TREASURY\n${summaryHeader}\n${summaryRows.join(
-        "\n"
-      )}\n\n# LOG TRANSAKSI PENGELUARAN HARIAN\n${csvBody}`;
-
-      return {
-        success: true,
-        data: {
-          filename: `kenzo-treasury-rekap-${dateStamp}.csv`,
-          mimeType: "text/csv;charset=utf-8",
-          content: excelContent,
-          recordCount: allCategories.length + activeTx.length,
-          exportedAt: new Date().toISOString(),
-        },
+        data: buildJsonBackupPayload({
+          dateStamp,
+          exportedAt,
+          profile: userProfile ?? null,
+          savingsAccount: savingsRow ?? null,
+          savingsSnapshots: userSnapshots,
+          budgetTemplates: userTemplates,
+          months: userMonths,
+          incomes: userIncomes,
+          liabilities: userLiabilities,
+          budgetCategories: allCategories,
+          transactions: userTransactions,
+          wishlists: userWishlists,
+          wishlistAllocations: userAllocations,
+        }),
       };
     }
 
     return {
       success: true,
-      data: {
-        filename: `kenzo-treasury-transaksi-${dateStamp}.csv`,
-        mimeType: "text/csv;charset=utf-8",
-        content: `\uFEFF${csvBody}`,
-        recordCount: activeTx.length,
-        exportedAt: new Date().toISOString(),
-      },
+      data: buildCsvExportPayload({
+        dateStamp,
+        exportedAt,
+        months: userMonths,
+        budgetCategories: allCategories,
+        transactions: userTransactions,
+      }),
     };
   } catch (err) {
     console.error("Gagal mengekspor data finansial:", err);

@@ -8,17 +8,15 @@
  * ── Kenapa komponen ini ada ───────────────────────────────────────────────────
  *
  * Menyediakan antarmuka kedaulatan data mandiri (Data Sovereignty) dengan
- * 3 tombol unduhan langsung menggunakan ikon Lucide semantik (tanpa emoji literal):
- * 1. `Download CSV Transaksi Bulanan`
- * 2. `Download Excel (.xlsx) Rekap Keuangan`
- * 3. `Full JSON Backup (Kedaulatan Data)`
+ * 2 tombol unduhan jujur menggunakan ikon Lucide semantik (tanpa emoji literal):
+ * 1. `Unduh CSV` (rekap pos anggaran & transaksi aktif dalam format `.csv`)
+ * 2. `Cadangan Data (JSON)` (salinan lengkap data akun termasuk snapshot tabungan & transaksi terhapus)
  * Dilengkapi indikator status unduhan yang jelas bagi pengguna.
  */
 
 import * as React from "react";
 import {
   Download,
-  FileSpreadsheet,
   FileJson,
   CheckCircle2,
   Loader2,
@@ -101,8 +99,8 @@ export function DataExportPanel(_props: DataExportPanelProps) {
         </Badge>
       </div>
 
-      {/* 3 Tombol Aksi Unduhan */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+      {/* 2 Tombol Aksi Unduhan */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         <Button
           type="button"
           variant="outline"
@@ -116,30 +114,10 @@ export function DataExportPanel(_props: DataExportPanelProps) {
             ) : (
               <Download className="size-4 text-success" />
             )}
-            <span>Download CSV Transaksi Bulanan</span>
+            <span>Unduh CSV</span>
           </div>
           <span className="text-[11px] text-muted-foreground font-normal">
-            Format tabel transaksi standar siap olah
-          </span>
-        </Button>
-
-        <Button
-          type="button"
-          variant="outline"
-          disabled={downloadingFormat !== null}
-          onClick={() => handleDownload("excel")}
-          className="h-auto min-h-14 py-3.5 px-4 rounded-xl flex flex-col items-start gap-1 text-left justify-center border-border/80 hover:border-foreground/40"
-        >
-          <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-            {downloadingFormat === "excel" ? (
-              <Loader2 className="size-4 animate-spin text-primary" />
-            ) : (
-              <FileSpreadsheet className="size-4 text-primary" />
-            )}
-            <span>Download Excel (.xlsx) Rekap Keuangan</span>
-          </div>
-          <span className="text-[11px] text-muted-foreground font-normal">
-            Kompatibel langsung dengan Microsoft Excel & Sheets
+            Rekap pos anggaran dan transaksi aktif (.csv), siap dibuka di spreadsheet
           </span>
         </Button>
 
@@ -156,10 +134,10 @@ export function DataExportPanel(_props: DataExportPanelProps) {
             ) : (
               <FileJson className="size-4 text-warning" />
             )}
-            <span>Backup Penuh (JSON)</span>
+            <span>Cadangan Data (JSON)</span>
           </div>
           <span className="text-[11px] text-muted-foreground font-normal">
-            Salinan lengkap seluruh data keuangan Anda
+            Salinan lengkap seluruh data akun termasuk snapshot tabungan &amp; transaksi terhapus (.json)
           </span>
         </Button>
       </div>
