@@ -6,20 +6,25 @@
  * Postgres lokal maupun database terpisah di instance Supabase (data asli ada di database
  * `postgres`, yang tidak bisa disentuh dari koneksi ke `kenzo_test`):
  *   TEST_DATABASE_URL=postgres://test@127.0.0.1:5432/kenzo_test \
- *     bun test --timeout 120000 src/actions/__tests__/money-integrity.integration.test.ts
+ *     bun test --timeout 120000 integration.test
  *
- * Bun otomatis memuat `.env.local`, sehingga koneksi asli bisa ikut terbaca. Setup test
- * menghapus skema `public` dan mengganti `auth.uid()`, jadi test hanya mau berjalan bila
- * URL dan `current_database()` sama-sama menunjuk `kenzo_test`, dicek sebelum menulis apa pun.
+ * Setup database, mock sesi, dan data awal ada di `helpers/integration-env.ts`, yang juga
+ * memastikan URL dan `current_database()` sama-sama `kenzo_test` sebelum menulis apa pun.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it, mock } from "bun:test";
-
-const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
-const USER_A = "00000000-0000-4000-8000-00000000000a";
-const USER_B = "00000000-0000-4000-8000-00000000000b";
+import { beforeAll, beforeEach, describe, expect, it } from "bun:test";
+import {
+  TEST_DATABASE_URL,
+  USER_A,
+  USER_B,
+  account,
+  expense,
+  resetTestUsers,
+  seedMonth,
+  session,
+  setupIntegrationDb,
+} from "./helpers/integration-env";
 
 describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
-  let sessionUserId: string | null = USER_A;
   let db: typeof import("@/db").db;
   let t: typeof import("@/db/schema");
   let orm: typeof import("drizzle-orm");
@@ -34,41 +39,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
   let onboardingActions: typeof import("../onboarding");
 
   beforeAll(async () => {
-    const testUrl = new URL(TEST_DATABASE_URL!);
-    if (testUrl.pathname !== "/kenzo_test") {
-      throw new Error(
-        `TEST_DATABASE_URL wajib menunjuk database "kenzo_test", bukan "${testUrl.pathname.slice(1)}".`
-      );
-    }
-    process.env.DATABASE_URL = TEST_DATABASE_URL;
-
-    mock.module("next/cache", () => ({ revalidatePath: () => {} }));
-    mock.module("@/lib/queries/auth", () => ({
-      getCachedUserId: async () => sessionUserId,
-    }));
-
-    orm = await import("drizzle-orm");
-    t = await import("@/db/schema");
-    ({ db } = await import("@/db"));
-
-    const [row] = await db.execute(orm.sql`select current_database() as name`);
-    if (row?.name !== "kenzo_test") {
-      throw new Error(`Database uji harus "kenzo_test", bukan "${row?.name}".`);
-    }
-
-    // Tiruan minimal objek bawaan Supabase yang dirujuk migrasi RLS.
-    await db.execute(orm.sql`drop schema if exists public cascade`);
-    await db.execute(orm.sql`drop schema if exists drizzle cascade`);
-    await db.execute(orm.sql`create schema public`);
-    await db.execute(orm.sql`create schema if not exists auth`);
-    await db.execute(orm.sql`do $$ begin create role authenticated; exception when duplicate_object then null; end $$`);
-    await db.execute(orm.sql`create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$`);
-    await db.execute(orm.sql`grant usage on schema auth to authenticated`);
-
-    const { migrate } = await import("drizzle-orm/postgres-js/migrator");
-    await migrate(db, { migrationsFolder: "src/db/migrations" });
-    await db.execute(orm.sql`grant usage on schema public to authenticated`);
-    await db.execute(orm.sql`grant select, insert, update, delete on all tables in schema public to authenticated`);
+    ({ db, t, orm } = await setupIntegrationDb());
 
     savings = await import("../savings");
     wishlistActions = await import("../wishlists");
@@ -81,59 +52,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
     onboardingActions = await import("../onboarding");
   });
 
-  beforeEach(async () => {
-    sessionUserId = USER_A;
-    await db.delete(t.transactions);
-    await db.delete(t.users);
-    await db.insert(t.users).values([
-      { id: USER_A, email: "a@test.local" },
-      { id: USER_B, email: "b@test.local" },
-    ]);
-    await db.insert(t.savingsAccount).values([
-      { userId: USER_A, balance: 1_000_000, emergencyFundTarget: 9_000_000 },
-      { userId: USER_B, balance: 1_000_000 },
-    ]);
-  });
-
-  afterAll(async () => {
-    await db?.$client.end();
-  });
-
-  const account = async (userId = USER_A) =>
-    (await db.select().from(t.savingsAccount).where(orm.eq(t.savingsAccount.userId, userId)))[0];
-
-  async function seedMonth(income = 2_000_000) {
-    const [month] = await db
-      .insert(t.months)
-      .values({ userId: USER_A, name: "Januari 2026", year: 2026, monthIndex: 1 })
-      .returning();
-    await db.insert(t.incomes).values({
-      monthId: month.id,
-      userId: USER_A,
-      source: "Gaji Pokok",
-      amount: income,
-      date: "2026-01-01",
-      isBaseSalary: true,
-    });
-    const [category] = await db
-      .insert(t.budgetCategories)
-      .values({
-        monthId: month.id,
-        name: "Uang Bebas / Tabungan",
-        group: "uang_bebas_tabungan",
-        targetBudget: income,
-      })
-      .returning();
-    return { month, category };
-  }
-
-  const expense = (categoryId: string, amount: number) => ({
-    categoryId,
-    amount,
-    date: "2026-01-10",
-    description: "Belanja",
-    method: "qris" as const,
-  });
+  beforeEach(resetTestUsers);
 
   describe("siklus gajian tanggal 28", () => {
     const create = (input: { year: number; monthIndex: number; startDate?: string }) =>
@@ -261,7 +180,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
     });
 
     it("menolak semua akses tanpa sesi walaupun userId dikirim", async () => {
-      sessionUserId = null;
+      session.userId = null;
       const res = await exportActions.exportFinancialData(USER_A, "json");
       expect(res.success).toBe(false);
     });
@@ -396,7 +315,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
       const { category } = await seedMonth();
       const payload = { ...expense(category.id, 25_000), clientId: crypto.randomUUID() };
       await txActions.createTransaction(payload);
-      sessionUserId = USER_B;
+      session.userId = USER_B;
       expect((await txActions.createTransaction(payload)).success).toBe(false);
     });
   });
@@ -601,7 +520,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
       expect((await account()).balance).toBe(1_250_000);
 
       // ID milik pengguna lain tidak bisa dipakai ulang.
-      sessionUserId = USER_B;
+      session.userId = USER_B;
       expect((await savings.topUpFreeSavings(250_000, undefined, requestId)).success).toBe(false);
       expect((await account(USER_B)).balance).toBe(1_000_000);
     });

@@ -1,10 +1,12 @@
 # PLANAUDITKEAMANAN — Celah Keamanan & Aksi Bersamaan (Audit 11 Des 2026)
 
-> **Status:** PROPOSED
+> **Status:** IN PROGRESS
+> **Disetujui:** Ken, 2026-12-13 15:59 WIB ("approve, masukin semua"), termasuk 4 sisa temuan PLANAUDITUANG (U1–U4 di §0).
+> **Commit awal (basis review):** `c21ea7d`
 > **Goal:** Tidak ada akun lain yang bisa menulis ke data Ken, klik ganda atau beberapa tab tidak menggandakan uang, dan kuota Gemini tidak bisa dihabiskan sembarangan.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-12)
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
-> **Sumber temuan:** [`docs/review/AUDIT_CODEBASE.md`](../review/AUDIT_CODEBASE.md), nomor 10–12, 19, 20, 23, 26, 30, 43, 45, 49–52.
+> **Sumber temuan:** [`docs/review/AUDIT_CODEBASE.md`](../review/AUDIT_CODEBASE.md), nomor 10–12, 19, 20, 23, 26, 30, 43, 45, 49–52, ditambah sisa review PLANAUDITUANG (U1–U4).
 > **Urutan antar-plan:** dimulai setelah [`PLANAUDITUANG.md`](PLANAUDITUANG.md) di-review Ken, karena kedua plan banyak menyentuh file `src/actions/` yang sama.
 
 ---
@@ -41,6 +43,10 @@
 | 50 | Belum ada header keamanan | Dibaca | `next.config.ts` |
 | 51 | Isi CSV berawalan `=` bisa dibaca Excel sebagai rumus | Dibaca | `actions/export.ts:36` |
 | 52 | `bun audit`: 33 peringatan, mayoritas dari paket turunan | Lead | `package.json`, `bun.lock` |
+| U1 | `parseRupiah` salah membaca format bank (`"50000.00"`, `"50.000,00 DB"`, `"(50.000,00)"`) jadi 100× lipat | Review PLANAUDITUANG | `lib/financial-calculations.ts:138` |
+| U2 | Memulihkan pembayaran cicilan setelah utangnya dihapus menambah Uang Bebas; ganti nama utang yang sudah lunas melepas kuota pos lagi | Review PLANAUDITUANG | `actions/transactions.ts:435`, `actions/liabilities.ts:815,1110-1145` |
+| U3 | Tahun bawaan Analitik memakai tahun UTC server, bukan WIB | Review PLANAUDITUANG | `app/(dashboard)/dashboard/analytics/page.tsx:29` |
+| U4 | Transaksi offline yang dipindah ke siklus lain tidak memberi tahu pengguna | Review PLANAUDITUANG | `actions/transactions.ts:186`, `hooks/use-offline-sync.ts` |
 
 ---
 
@@ -48,12 +54,12 @@
 
 | # | Topik | Rekomendasi | Status |
 |---|---|---|---|
-| K1 | No 12: cara menutup celah | Tiga lapis: (a) query aplikasi menyaring `user_id`, (b) **cabut semua hak `anon` dan `authenticated` di tabel `public`** termasuk default privileges, (c) perketat policy `incomes`, `transactions`, `wishlist_allocations` agar memeriksa pemilik induknya | Menunggu approval plan |
-| K2 | No 12: migrasi ke DB asli | Lewat gate `STOP` di Fase 2. Lead menunjukkan SQL lengkap, cara rollback, dan hasil uji di database `kenzo_test`, lalu menunggu izin eksplisit Ken sebelum menjalankannya ke DB asli | Menunggu approval plan |
-| K3 | No 30: batas Evaluasi AI | Maksimal **5 evaluasi per pengguna per hari** (WIB), dicatat di kolom baru tabel `users`. Jawaban AI divalidasi dengan Zod; jawaban rusak menampilkan pesan gagal, bukan data kosong | Menunggu approval plan |
-| K4 | No 50: header keamanan | Langsung aktif: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (kamera, mikrofon, lokasi mati). CSP dipasang sebagai **Report-Only** dulu supaya tidak merusak Next.js | Menunggu approval plan |
-| K5 | No 52: peringatan dependensi | Hanya update paket langsung bila versi perbaikannya masih dalam rentang semver yang sama dan build lulus. Paket turunan dicatat, tidak dipaksa lewat `overrides` kecuali kritis dan berlaku di macOS/Linux | Menunggu approval plan |
-| K6 | No 20: batas nominal | Semua skema nominal dibatasi Rp 2.000.000.000 dengan pesan "Nominal maksimal Rp 2 miliar". Transaksi offline yang melebihi batas ditandai gagal permanen, tidak dicoba ulang terus | Menunggu approval plan |
+| K1 | No 12: cara menutup celah | Tiga lapis: (a) query aplikasi menyaring `user_id`, (b) **cabut semua hak `anon` dan `authenticated` di tabel `public`** termasuk default privileges, (c) perketat policy `incomes`, `transactions`, `wishlist_allocations` agar memeriksa pemilik induknya | Disetujui (2026-12-13) |
+| K2 | No 12: migrasi ke DB asli | Lewat gate `STOP` di Fase 2. Lead menunjukkan SQL lengkap, cara rollback, dan hasil uji di database `kenzo_test`, lalu menunggu izin eksplisit Ken sebelum menjalankannya ke DB asli | Disetujui (2026-12-13) |
+| K3 | No 30: batas Evaluasi AI | Maksimal **5 evaluasi per pengguna per hari** (WIB), dicatat di kolom baru tabel `users`. Jawaban AI divalidasi dengan Zod; jawaban rusak menampilkan pesan gagal, bukan data kosong | Disetujui (2026-12-13) |
+| K4 | No 50: header keamanan | Langsung aktif: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (kamera, mikrofon, lokasi mati). CSP dipasang sebagai **Report-Only** dulu supaya tidak merusak Next.js | Disetujui (2026-12-13) |
+| K5 | No 52: peringatan dependensi | Hanya update paket langsung bila versi perbaikannya masih dalam rentang semver yang sama dan build lulus. Paket turunan dicatat, tidak dipaksa lewat `overrides` kecuali kritis dan berlaku di macOS/Linux | Disetujui (2026-12-13) |
+| K6 | No 20: batas nominal | Semua skema nominal dibatasi Rp 2.000.000.000 dengan pesan "Nominal maksimal Rp 2 miliar". Transaksi offline yang melebihi batas ditandai gagal permanen, tidak dicoba ulang terus | Disetujui (2026-12-13) |
 
 ---
 
@@ -65,8 +71,9 @@ flowchart TD
     F0 --> F7["F7: Audit dependensi (52)"]
     F1 --> F2["F2: Migrasi hak akses & RLS (12, 30) — STOP"]
     F2 --> F3["F3: Kunci di dalam transaksi (10, 11, 19, 26)"]
-    F2 --> F6["F6: Error, header, CSV, antrean (45, 49-51)"]
-    F3 --> F4["F4: Urutan kunci & batas nominal (20, 23)"]
+    F2 --> F6["F6: Error, header, CSV, antrean, tahun Analitik, toast pindah siklus (45, 49-51, U3, U4)"]
+    F3 --> F4["F4: Urutan kunci, batas nominal, parseRupiah, pulihkan cicilan (20, 23, U1, U2)"]
+    F6 --> F4
     F2 --> F5["F5: Batas Evaluasi AI (30)"]
     F4 --> R["Review silang + verifikasi akhir"]
     F5 --> R
@@ -76,18 +83,19 @@ flowchart TD
 
 | Gelombang | Fase | Pelaksana | File yang Dipegang | Bergantung pada | Gate |
 |---|---|---|---|---|---|
-| 1 | F0 Preflight & alat uji bersamaan | Lead — Claude Code `claude-opus-5-5` | `src/actions/__tests__/helpers/**` | - | Lanjut |
+| 1 | F0 Preflight & alat uji bersamaan | Lead — Claude Code `claude-opus-5-5` | `src/actions/__tests__/helpers/**`, `src/actions/__tests__/money-integrity.integration.test.ts`, `src/actions/__tests__/test-helpers.integration.test.ts` | - | Lanjut |
 | 2 | F1 Saring pemilik di kode | Worker — Claude `claude-opus-5-5` | `src/lib/queries/months.ts`, `src/lib/queries/transactions.ts`, `src/lib/queries/wishlists.ts`, `src/actions/months.ts` (bagian sapuan), `src/actions/categories.ts` (tautan utang) | F0 | Lanjut |
 | 2 | F7 Audit dependensi | Lead — Claude Code | `package.json`, `bun.lock` | F0 | Lanjut |
 | 3 | F2 Migrasi hak akses & RLS | Lead — Claude Code | `src/db/migrations/0007_*.sql`, `src/db/migrations/meta/**`, `src/db/schema.ts` | F1 | **STOP** |
 | 4 | F3 Kunci di dalam transaksi | Worker — Claude `claude-opus-5-5` | `src/actions/categories.ts`, `src/actions/onboarding.ts`, `src/actions/incomes.ts` | F2 | Lanjut |
-| 4 | F6 Error, header, CSV, antrean | Lead — Claude Code | `src/actions/months.ts`, `next.config.ts`, `src/actions/export.ts`, `src/hooks/use-offline-sync.ts`, `src/lib/offline-transaction-queue.ts` | F2 | Lanjut |
-| 5 | F4 Urutan kunci & batas nominal | Worker — Claude `claude-opus-5-5` | `src/lib/category-transaction-tx.ts`, `src/lib/row-locks.ts`, `src/actions/liabilities.ts`, `src/schemas/*.ts` | F3 | Lanjut |
+| 4 | F6 Error, header, CSV, antrean, U3, U4 | Lead — Claude Code | `src/actions/months.ts`, `next.config.ts`, `src/actions/export.ts`, `src/hooks/use-offline-sync.ts`, `src/lib/offline-transaction-queue.ts`, `src/app/(dashboard)/dashboard/analytics/page.tsx`, `src/actions/transactions.ts` (hasil `createTransaction`) | F2 | Lanjut |
+| 5 | F4 Urutan kunci & batas nominal, U1, U2 | Worker — Claude `claude-opus-5-5` | `src/lib/category-transaction-tx.ts`, `src/lib/row-locks.ts`, `src/actions/liabilities.ts`, `src/schemas/*.ts`, `src/lib/financial-calculations.ts` (`parseRupiah`), `src/actions/transactions.ts` (`restoreTransaction`) | F3, F6 | Lanjut |
 | 5 | F5 Batas Evaluasi AI | Lead — Claude Code | `src/actions/ai-review.ts`, `src/lib/ai/**` | F2 | Lanjut |
 
 - **Tempat uji (keputusan Ken, 2026-12-13):** integration test dan uji migrasi memakai database terpisah `kenzo_test` di instance Supabase yang sama, bukan Postgres lokal. Data asli ada di database `postgres` dan tidak bisa disentuh dari koneksi ke `kenzo_test`. Pengecualian: perintah tingkat cluster (`ALTER ROLE`, `CREATE/DROP ROLE`, `ALTER SYSTEM`) berlaku juga ke DB asli, jadi tidak boleh dijalankan di `kenzo_test` tanpa gate `STOP`.
 - **F2 adalah gate STOP.** Migrasi dibuat dan diuji di database `kenzo_test`. Lead lalu berhenti, menunjukkan SQL, dampak, dan rollback, dan baru menjalankannya ke DB asli setelah Ken memberi izin untuk aksi itu.
-- **Bila Fase 6 `PLANAUDITUANG.md` butuh kolom kunci idempoten (No 27)**, kolom itu ikut masuk migrasi F2 agar DB asli hanya dimigrasi sekali.
+- **Kolom kunci idempoten No 27 tidak perlu:** PLANAUDITUANG F6 menyelesaikannya dengan `savings_snapshots.id` sebagai ID permintaan, tanpa kolom baru.
+- **Urutan kerja (2026-12-13):** fase dalam satu gelombang dikerjakan berurutan di checkout utama, tanpa worktree. Alasannya: integration test memakai satu database `kenzo_test` yang di-reset setiap run, dan F7 mengubah `node_modules`. Tiap fase menulis integration test di berkasnya sendiri (`src/actions/__tests__/<topik>.integration.test.ts`) memakai helper F0.
 - **Effort agent:** `high` untuk semua lead, worker, dan reviewer, sesuai permintaan Ken (2026-12-12).
 - **Reviewer akhir:** 2 subagent Claude `claude-opus-5-5` baru, read-only:
   - Reviewer A: F1, F2, F5, F6 (isolasi antar-akun, migrasi, AI, header), dengan playbook `edge-case-hunter`: `security-rbac-isolation-and-edge.md`.
@@ -101,11 +109,12 @@ flowchart TD
 ### [ ] Fase 0 — Preflight & Alat Uji Bersamaan
 > Delegasi: tidak
 
-- [ ] `git status --short` bersih, catat commit awal di plan ini.
-- [ ] Baseline lint, typecheck, unit, dan integration test. **`TEST_DATABASE_URL` menunjuk database `kenzo_test`** (test menolak nama database lain).
-- [ ] Buat helper test `runConcurrently(n, fn)` yang menjalankan beberapa aksi server dengan sesi sama secara paralel, dipakai Fase 3 dan 4.
-- [ ] Buat helper `asOtherUser()` untuk test isolasi antar-akun.
-- [ ] Commit: `test: add concurrency and isolation helpers`.
+- [x] `git status --short` bersih, catat commit awal di plan ini (`c21ea7d`).
+- [x] Baseline lint, typecheck, unit, dan integration test. **`TEST_DATABASE_URL` menunjuk database `kenzo_test`** (test menolak nama database lain). Hasil 2026-12-13: typecheck PASS, lint 0 error, unit 175 pass / 32 skip / 0 fail, integration 30/30 PASS.
+- [x] Buat helper test `runConcurrently(n, fn)` yang menjalankan beberapa aksi server dengan sesi sama secara paralel, dipakai Fase 3 dan 4.
+- [x] Buat helper `asOtherUser()` untuk test isolasi antar-akun. Ditambah `asUser(userId, fn)` berbasis AsyncLocalStorage, sehingga aksi beberapa akun aman dijalankan bersamaan.
+- [x] Pindahkan setup bersama (cek `kenzo_test`, mock sesi, migrasi, reset data, seed) ke `src/actions/__tests__/helpers/integration-env.ts` agar tiap fase bisa punya berkas integration test sendiri. Semua berkas integration dijalankan dengan `bun test --timeout 120000 integration.test`: 34/34 PASS.
+- [x] Commit: `test: add concurrency and isolation helpers`.
 
 ---
 
@@ -131,8 +140,9 @@ flowchart TD
   - [ ] Policy `transactions_manage_own` juga mensyaratkan pos induk berada di bulan milik `auth.uid()`.
   - [ ] Policy `wishlist_allocations_manage_own` juga mensyaratkan wishlist induk milik `auth.uid()`.
   - [ ] Kolom kuota AI di `users` (No 30), misalnya `ai_review_count` dan `ai_review_window_start`, lengkap dengan default.
-  - [ ] Kolom kunci idempoten top up bila diminta Fase 6 `PLANAUDITUANG.md`.
+  - [x] Kolom kunci idempoten top up: **tidak perlu** (No 27 selesai lewat `savings_snapshots.id`, diuji integration test No 27).
 - [ ] Perbarui `src/db/schema.ts` agar sesuai migrasi.
+- [ ] Setup integration test berhenti memberi `GRANT` tabel ke `authenticated` setelah migrasi, supaya pencabutan hak ikut teruji.
 - [ ] Pastikan tidak ada fungsi di skema `public` yang dipakai lewat RPC, dan unggah gambar wishlist (Storage) tidak memakai hak tabel `public`.
 - [ ] Uji di database `kenzo_test` (peran Supabase asli): sisipan lintas akun ditolak, aplikasi (peran `postgres`) tetap berjalan, integration test lulus.
 - [ ] Tulis SQL rollback (GRANT ulang hak semula dan policy lama) di laporan untuk Ken.
@@ -149,7 +159,6 @@ flowchart TD
 - [ ] **No 11:** `completeOnboarding` mengunci baris `users` (`FOR UPDATE`) dan mengecek status onboarding di dalam transaksi yang sama.
 - [ ] **No 19:** buat dan edit gaji pokok (`actions/incomes.ts:209,501`) mengunci baris bulan lalu mengecek gaji pokok yang sudah ada di dalam transaksi.
 - [ ] **Temuan tambahan (worker PLANAUDITUANG F4):** cek defisit saat hapus pemasukan (`actions/incomes.ts:501-524`) dipindah ke dalam transaksi yang mengunci bulan. Sekarang bonus bisa dihapus bersamaan dengan Bayar Ekstra yang memakainya, sehingga Uang Bebas jadi minus.
-- [ ] **Temuan review PLANAUDITUANG:** urutan kunci liability ↔ pos cicilan tidak seragam (`recordInstallmentPayment` mengunci liability dulu, `createTransaction` ke pos cicilan mengunci pos dulu), sehingga bayar cicilan bersamaan dengan catat pengeluaran bisa deadlock. Samakan urutannya: pos dulu, lalu liability.
 - [ ] **No 26:** edit target dan urutan pos (`actions/categories.ts:80,593`) mengunci bulan dan menolak bila bulan sudah ditutup.
 - [ ] Urutan kunci mengikuti aturan proyek: months → wishlists → savings_account.
 - [ ] Integration test dengan `runConcurrently`: 3 nonaktif bersamaan tetap 2 jt, 2 onboarding bersamaan hanya 1 utang, 2 gaji pokok bersamaan hanya 1 tersimpan, edit saat tutup buku ditolak.
@@ -157,11 +166,14 @@ flowchart TD
 
 ---
 
-### [ ] Fase 4 — Urutan Kunci & Batas Nominal (No 20, 23)
+### [ ] Fase 4 — Urutan Kunci & Batas Nominal (No 20, 23, U1, U2)
 > Delegasi: worker (Claude)
 
 - [ ] **No 23:** samakan urutan kunci di `lib/category-transaction-tx.ts:66` dan `actions/liabilities.ts:328,522` (bulan → pos → utang). Pakai helper di `lib/row-locks.ts`.
+- [ ] **No 23 (termasuk temuan review PLANAUDITUANG, dipindah dari F3 karena filenya milik F4):** `recordInstallmentPayment` mengunci liability dulu, sedangkan `createTransaction` ke pos cicilan mengunci pos dulu, sehingga bayar cicilan bersamaan dengan catat pengeluaran bisa deadlock. Samakan urutannya.
 - [ ] **No 23:** ulangi uji beban buatan dari audit; target 0 deadlock.
+- [ ] **U1:** `parseRupiah` membaca benar format bank (`"50000.00"`, `"50.000,00"`, `"50.000,00 DB"`, `"(50.000,00)"`, `"Rp 50.000"`), dengan unit test per format.
+- [ ] **U2:** memulihkan transaksi pembayaran yang utangnya sudah dihapus tidak menambah Uang Bebas atau kuota pos; ganti nama utang yang sudah lunas tidak melepas kuota lagi. Integration test untuk keduanya.
 - [ ] **No 20:** tambahkan batas `max(2_000_000_000)` dengan pesan jelas di semua skema nominal di `src/schemas/*.ts` (Keputusan K6).
 - [ ] **No 20:** antrean offline menandai transaksi yang ditolak karena validasi sebagai gagal permanen (tidak dicoba ulang otomatis).
 - [ ] Unit test untuk batas nominal, integration test untuk deadlock.
@@ -180,13 +192,15 @@ flowchart TD
 
 ---
 
-### [ ] Fase 6 — Error, Header, CSV, Antrean (No 45, 49, 50, 51)
+### [ ] Fase 6 — Error, Header, CSV, Antrean (No 45, 49, 50, 51, U3, U4)
 > Delegasi: tidak
 
 - [ ] **No 49:** `actions/months.ts:299` memetakan error unik (bulan sudah ada) ke pesan ramah, dan error lain ke pesan umum. SQL dan ID tidak pernah dikirim ke klien; detailnya hanya di log server.
 - [ ] **No 50:** tambahkan header di `next.config.ts` sesuai Keputusan K4. CSP dimulai sebagai `Content-Security-Policy-Report-Only`.
 - [ ] **No 51:** `actions/export.ts:36` menambahkan awalan `'` pada sel yang diawali `=`, `+`, `-`, `@`, tab, atau carriage return.
 - [ ] **No 45:** `use-offline-sync.ts` menyimpan `userId` pada setiap item antrean dan hanya mengirim item milik sesi aktif. Item akun lain dibiarkan menunggu, tidak ditandai gagal.
+- [ ] **U3:** tahun bawaan Analitik memakai `getJakartaToday()`, bukan `new Date().getFullYear()`.
+- [ ] **U4:** `createTransaction` mengembalikan nama bulan tujuan bila transaksi offline dipindah ke siklus lain, dan sinkronisasi offline menampilkan toast "dicatat di bulan X".
 - [ ] Unit test untuk pemetaan error, escape CSV, dan filter antrean.
 - [ ] Jalankan lint, typecheck, unit, dan `bun run build` (header tidak merusak build).
 
@@ -230,9 +244,18 @@ flowchart TD
 
 ## 5. Definition of Done
 
-- [ ] 14 temuan di plan ini selesai.
+- [ ] 14 temuan audit + 4 sisa review PLANAUDITUANG (U1–U4) di plan ini selesai.
 - [ ] Peran `anon` dan `authenticated` tidak punya hak apa pun di tabel `public` DB asli (dicek read-only setelah migrasi).
 - [ ] Test isolasi antar-akun dan test bersamaan lulus.
 - [ ] Lint, typecheck, unit, integration (`kenzo_test`), dan build lulus.
 - [ ] Migrasi ke DB asli hanya dijalankan setelah izin eksplisit Ken, dan hitungan baris serta total uang identik sebelum dan sesudah.
 - [ ] Review silang selesai, changelog dan `laporan.md` diperbarui.
+
+---
+
+## 6. Log Eksekusi
+
+| Fase | Pelaksana | Commit | Verifikasi |
+|---|---|---|---|
+| Persiapan | Lead | `c21ea7d` | Integration dipindah ke database `kenzo_test` (keputusan Ken 2026-12-13) |
+| F0 | Lead | (commit F0) | typecheck PASS, lint 0 error, integration 34/34 PASS |
