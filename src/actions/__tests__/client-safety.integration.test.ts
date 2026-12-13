@@ -42,7 +42,6 @@ describe.skipIf(!TEST_DATABASE_URL)("Pesan error & antrean lintas akun (PostgreS
         year: 2026,
         monthIndex: 2,
         baseSalary: 2_000_000,
-        rolloverSavings: true,
         allowUnclosedPrevious: true,
       })
     );

@@ -81,13 +81,13 @@ describe("Shared Zod Schemas Validation (Client-Server Contract)", () => {
         year: "2026",
         monthIndex: "10",
         baseSalary: "5000000",
-        rolloverSavings: true,
       });
       expect(result.success).toBe(true);
       if (result.success) {
         expect(result.data.year).toBe(2026);
         expect(result.data.monthIndex).toBe(10);
         expect(result.data.baseSalary).toBe(5000000);
+        expect("rolloverSavings" in result.data).toBe(false);
       }
 
       const zeroSalary = createMonthSchema.safeParse({
@@ -343,9 +343,11 @@ describe("Shared Zod Schemas Validation (Client-Server Contract)", () => {
         group: "kebutuhan",
         targetBudget: 300000,
         sortOrder: 2,
-        isActive: true,
       });
       expect(tplRes.success).toBe(true);
+      if (tplRes.success) {
+        expect("isActive" in tplRes.data).toBe(false);
+      }
 
       const defaultsRes = updateFinanceDefaultsSchema.safeParse({
         defaultBaseSalary: 6500000,

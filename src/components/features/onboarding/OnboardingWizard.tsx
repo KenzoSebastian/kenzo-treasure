@@ -85,7 +85,6 @@ export interface OnboardingWizardProps {
     group: CategoryGroup;
     targetBudget: number;
     sortOrder: number;
-    isActive?: boolean;
   }>;
 }
 
@@ -145,7 +144,7 @@ export function OnboardingWizard({
   const [templates, setTemplates] = React.useState<OnboardingTemplateItem[]>(
     () =>
       (initialTemplates ?? [])
-        .filter((t) => t.isActive !== false && t.group !== "uang_bebas_tabungan")
+        .filter((t) => t.group !== "uang_bebas_tabungan")
         .map((t, idx) => {
           const base = Math.max(0, initialBaseSalary ?? 0);
           return {

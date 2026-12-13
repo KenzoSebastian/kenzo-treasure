@@ -634,7 +634,6 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
             icon: "utensils",
             group: "kebutuhan",
             targetBudget: 1500000,
-            isActive: true,
             sortOrder: 1,
             createdAt: new Date(),
             updatedAt: new Date(),
@@ -645,6 +644,7 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
     );
     expect(tplHtml).toContain("Manajemen Template Pos Anggaran Rutin");
     expect(tplHtml).toContain('aria-label="Hapus template Makan Siang"');
+    expect(tplHtml).not.toContain("Aktifkan pos ini pada pembuatan siklus bulan baru");
     expect(tplHtml).not.toContain(FORBIDDEN_MONO_CLASS);
 
     const skelHtml = renderToString(<PageSectionSkeleton />);

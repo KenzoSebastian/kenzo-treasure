@@ -98,7 +98,6 @@ export function CreateMonthDialog({
   // `null` = ikut jadwal gajian, sehingga berganti bulan langsung memperbarui tanggalnya.
   const [customStartDate, setCustomStartDate] = React.useState<string | null>(null);
   const [hasEditedSalary, setHasEditedSalary] = React.useState<boolean>(false);
-  const [rolloverSavings, setRolloverSavings] = React.useState<boolean>(true);
 
   React.useEffect(() => {
     setYear(defaultYear);
@@ -168,7 +167,6 @@ export function CreateMonthDialog({
           monthIndex,
           startDate,
           baseSalary,
-          rolloverSavings,
           allowUnclosedPrevious: allowUnclosed,
         });
 
@@ -403,29 +401,7 @@ export function CreateMonthDialog({
               </p>
             </div>
 
-            {/* 4. Opsi Sweep & Rollover */}
-            <div className="flex items-start gap-3 p-3 rounded-xl border border-border/60 bg-muted/30">
-              <input
-                id="rollover-checkbox"
-                type="checkbox"
-                checked={rolloverSavings}
-                onChange={(e) => setRolloverSavings(e.target.checked)}
-                disabled={isPending}
-                className="size-4 mt-0.5 rounded accent-foreground cursor-pointer"
-              />
-              <label
-                htmlFor="rollover-checkbox"
-                className="text-xs text-foreground/90 cursor-pointer select-none leading-relaxed"
-              >
-                <span className="font-semibold block text-foreground">
-                  Sapu Sisa Anggaran Bebas (Month Sweep)
-                </span>
-                Sisa kuota uang bebas dari bulan sebelumnya otomatis dialihkan ke
-                saldo tabungan.
-              </label>
-            </div>
-
-            {/* 5. Swiss Infobox: Penegasan Invarian Otomasi */}
+            {/* 4. Swiss Infobox: Penegasan Invarian Otomasi */}
             <div className="flex items-start gap-2.5 p-3 rounded-xl bg-warning/10 border border-warning/20 text-warning">
               <AlertCircle className="size-4 shrink-0 mt-0.5 text-warning" />
               <div className="text-[11px] leading-relaxed">

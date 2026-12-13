@@ -44,7 +44,6 @@ export const createMonthSchema = z.object({
     .max(MAX_RUPIAH_AMOUNT, { message: MAX_RUPIAH_MESSAGE })
     .min(0, { message: "Gaji pokok tidak boleh negatif" })
     .optional(),
-  rolloverSavings: z.boolean().default(true),
   allowUnclosedPrevious: z.boolean().optional().default(false),
 });
 

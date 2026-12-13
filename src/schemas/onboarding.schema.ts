@@ -48,7 +48,6 @@ export const budgetTemplateItemSchema = z.object({
     .max(MAX_RUPIAH_AMOUNT, { message: MAX_RUPIAH_MESSAGE })
     .min(0, { message: "Target anggaran tidak boleh negatif" }),
   sortOrder: z.coerce.number().int().min(0).default(0),
-  isActive: z.boolean().default(true).optional(),
 });
 
 export const budgetTemplateSchema = budgetTemplateItemSchema;

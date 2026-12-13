@@ -48,9 +48,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { UserBudgetTemplate, CategoryGroup } from "@/db/schema";
 
-export type BudgetTemplateRow = UserBudgetTemplate & {
-  isActive?: boolean;
-};
+export type BudgetTemplateRow = UserBudgetTemplate;
 
 export interface BudgetTemplateManagerProps {
   templates: BudgetTemplateRow[];
@@ -86,7 +84,6 @@ export function BudgetTemplateManager({
   const [targetRaw, setTargetRaw] = React.useState("0");
   const [targetMode, setTargetMode] = React.useState<"rp" | "percent">("rp");
   const [targetPercent, setTargetPercent] = React.useState<number>(0);
-  const [isActive, setIsActive] = React.useState(true);
   const [sortOrder, setSortOrder] = React.useState(1);
   const [formError, setFormError] = React.useState<string | null>(null);
   const [isPending, startTransition] = React.useTransition();
@@ -97,7 +94,7 @@ export function BudgetTemplateManager({
   const totalActiveBudget = React.useMemo(
     () =>
       templates
-        .filter((t) => t.isActive !== false && t.group !== "uang_bebas_tabungan")
+        .filter((t) => t.group !== "uang_bebas_tabungan")
         .reduce((acc, item) => acc + item.targetBudget, 0),
     [templates]
   );
@@ -110,7 +107,6 @@ export function BudgetTemplateManager({
     setTargetRaw("0");
     setTargetMode("rp");
     setTargetPercent(0);
-    setIsActive(true);
     setSortOrder(templates.length + 1);
     setFormError(null);
     setDialogOpen(true);
@@ -128,7 +124,6 @@ export function BudgetTemplateManager({
         ? Math.round((tpl.targetBudget / defaultBaseSalary) * 100)
         : 0
     );
-    setIsActive(tpl.isActive !== false);
     setSortOrder(tpl.sortOrder);
     setFormError(null);
     setDialogOpen(true);
@@ -157,7 +152,6 @@ export function BudgetTemplateManager({
         group,
         targetBudget: numericTarget,
         sortOrder,
-        isActive,
       });
 
       if (!res.success) {
@@ -242,12 +236,7 @@ export function BudgetTemplateManager({
           {templates.map((tpl) => (
             <div
               key={tpl.id}
-              className={cn(
-                "flex items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors",
-                tpl.isActive !== false
-                  ? "border-border/80 bg-card"
-                  : "border-border/40 bg-muted/20 opacity-65"
-              )}
+              className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-card p-3.5 transition-colors"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <AppCategoryIcon
@@ -266,14 +255,6 @@ export function BudgetTemplateManager({
                     >
                       {GROUP_LABELS[tpl.group]}
                     </Badge>
-                    {tpl.isActive === false && (
-                      <Badge
-                        variant="secondary"
-                        className="text-[10px] px-1.5 py-0 rounded-full shrink-0"
-                      >
-                        Nonaktif
-                      </Badge>
-                    )}
                   </div>
                   <p className="text-xs text-muted-foreground tabular-nums">
                     Target default:{" "}
@@ -537,18 +518,6 @@ export function BudgetTemplateManager({
                 fallbackGroup={group}
                 label="Pilih Ikon Pos"
               />
-
-              <label className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-muted/20 p-3 text-xs cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={isActive}
-                  onChange={(e) => setIsActive(e.target.checked)}
-                  className="size-4 rounded accent-primary"
-                />
-                <span className="font-medium text-foreground">
-                  Aktifkan pos ini pada pembuatan siklus bulan baru
-                </span>
-              </label>
 
               {formError && (
                 <p className="text-xs font-medium text-destructive">

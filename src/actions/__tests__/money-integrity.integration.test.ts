@@ -59,7 +59,6 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
       monthActions.createMonthlyCycle({
         ...input,
         baseSalary: 2_000_000,
-        rolloverSavings: true,
         allowUnclosedPrevious: true,
       });
     const freeCategoryOf = async (monthId: string) =>
@@ -329,12 +328,12 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
         (await db.select().from(t.budgetCategories).where(orm.eq(t.budgetCategories.monthId, monthId)))
           .map((c) => [c.name, c.targetBudget]);
 
-      const naik = await monthActions.createMonthlyCycle({ year: 2026, monthIndex: 2, baseSalary: 5_000_000, rolloverSavings: true, allowUnclosedPrevious: true });
+      const naik = await monthActions.createMonthlyCycle({ year: 2026, monthIndex: 2, baseSalary: 5_000_000, allowUnclosedPrevious: true });
       if (!naik.success) throw new Error(naik.error);
       expect(naik.data.budgetShortfall).toBe(0);
       expect(await targets(naik.data.monthId)).toContainEqual(["Uang Bebas / Tabungan", 2_000_000]);
 
-      const turun = await monthActions.createMonthlyCycle({ year: 2026, monthIndex: 3, baseSalary: 2_500_000, rolloverSavings: true, allowUnclosedPrevious: true });
+      const turun = await monthActions.createMonthlyCycle({ year: 2026, monthIndex: 3, baseSalary: 2_500_000, allowUnclosedPrevious: true });
       if (!turun.success) throw new Error(turun.error);
       expect(turun.data.budgetShortfall).toBe(500_000);
       expect(await targets(turun.data.monthId)).toContainEqual(["Uang Bebas / Tabungan", 0]);

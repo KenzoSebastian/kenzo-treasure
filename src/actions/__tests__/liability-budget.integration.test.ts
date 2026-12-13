@@ -216,7 +216,7 @@ describe.skipIf(!TEST_DATABASE_URL)("F4 — pembayaran cicilan dan alokasi pos",
 
     const [createdMonth, updatedDebt] = await Promise.all([
       months.createMonthlyCycle({
-        year: 2026, monthIndex: 2, baseSalary: 2_000_000, rolloverSavings: true, allowUnclosedPrevious: true,
+        year: 2026, monthIndex: 2, baseSalary: 2_000_000, allowUnclosedPrevious: true,
       }),
       liability.updateLiability({ liabilityId: debt.id, monthlyPayment: 350_000 }),
     ]);
