@@ -91,6 +91,9 @@ export function AiMonthlyReviewModal({
           setIsLoadingAi(false);
           return;
         }
+        // Kuota harian habis atau jawaban Gemini tidak valid: beri tahu alasannya, lalu
+        // tetap tampilkan evaluasi deterministik di bawah agar modal tidak kosong.
+        toast.error(res.error);
       }
 
       // Fallback deterministik ketika dievaluasi secara lokal

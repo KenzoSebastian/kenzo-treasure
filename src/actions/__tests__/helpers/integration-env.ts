@@ -82,13 +82,17 @@ async function prepare(): Promise<IntegrationEnv> {
   if (row?.name !== "kenzo_test") {
     throw new Error(`Database uji harus "kenzo_test", bukan "${row?.name}".`);
   }
+  const [roles] = await db.execute(orm.sql`select to_regrole('anon') is not null
+    and to_regrole('authenticated') is not null as ready`);
+  if (!roles?.ready) {
+    throw new Error("Peran anon dan authenticated harus tersedia sebelum menyiapkan database uji.");
+  }
 
   // Tiruan minimal objek bawaan Supabase yang dirujuk migrasi RLS.
   await db.execute(orm.sql`drop schema if exists public cascade`);
   await db.execute(orm.sql`drop schema if exists drizzle cascade`);
   await db.execute(orm.sql`create schema public`);
   await db.execute(orm.sql`create schema if not exists auth`);
-  await db.execute(orm.sql`do $$ begin create role authenticated; exception when duplicate_object then null; end $$`);
   await db.execute(orm.sql`create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$`);
   await db.execute(orm.sql`grant usage on schema auth to authenticated`);
 

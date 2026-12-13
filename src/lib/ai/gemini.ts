@@ -17,6 +17,7 @@
  */
 
 import { GoogleGenAI } from "@google/genai";
+import { z } from "zod";
 import {
   formatRupiah,
   calculateBudgetUsagePercentage,
@@ -34,6 +35,38 @@ export function getGeminiClient(): GoogleGenAI | null {
     return null;
   }
   return new GoogleGenAI({ apiKey });
+}
+
+/**
+ * Bentuk jawaban Gemini yang boleh ditampilkan (audit No 30). Jawaban di luar bentuk ini
+ * (bukan JSON, field hilang, teks kosong, atau terlalu panjang) ditolak utuh, tidak diisi
+ * sebagian, agar pengguna tidak melihat evaluasi kosong atau setengah jadi. Batas panjang
+ * mencegah teks raksasa ikut dirender. `z.object` membuang key lain, jadi Gemini tidak bisa
+ * menimpa angka hitungan server (misal `disciplineScore`) saat hasilnya digabung.
+ */
+const geminiReviewSchema = z.object({
+  executiveSummary: z.string().trim().min(1).max(1_000),
+  tacticalRecommendations: z.array(z.string().trim().min(1).max(500)).min(1).max(8),
+  nextMonthAllocationAdvice: z.array(z.string().trim().min(1).max(500)).min(1).max(8),
+});
+
+export type GeminiReview = z.infer<typeof geminiReviewSchema>;
+
+/**
+ * Mengurai teks jawaban Gemini. Objek JSON diambil walau dibungkus teks atau blok kode.
+ * Mengembalikan `null` bila jawabannya tidak lolos skema.
+ */
+export function parseGeminiReview(rawText: string | undefined): GeminiReview | null {
+  const jsonMatch = rawText?.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) return null;
+  let json: unknown;
+  try {
+    json = JSON.parse(jsonMatch[0]);
+  } catch {
+    return null;
+  }
+  const parsed = geminiReviewSchema.safeParse(json);
+  return parsed.success ? parsed.data : null;
 }
 
 /**

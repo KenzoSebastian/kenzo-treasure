@@ -90,7 +90,7 @@ flowchart TD
 | 4 | F3 Kunci di dalam transaksi | Worker — Claude `claude-opus-5-5` | `src/actions/categories.ts`, `src/actions/onboarding.ts`, `src/actions/incomes.ts`. Aktual: ditambah `src/lib/row-locks.ts` (helper baru `lockOpenMonthForUpdate` saja) dan `src/actions/__tests__/locking.integration.test.ts` | F2 | Lanjut |
 | 4 | F6 Error, header, CSV, antrean, U3, U4 | Lead — Claude Code | `src/actions/months.ts`, `next.config.ts`, `src/actions/export.ts`, `src/hooks/use-offline-sync.ts`, `src/lib/offline-transaction-queue.ts`, `src/app/(dashboard)/dashboard/analytics/page.tsx`, `src/actions/transactions.ts` (hasil `createTransaction`). Aktual: ditambah `src/lib/{csv,connection-error,month-cycle}.ts`, `src/lib/queries/analytics.ts` (tahun bawaan), `src/types/transaction.ts`, unit test terkait, `src/actions/__tests__/client-safety.integration.test.ts`, dan test No 25 di `money-integrity.integration.test.ts` | F2 | Lanjut |
 | 5 | F4 Urutan kunci & batas nominal, U1, U2 | Worker — Claude `claude-opus-5-5` | `src/lib/category-transaction-tx.ts`, `src/lib/row-locks.ts`, `src/actions/liabilities.ts`, `src/schemas/*.ts`, `src/lib/financial-calculations.ts` (`parseRupiah`), `src/actions/transactions.ts` (`restoreTransaction`) | F3, F6 | Lanjut |
-| 5 | F5 Batas Evaluasi AI | Lead — Claude Code | `src/actions/ai-review.ts`, `src/lib/ai/**` | F2 | Lanjut |
+| 5 | F5 Batas Evaluasi AI | Lead — Claude Code | `src/actions/ai-review.ts`, `src/lib/ai/**`. Aktual: ditambah `src/lib/ai/review-quota.ts`, `src/components/features/ai/AiMonthlyReviewModal.tsx` (toast pesan gagal), unit test terkait, dan `src/actions/__tests__/ai-quota.integration.test.ts` | F2 | Lanjut |
 
 - **Tempat uji (keputusan Ken, 2026-12-13):** integration test dan uji migrasi memakai database terpisah `kenzo_test` di instance Supabase yang sama, bukan Postgres lokal. Data asli ada di database `postgres` dan tidak bisa disentuh dari koneksi ke `kenzo_test`. Pengecualian: perintah tingkat cluster (`ALTER ROLE`, `CREATE/DROP ROLE`, `ALTER SYSTEM`) berlaku juga ke DB asli, jadi tidak boleh dijalankan di `kenzo_test` tanpa gate `STOP`.
 - **F2 adalah gate STOP.** Migrasi dibuat dan diuji di database `kenzo_test`. Lead lalu berhenti, menunjukkan SQL, dampak, dan rollback, dan baru menjalankannya ke DB asli setelah Ken memberi izin untuk aksi itu.
@@ -293,6 +293,8 @@ COMMIT;
 
 ## 6. Log Eksekusi
 
+Pada 13 Desember 2026 Ken menyetujui Codex untuk meneruskan F4 dan kedua review setelah Claude mencapai batas pemakaian. Lead sesi lanjutan dan agent Codex memakai `gpt-6.2-astra` dengan effort high.
+
 | Fase | Pelaksana | Commit | Verifikasi |
 |---|---|---|---|
 | Persiapan | Lead | `c21ea7d` | Integration dipindah ke database `kenzo_test` (keputusan Ken 2026-12-13) |
@@ -302,4 +304,5 @@ COMMIT;
 | F2 (kode & uji `kenzo_test`) | Lead | `ff19e67` | typecheck PASS, lint 0 error, unit 0 fail, build PASS, integration 48/48 PASS, uji negatif tanpa 0007 terdeteksi. **STOP: menunggu izin Ken untuk migrasi DB asli** |
 | F2 (migrasi DB asli) | Lead, izin Ken 2026-12-13 16:32 WIB | - | Migrasi 0007 dijalankan 16:33 WIB. Hitungan baris dan total uang identik, 0 hak `anon`/`authenticated`, policy memeriksa induk, 8 migrasi, 0 tabel tanpa RLS |
 | F3 | Worker Claude `claude-opus-5-5` (effort high), 1 putaran revisi | `7bf99ed` | typecheck PASS, lint 0 error, unit 175 pass / 66 skip / 0 fail, integration 61/61 PASS (dijalankan ulang lead) |
-| F6 | Lead | (commit F6) | typecheck PASS, lint 0 error, unit 185 pass / 66 skip / 0 fail, integration 63/63 PASS, build PASS, header dicek `curl -I`, uji negatif No 49 gagal tanpa perbaikan |
+| F6 | Lead | `2f9145e` | typecheck PASS, lint 0 error, unit 185 pass / 66 skip / 0 fail, integration 63/63 PASS, build PASS, header dicek `curl -I`, uji negatif No 49 gagal tanpa perbaikan |
+| F5 | Claude Code dan Codex | Lihat commit F5 | 6/6 integration test kuota lulus di `kenzo_test`, termasuk enam permintaan serentak, refund, dan pergantian hari WIB. Evaluasi memakai Gemini tiruan. |
