@@ -32,26 +32,34 @@ import {
   isDateWithinMonthCycle,
 } from "@/lib/month-cycle";
 import { getMonthCycle } from "@/lib/queries/month-cycles";
-import { lockOpenMonth } from "@/lib/row-locks";
+import { lockOpenMonthForUpdate } from "@/lib/row-locks";
 import { formatRupiah } from "@/lib/financial-calculations";
 import type { ActionResponse, Income } from "@/types";
 
 export { getMonthlyIncomes, getIncomeById };
 
+type IncomeTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 /**
  * SC-06: Memeriksa apakah penghapusan atau pengurangan nominal pemasukan
  * menyebabkan defisit arus kas riil atau defisit kuota Uang Bebas / Tabungan (Shock Deficit).
+ *
+ * Wajib dipanggil di dalam transaksi setelah `lockOpenMonthForUpdate`, agar belanja atau
+ * Bayar Ekstra tidak menyelinap di antara cek ini dan penulisan pemasukan.
  */
-async function checkShockDeficit(params: {
-  userId: string;
-  monthId: string;
-  targetIncomeId: string;
-  nextAmount?: number; // undefined bila income dihapus
-}): Promise<{ hasDeficit: boolean; shockDeficit: number }> {
+async function checkShockDeficit(
+  tx: IncomeTx,
+  params: {
+    userId: string;
+    monthId: string;
+    targetIncomeId: string;
+    nextAmount?: number; // undefined bila income dihapus
+  }
+): Promise<{ hasDeficit: boolean; shockDeficit: number }> {
   const { userId, monthId, targetIncomeId, nextAmount } = params;
 
   // 1. Ambil seluruh pos anggaran di bulan terkait
-  const monthCategories = await db
+  const monthCategories = await tx
     .select({
       id: budgetCategories.id,
       group: budgetCategories.group,
@@ -65,7 +73,7 @@ async function checkShockDeficit(params: {
   // 2. Ambil seluruh transaksi aktif (non-deleted) bulan ini
   const monthTransactions =
     categoryIds.length > 0
-      ? await db
+      ? await tx
           .select({
             categoryId: transactions.categoryId,
             amount: transactions.amount,
@@ -81,7 +89,7 @@ async function checkShockDeficit(params: {
       : [];
 
   // 3. Ambil seluruh pemasukan di bulan terkait
-  const monthIncomes = await db
+  const monthIncomes = await tx
     .select({
       id: incomes.id,
       amount: incomes.amount,
@@ -237,30 +245,31 @@ export async function addIncome(
       return { success: false, error: dateError, fieldErrors: { date: [dateError] } };
     }
 
-    if (parsed.data.isBaseSalary) {
-      const [existingBaseSalary] = await db
-        .select({ id: incomes.id })
-        .from(incomes)
-        .where(
-          and(
-            eq(incomes.monthId, parsed.data.monthId),
-            eq(incomes.userId, userId),
-            eq(incomes.isBaseSalary, true)
-          )
-        )
-        .limit(1);
-
-      if (existingBaseSalary) {
-        return {
-          success: false,
-          error:
-            "Bulan ini sudah memiliki catatan gaji pokok. Gunakan tipe pemasukan sampingan/freelance untuk pemasukan tambahan.",
-        };
-      }
-    }
-
     const newIncome = await db.transaction(async (tx) => {
-      await lockOpenMonth(tx, parsed.data.monthId, userId);
+      await lockOpenMonthForUpdate(tx, parsed.data.monthId, userId);
+
+      // Audit No 19: cek "sudah ada gaji pokok" di bawah kunci bulan `FOR UPDATE` (bukan
+      // `lockOpenMonth`/`FOR SHARE` yang tidak saling menahan antar-permintaan), sehingga
+      // permintaan bersamaan (klik ganda, dua tab, atau edit pemasukan lain menjadi gaji pokok)
+      // antre dan yang kedua melihat gaji pokok yang baru tersimpan.
+      if (parsed.data.isBaseSalary) {
+        const [existingBaseSalary] = await tx
+          .select({ id: incomes.id })
+          .from(incomes)
+          .where(
+            and(
+              eq(incomes.monthId, parsed.data.monthId),
+              eq(incomes.userId, userId),
+              eq(incomes.isBaseSalary, true)
+            )
+          )
+          .limit(1);
+
+        if (existingBaseSalary) {
+          throw new Error("DUPLICATE_BASE_SALARY");
+        }
+      }
+
       const [inserted] = await tx
         .insert(incomes)
         .values({
@@ -287,6 +296,13 @@ export async function addIncome(
         success: false,
         error:
           "Tidak dapat menambah pemasukan pada siklus bulan yang telah ditutup (arsip).",
+      };
+    }
+    if (error instanceof Error && error.message === "DUPLICATE_BASE_SALARY") {
+      return {
+        success: false,
+        error:
+          "Bulan ini sudah memiliki catatan gaji pokok. Gunakan tipe pemasukan sampingan/freelance untuk pemasukan tambahan.",
       };
     }
     console.error("Gagal menambahkan pemasukan:", error);
@@ -392,50 +408,6 @@ export async function updateIncome(
       }
     }
 
-    if (parsed.data.isBaseSalary === true && !existingIncome.isBaseSalary) {
-      const [otherBaseSalary] = await db
-        .select({ id: incomes.id })
-        .from(incomes)
-        .where(
-          and(
-            eq(incomes.monthId, existingIncome.monthId),
-            eq(incomes.userId, userId),
-            eq(incomes.isBaseSalary, true)
-          )
-        )
-        .limit(1);
-
-      if (otherBaseSalary) {
-        return {
-          success: false,
-          error: "Siklus bulan ini sudah memiliki gaji pokok lain yang aktif.",
-        };
-      }
-    }
-
-    // Invarian SC-06: Shock Deficit Guard saat nominal pemasukan dikurangi
-    if (
-      parsed.data.amount !== undefined &&
-      parsed.data.amount < existingIncome.amount
-    ) {
-      const { hasDeficit, shockDeficit } = await checkShockDeficit({
-        userId,
-        monthId: existingIncome.monthId,
-        targetIncomeId: parsed.data.incomeId,
-        nextAmount: parsed.data.amount,
-      });
-
-      if (hasDeficit && !parsed.data.allowDeficit) {
-        return {
-          success: false,
-          error: `Pemasukan ini telah terpakai untuk belanja. Mengurangi nominalnya akan menyebabkan defisit anggaran sebesar -Rp ${shockDeficit.toLocaleString("id-ID")}. Harap konfirmasi untuk melanjutkan.`,
-          fieldErrors: {
-            allowDeficit: [`SHOCK_DEFICIT:${shockDeficit}`],
-          },
-        };
-      }
-    }
-
     const updateData: Partial<typeof incomes.$inferInsert> = {
       updatedAt: new Date(),
     };
@@ -446,8 +418,58 @@ export async function updateIncome(
     if (parsed.data.isBaseSalary !== undefined)
       updateData.isBaseSalary = parsed.data.isBaseSalary;
 
-    const updatedIncome = await db.transaction(async (tx) => {
-      await lockOpenMonth(tx, existingIncome.monthId, userId);
+    // Cek gaji pokok ganda (audit No 19) dan cek defisit SC-06 dijalankan di bawah kunci bulan
+    // `FOR UPDATE`, memakai nilai pemasukan yang dibaca ulang setelah kunci didapat.
+    const outcome = await db.transaction(async (tx) => {
+      await lockOpenMonthForUpdate(tx, existingIncome.monthId, userId);
+
+      const [current] = await tx
+        .select({ amount: incomes.amount, isBaseSalary: incomes.isBaseSalary })
+        .from(incomes)
+        .where(
+          and(eq(incomes.id, parsed.data.incomeId), eq(incomes.userId, userId))
+        )
+        .limit(1);
+
+      if (!current) {
+        throw new Error("INCOME_NOT_FOUND");
+      }
+
+      if (parsed.data.isBaseSalary === true && !current.isBaseSalary) {
+        const [otherBaseSalary] = await tx
+          .select({ id: incomes.id })
+          .from(incomes)
+          .where(
+            and(
+              eq(incomes.monthId, existingIncome.monthId),
+              eq(incomes.userId, userId),
+              eq(incomes.isBaseSalary, true)
+            )
+          )
+          .limit(1);
+
+        if (otherBaseSalary) {
+          throw new Error("OTHER_BASE_SALARY");
+        }
+      }
+
+      // Invarian SC-06: Shock Deficit Guard saat nominal pemasukan dikurangi
+      if (
+        parsed.data.amount !== undefined &&
+        parsed.data.amount < current.amount
+      ) {
+        const { hasDeficit, shockDeficit } = await checkShockDeficit(tx, {
+          userId,
+          monthId: existingIncome.monthId,
+          targetIncomeId: parsed.data.incomeId,
+          nextAmount: parsed.data.amount,
+        });
+
+        if (hasDeficit && !parsed.data.allowDeficit) {
+          return { kind: "deficit" as const, shockDeficit };
+        }
+      }
+
       const [updated] = await tx
         .update(incomes)
         .set(updateData)
@@ -455,8 +477,20 @@ export async function updateIncome(
           and(eq(incomes.id, parsed.data.incomeId), eq(incomes.userId, userId))
         )
         .returning();
-      return updated;
+      return { kind: "updated" as const, income: updated };
     });
+
+    if (outcome.kind === "deficit") {
+      const { shockDeficit } = outcome;
+      return {
+        success: false,
+        error: `Pemasukan ini telah terpakai untuk belanja. Mengurangi nominalnya akan menyebabkan defisit anggaran sebesar -Rp ${shockDeficit.toLocaleString("id-ID")}. Harap konfirmasi untuk melanjutkan.`,
+        fieldErrors: {
+          allowDeficit: [`SHOCK_DEFICIT:${shockDeficit}`],
+        },
+      };
+    }
+    const updatedIncome = outcome.income;
 
     revalidateDashboardRoutes();
 
@@ -470,6 +504,18 @@ export async function updateIncome(
         success: false,
         error:
           "Tidak dapat mengubah catatan pemasukan pada bulan yang telah ditutup (arsip).",
+      };
+    }
+    if (error instanceof Error && error.message === "INCOME_NOT_FOUND") {
+      return {
+        success: false,
+        error: "Catatan pemasukan tidak ditemukan atau bukan milik akun Anda.",
+      };
+    }
+    if (error instanceof Error && error.message === "OTHER_BASE_SALARY") {
+      return {
+        success: false,
+        error: "Siklus bulan ini sudah memiliki gaji pokok lain yang aktif.",
       };
     }
     console.error("Gagal memperbarui catatan pemasukan:", error);
@@ -546,24 +592,56 @@ export async function deleteIncome(
       };
     }
 
-    // Invarian R10: Gaji pokok bulan aktif tidak dapat dihapus (hanya bisa diubah nominalnya)
-    if (existingIncome.isBaseSalary) {
-      return {
-        success: false,
-        error:
-          "Gaji pokok tidak dapat dihapus. Silakan ubah nominalnya apabila terdapat penyesuaian.",
-      };
-    }
+    // Cek gaji pokok dan cek defisit SC-06 berada di transaksi yang sama dengan penghapusan,
+    // di bawah kunci bulan `FOR UPDATE`. Bayar Ekstra (`recordInstallmentPayment`) memegang
+    // `lockOpenMonth` (`FOR SHARE`) pada baris bulan yang sama, jadi keduanya antre: bila Bayar
+    // Ekstra lebih dulu, cek defisit di sini melihat potongan Uang Bebasnya; bila hapus lebih
+    // dulu, Bayar Ekstra membaca pemasukan tanpa bonus ini. Uang Bebas tidak bisa jadi minus.
+    const outcome = await db.transaction(async (tx) => {
+      await lockOpenMonthForUpdate(tx, existingIncome.monthId, userId);
 
-    // Invarian SC-06: Shock Deficit Guard saat pemasukan dihapus
-    const { hasDeficit, shockDeficit } = await checkShockDeficit({
-      userId,
-      monthId: existingIncome.monthId,
-      targetIncomeId: parsed.data.incomeId,
-      nextAmount: undefined,
+      const [current] = await tx
+        .select({ isBaseSalary: incomes.isBaseSalary })
+        .from(incomes)
+        .where(
+          and(eq(incomes.id, parsed.data.incomeId), eq(incomes.userId, userId))
+        )
+        .limit(1);
+
+      // Pemasukan ada saat dicek di luar transaksi, tetapi sudah dihapus permintaan lain yang
+      // lebih dulu mendapat kunci (klik ganda, dua tab). Hasil akhirnya sama dengan yang diminta,
+      // jadi dibalas sukses seperti hapus biasa (idempoten).
+      if (!current) {
+        return { kind: "deleted" as const };
+      }
+
+      // Invarian R10: Gaji pokok bulan aktif tidak dapat dihapus (hanya bisa diubah nominalnya)
+      if (current.isBaseSalary) {
+        throw new Error("BASE_SALARY_UNDELETABLE");
+      }
+
+      // Invarian SC-06: Shock Deficit Guard saat pemasukan dihapus
+      const { hasDeficit, shockDeficit } = await checkShockDeficit(tx, {
+        userId,
+        monthId: existingIncome.monthId,
+        targetIncomeId: parsed.data.incomeId,
+        nextAmount: undefined,
+      });
+
+      if (hasDeficit && !parsed.data.allowDeficit) {
+        return { kind: "deficit" as const, shockDeficit };
+      }
+
+      await tx
+        .delete(incomes)
+        .where(
+          and(eq(incomes.id, parsed.data.incomeId), eq(incomes.userId, userId))
+        );
+      return { kind: "deleted" as const };
     });
 
-    if (hasDeficit && !parsed.data.allowDeficit) {
+    if (outcome.kind === "deficit") {
+      const { shockDeficit } = outcome;
       return {
         success: false,
         error: `Pemasukan ini telah terpakai untuk belanja. Menghapusnya akan menyebabkan defisit anggaran sebesar -Rp ${shockDeficit.toLocaleString("id-ID")}. Harap konfirmasi jika Anda tetap ingin melanjutkan.`,
@@ -572,15 +650,6 @@ export async function deleteIncome(
         },
       };
     }
-
-    await db.transaction(async (tx) => {
-      await lockOpenMonth(tx, existingIncome.monthId, userId);
-      await tx
-        .delete(incomes)
-        .where(
-          and(eq(incomes.id, parsed.data.incomeId), eq(incomes.userId, userId))
-        );
-    });
 
     revalidateDashboardRoutes();
 
@@ -594,6 +663,13 @@ export async function deleteIncome(
         success: false,
         error:
           "Tidak dapat menghapus pemasukan pada bulan yang telah ditutup (arsip).",
+      };
+    }
+    if (error instanceof Error && error.message === "BASE_SALARY_UNDELETABLE") {
+      return {
+        success: false,
+        error:
+          "Gaji pokok tidak dapat dihapus. Silakan ubah nominalnya apabila terdapat penyesuaian.",
       };
     }
     console.error("Gagal menghapus catatan pemasukan:", error);

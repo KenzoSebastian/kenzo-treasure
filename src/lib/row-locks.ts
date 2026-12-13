@@ -66,11 +66,44 @@ export async function lockOpenMonth(
   monthId: string,
   userId: string
 ): Promise<Month> {
+  return lockMonthIfOpen(tx, monthId, userId, "share");
+}
+
+/**
+ * Sama seperti `lockOpenMonth`, tetapi mengunci baris bulan secara eksklusif (`FOR UPDATE`).
+ *
+ * Kapan memakai yang mana:
+ * - `lockOpenMonth` (`FOR SHARE`): mutasi yang boleh berjalan berdampingan dengan mutasi
+ *   sejenis di bulan yang sama dan cukup dijaga dari tutup buku, misalnya mencatat belanja
+ *   atau Bayar Ekstra. Kuncinya tidak saling menahan.
+ * - `lockOpenMonthForUpdate` (`FOR UPDATE`): pola "cek lalu tulis" yang tidak boleh
+ *   dijalankan dua permintaan sekaligus, misalnya cek "sudah ada gaji pokok", cek defisit saat
+ *   pemasukan dihapus, atau perubahan struktur/kuota pos anggaran. Kunci ini menahan semua
+ *   pemegang `lockOpenMonth`, `closeMonth`, dan pemegang `lockOpenMonthForUpdate` lain, sehingga
+ *   aksi-aksi itu antre di level bulan dan tidak pernah saling mengunci di level pos.
+ *
+ * Tetap mengikuti urutan `months` → `wishlists` → `savings_account`: panggil sebelum mengunci
+ * baris lain. Melempar `MONTH_NOT_FOUND` atau `MONTH_CLOSED`.
+ */
+export async function lockOpenMonthForUpdate(
+  tx: DatabaseTransaction,
+  monthId: string,
+  userId: string
+): Promise<Month> {
+  return lockMonthIfOpen(tx, monthId, userId, "update");
+}
+
+async function lockMonthIfOpen(
+  tx: DatabaseTransaction,
+  monthId: string,
+  userId: string,
+  strength: "share" | "update"
+): Promise<Month> {
   const [month] = await tx
     .select()
     .from(months)
     .where(and(eq(months.id, monthId), eq(months.userId, userId)))
-    .for("share");
+    .for(strength);
 
   if (!month) throw new Error("MONTH_NOT_FOUND");
   if (month.isClosed) throw new Error("MONTH_CLOSED");

@@ -38,6 +38,7 @@ import { resolveCategoryIconKey } from "@/lib/category-icons";
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
 import { getCategoriesByMonth } from "@/lib/queries/categories";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
+import { lockOpenMonthForUpdate } from "@/lib/row-locks";
 import type { ActionResponse, BudgetCategory } from "@/types";
 
 export { getCategoriesByMonth };
@@ -84,6 +85,29 @@ export async function updateCategoryTarget(
     }
 
     const updated = await db.transaction(async (tx) => {
+      // 0. Audit No 26: kunci bulan sebelum pos. Tanpa ini status `isClosed` dibaca tanpa
+      // kunci, sehingga edit yang berbarengan dengan `closeMonth` bisa menulis target setelah
+      // bulan diarsipkan. `FOR UPDATE` (bukan `FOR SHARE`) membuat semua aksi yang mengubah
+      // struktur/kuota pos di bulan yang sama antre di level bulan, sehingga tidak pernah saling
+      // mengunci di level pos (deadlock). Urutan kunci: `months` → `budget_categories`.
+      const [categoryRef] = await tx
+        .select({ monthId: budgetCategories.monthId })
+        .from(budgetCategories)
+        .innerJoin(months, eq(budgetCategories.monthId, months.id))
+        .where(
+          and(
+            eq(budgetCategories.id, parsed.data.categoryId),
+            eq(months.userId, userId)
+          )
+        )
+        .limit(1);
+
+      if (!categoryRef) {
+        throw new Error("NOT_FOUND");
+      }
+
+      await lockOpenMonthForUpdate(tx, categoryRef.monthId, userId);
+
       // 1. Ambil target pos dengan lock FOR UPDATE dan verifikasi kepemilikan akun
       const [catWithMonth] = await tx
         .select({
@@ -259,7 +283,7 @@ export async function updateCategoryTarget(
   } catch (err: unknown) {
     console.error("Gagal memperbarui target pos anggaran:", err);
     if (err instanceof Error) {
-      if (err.message === "NOT_FOUND") {
+      if (err.message === "NOT_FOUND" || err.message === "MONTH_NOT_FOUND") {
         return {
           success: false,
           error: "Pos anggaran tidak ditemukan atau bukan milik akun Anda.",
@@ -357,25 +381,11 @@ export async function addCustomCategory(
     }
 
     const created = await db.transaction(async (tx) => {
-      // 1. Verifikasi status bulan
-      const [monthRow] = await tx
-        .select({
-          id: months.id,
-          isClosed: months.isClosed,
-        })
-        .from(months)
-        .where(
-          and(eq(months.id, parsed.data.monthId), eq(months.userId, userId))
-        )
-        .limit(1);
-
-      if (!monthRow) {
-        throw new Error("MONTH_NOT_FOUND");
-      }
-
-      if (monthRow.isClosed) {
-        throw new Error("MONTH_CLOSED");
-      }
+      // 1. Kunci bulan (`FOR UPDATE`) sebelum cek apa pun. Status tutup buku dan invarian
+      // "maksimal 1 Uang Bebas" di bawah dibaca di bawah kunci ini, sehingga klik ganda tidak
+      // menggandakan pos dan pos baru tidak bisa masuk setelah `closeMonth` mengarsipkan bulan.
+      // Melempar `MONTH_NOT_FOUND` / `MONTH_CLOSED`. Urutan kunci: `months` → `budget_categories`.
+      await lockOpenMonthForUpdate(tx, parsed.data.monthId, userId);
 
       // Audit No 43: `liabilityId` dikirim klien. Utang akun lain dibalas sama seperti ID
       // yang tidak ada, sehingga keberadaan data akun lain tidak bocor.
@@ -621,6 +631,7 @@ export async function reorderCategories(
     const matched = await db
       .select({
         id: budgetCategories.id,
+        monthId: budgetCategories.monthId,
         isClosed: months.isClosed,
       })
       .from(budgetCategories)
@@ -649,6 +660,15 @@ export async function reorderCategories(
 
     const validIds = new Set(matched.map((m) => m.id));
     await db.transaction(async (tx) => {
+      // Audit No 26: cek `isClosed` di atas dibaca tanpa kunci. Kunci ulang setiap bulan
+      // terkait (`FOR UPDATE`, urutan ID tetap agar dua penyusunan ulang tidak saling kunci)
+      // sebelum menulis, agar urutan pos tidak berubah setelah `closeMonth` mengarsipkan bulan
+      // dan aksi pos lain di bulan yang sama antre. Urutan kunci: `months` → `budget_categories`.
+      const monthIds = [...new Set(matched.map((m) => m.monthId))].sort();
+      for (const monthId of monthIds) {
+        await lockOpenMonthForUpdate(tx, monthId, userId);
+      }
+
       let order = 1;
       for (const id of categoryIds) {
         if (!validIds.has(id)) continue;
@@ -666,6 +686,19 @@ export async function reorderCategories(
       data: { updatedCount: validIds.size },
     };
   } catch (err) {
+    if (err instanceof Error && err.message === "MONTH_CLOSED") {
+      return {
+        success: false,
+        error:
+          "Tidak dapat mengubah urutan pos pada bulan yang telah ditutup.",
+      };
+    }
+    if (err instanceof Error && err.message === "MONTH_NOT_FOUND") {
+      return {
+        success: false,
+        error: "Pos anggaran tidak ditemukan.",
+      };
+    }
     console.error("Gagal menyusun ulang urutan kategori:", err);
     return {
       success: false,
@@ -745,6 +778,11 @@ export async function deleteCategory(
         throw new Error("CANNOT_DELETE_FREE_BUDGET");
       }
 
+      // Kunci bulan (`FOR UPDATE`) sebelum pos, agar penghapusan tidak menyelinap setelah
+      // `closeMonth` mengarsipkan bulan dan antre dengan aksi pos lain di bulan yang sama.
+      // Urutan kunci: `months` → `budget_categories`.
+      await lockOpenMonthForUpdate(tx, targetWithMonth.monthId, userId);
+
       // Kunci seluruh pos pada bulan yang sama untuk konservasi saldo & verifikasi jumlah pos
       const monthCategories = await tx
         .select()
@@ -752,6 +790,29 @@ export async function deleteCategory(
         .where(eq(budgetCategories.monthId, targetWithMonth.monthId))
         .orderBy(asc(budgetCategories.sortOrder))
         .for("update");
+
+      // Audit No 10: `targetWithMonth` dibaca sebelum kunci. Permintaan yang sama dan bersamaan
+      // (klik ganda, beberapa tab) menunggu di kunci di atas lalu membawa target lama, sehingga
+      // kuota pos dikembalikan ke Uang Bebas berkali-kali. Nominal yang dikembalikan wajib
+      // diambil dari baris yang sudah terkunci.
+      const lockedTarget = monthCategories.find(
+        (c) => c.id === targetWithMonth.id
+      );
+
+      // Pos sudah dihapus permanen oleh permintaan lain: hasilnya sama-sama "pos sudah hilang",
+      // jadi dibalas sukses tanpa mengembalikan kuota apa pun lagi.
+      if (!lockedTarget) {
+        return {
+          deletedCategoryId: targetWithMonth.id,
+          modeUsed: "permanent_delete" as const,
+          movedTransactionsCount: 0,
+          reallocatedBudget: 0,
+        };
+      }
+
+      // Bila pos sudah dinonaktifkan permintaan lain, target terkuncinya 0: langkah di bawah
+      // tidak mengembalikan kuota lagi dan hasilnya tetap sukses yang konsisten.
+      const targetBudget = lockedTarget.targetBudget;
 
       if (monthCategories.length <= 1) {
         throw new Error("MIN_ONE_CATEGORY");
@@ -774,12 +835,12 @@ export async function deleteCategory(
 
       // KASUS 1: Pos kosong tanpa riwayat transaksi sama sekali -> langsung hapus & relokasi kuota ke Uang Bebas
       if (txRows.length === 0) {
-        if (freeCategory && targetWithMonth.targetBudget > 0) {
+        if (freeCategory && targetBudget > 0) {
           await tx
             .update(budgetCategories)
             .set({
               targetBudget:
-                freeCategory.targetBudget + targetWithMonth.targetBudget,
+                freeCategory.targetBudget + targetBudget,
               updatedAt: new Date(),
             })
             .where(eq(budgetCategories.id, freeCategory.id));
@@ -793,7 +854,7 @@ export async function deleteCategory(
           deletedCategoryId: targetWithMonth.id,
           modeUsed: "permanent_delete" as const,
           movedTransactionsCount: 0,
-          reallocatedBudget: targetWithMonth.targetBudget,
+          reallocatedBudget: targetBudget,
         };
       }
 
@@ -811,12 +872,12 @@ export async function deleteCategory(
 
       // Opsi Default Non-Destruktif: Hentikan Mulai Bulan Depan (`targetBudget = 0, isTemporary = true`)
       if (mode === "deactivate_next_month") {
-        if (freeCategory && targetWithMonth.targetBudget > 0) {
+        if (freeCategory && targetBudget > 0) {
           await tx
             .update(budgetCategories)
             .set({
               targetBudget:
-                freeCategory.targetBudget + targetWithMonth.targetBudget,
+                freeCategory.targetBudget + targetBudget,
               updatedAt: new Date(),
             })
             .where(eq(budgetCategories.id, freeCategory.id));
@@ -835,7 +896,7 @@ export async function deleteCategory(
           deletedCategoryId: targetWithMonth.id,
           modeUsed: "deactivate_next_month" as const,
           movedTransactionsCount: 0,
-          reallocatedBudget: targetWithMonth.targetBudget,
+          reallocatedBudget: targetBudget,
         };
       }
 
@@ -867,12 +928,12 @@ export async function deleteCategory(
         .where(eq(transactions.categoryId, targetWithMonth.id));
 
       // Konservasi saldo anggaran bulanan ke pos tujuan
-      if (targetWithMonth.targetBudget > 0) {
+      if (targetBudget > 0) {
         await tx
           .update(budgetCategories)
           .set({
             targetBudget:
-              destinationCategory.targetBudget + targetWithMonth.targetBudget,
+              destinationCategory.targetBudget + targetBudget,
             updatedAt: new Date(),
           })
           .where(eq(budgetCategories.id, destinationCategory.id));
@@ -889,7 +950,7 @@ export async function deleteCategory(
         deletedCategoryId: targetWithMonth.id,
         modeUsed: "permanent_delete" as const,
         movedTransactionsCount: activeMovedCount,
-        reallocatedBudget: targetWithMonth.targetBudget,
+        reallocatedBudget: targetBudget,
       };
     });
 
@@ -901,7 +962,7 @@ export async function deleteCategory(
     };
   } catch (err) {
     if (err instanceof Error) {
-      if (err.message === "NOT_FOUND") {
+      if (err.message === "NOT_FOUND" || err.message === "MONTH_NOT_FOUND") {
         return {
           success: false,
           error: "Pos anggaran tidak ditemukan atau bukan milik akun Anda.",

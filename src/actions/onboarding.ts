@@ -265,6 +265,16 @@ export async function saveOnboardingVaultAndLiability(
     let liabilityCreated = false;
 
     await db.transaction(async (tx) => {
+      // Kunci baris `users` lebih dulu agar klik ganda antre: cek "utang bernama sama sudah
+      // ada" di bawah lalu dibaca setelah permintaan pertama selesai, sehingga utang awal hanya
+      // tercatat sekali. `FOR NO KEY UPDATE` dengan alasan yang sama seperti di
+      // `completeOnboarding`: tidak menahan cek foreign key transaksi lain (cegah deadlock).
+      await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for("no key update");
+
       await tx
         .insert(savingsAccount)
         .values({
@@ -456,7 +466,26 @@ export async function completeOnboarding(
         createInitialMonth,
       } = parsed.data;
 
-      await db.transaction(async (tx) => {
+      const alreadyCompletedAt = await db.transaction(async (tx) => {
+        // Audit No 11: cek "onboarding sudah selesai" di atas dibaca tanpa kunci, sehingga dua
+        // tab yang menekan Selesai bersamaan sama-sama lolos dan utang awal tercatat dua kali.
+        // Kunci baris `users` lalu baca ulang statusnya; permintaan kedua menunggu di sini dan
+        // melihat `onboardingCompletedAt` yang sudah diisi permintaan pertama.
+        // `FOR NO KEY UPDATE` (bukan `FOR UPDATE`) sama-sama saling menahan antar-permintaan
+        // onboarding, tetapi tidak menahan cek foreign key (`FOR KEY SHARE`) dari transaksi lain
+        // yang menyisipkan baris milik pengguna ini, misalnya snapshot tabungan yang sedang
+        // memegang kunci `savings_account`. Dengan `FOR UPDATE`, transaksi itu bisa saling
+        // menunggu dengan upsert `savings_account` di bawah (deadlock).
+        const [lockedUser] = await tx
+          .select({ onboardingCompletedAt: users.onboardingCompletedAt })
+          .from(users)
+          .where(eq(users.id, userId))
+          .for("no key update");
+
+        if (lockedUser?.onboardingCompletedAt) {
+          return lockedUser.onboardingCompletedAt;
+        }
+
         await tx
           .update(users)
           .set({
@@ -580,7 +609,16 @@ export async function completeOnboarding(
             });
           }
         }
+
+        return null;
       });
+
+      if (alreadyCompletedAt) {
+        return {
+          success: true,
+          data: { completedAt: alreadyCompletedAt.toISOString() },
+        };
+      }
 
       revalidateDashboardRoutes();
 

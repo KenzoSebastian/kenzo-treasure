@@ -87,7 +87,7 @@ flowchart TD
 | 2 | F1 Saring pemilik di kode | Worker — Claude `claude-opus-5-5` | Rencana: `src/lib/queries/months.ts`, `src/lib/queries/transactions.ts`, `src/lib/queries/wishlists.ts`, `src/actions/months.ts` (bagian sapuan), `src/actions/categories.ts` (tautan utang). Aktual: `src/lib/queries/{months,analytics}.ts`, `src/actions/{months,categories,incomes,liabilities,wishlists}.ts`, `src/actions/__tests__/ownership.integration.test.ts` | F0 | Lanjut |
 | 2 | F7 Audit dependensi | Lead — Claude Code | `package.json`, `bun.lock` | F0 | Lanjut |
 | 3 | F2 Migrasi hak akses & RLS | Lead — Claude Code | `src/db/migrations/0007_*.sql`, `src/db/migrations/meta/**`, `src/db/schema.ts`, `src/actions/__tests__/helpers/integration-env.ts`, `src/actions/__tests__/db-grants.integration.test.ts`, `src/actions/__tests__/money-integrity.integration.test.ts` (uji RLS dipindah) | F1 | **STOP** |
-| 4 | F3 Kunci di dalam transaksi | Worker — Claude `claude-opus-5-5` | `src/actions/categories.ts`, `src/actions/onboarding.ts`, `src/actions/incomes.ts` | F2 | Lanjut |
+| 4 | F3 Kunci di dalam transaksi | Worker — Claude `claude-opus-5-5` | `src/actions/categories.ts`, `src/actions/onboarding.ts`, `src/actions/incomes.ts`. Aktual: ditambah `src/lib/row-locks.ts` (helper baru `lockOpenMonthForUpdate` saja) dan `src/actions/__tests__/locking.integration.test.ts` | F2 | Lanjut |
 | 4 | F6 Error, header, CSV, antrean, U3, U4 | Lead — Claude Code | `src/actions/months.ts`, `next.config.ts`, `src/actions/export.ts`, `src/hooks/use-offline-sync.ts`, `src/lib/offline-transaction-queue.ts`, `src/app/(dashboard)/dashboard/analytics/page.tsx`, `src/actions/transactions.ts` (hasil `createTransaction`) | F2 | Lanjut |
 | 5 | F4 Urutan kunci & batas nominal, U1, U2 | Worker — Claude `claude-opus-5-5` | `src/lib/category-transaction-tx.ts`, `src/lib/row-locks.ts`, `src/actions/liabilities.ts`, `src/schemas/*.ts`, `src/lib/financial-calculations.ts` (`parseRupiah`), `src/actions/transactions.ts` (`restoreTransaction`) | F3, F6 | Lanjut |
 | 5 | F5 Batas Evaluasi AI | Lead — Claude Code | `src/actions/ai-review.ts`, `src/lib/ai/**` | F2 | Lanjut |
@@ -153,9 +153,12 @@ flowchart TD
   - Uji negatif: tanpa 0007, `anon` bisa SELECT dan `authenticated` bisa INSERT di 11 tabel. Dengan 0007, tidak ada hak sama sekali.
   - Typecheck, lint, unit, dan build PASS.
 - [x] Tulis SQL rollback (GRANT ulang hak semula dan policy lama) di laporan untuk Ken. Lihat "SQL rollback F2" di bawah.
-- [ ] Commit lokal: `feat(db): revoke data api grants and tighten rls ownership checks`.
-- [ ] **STOP.** Laporkan ke Ken: SQL lengkap, dampak, rollback, dan hasil uji di `kenzo_test`. Tunggu izin eksplisit.
-- [ ] Setelah diizinkan: cadangkan hitungan baris dan total uang, jalankan migrasi ke DB asli, ulangi cek hak akses read-only, lalu bandingkan hitungan dan total uang (harus identik).
+- [x] Commit lokal: `feat(db): revoke data api grants and tighten rls ownership checks` (`ff19e67`).
+- [x] **STOP.** Laporkan ke Ken: SQL lengkap, dampak, rollback, dan hasil uji di `kenzo_test`. Tunggu izin eksplisit. Izin Ken: 2026-12-13 16:32 WIB ("approve"), khusus migrasi 0007 ke DB asli.
+- [x] Setelah diizinkan: cadangkan hitungan baris dan total uang, jalankan migrasi ke DB asli, ulangi cek hak akses read-only, lalu bandingkan hitungan dan total uang (harus identik). Hasil 2026-12-13 16:33 WIB:
+  - Hitungan baris 11 tabel dan total uang **identik** sebelum dan sesudah.
+  - Hak `anon`/`authenticated` di tabel aplikasi: 0. Default privileges `postgres` hanya untuk `postgres` dan `service_role`.
+  - Ketiga policy memeriksa induk, 2 kolom kuota AI ada, 8 migrasi tercatat, 0 tabel tanpa RLS.
 
 **SQL rollback F2** (dijalankan hanya bila perlu; kolom AI dihapus hanya bila kode F5 belum di-deploy):
 
@@ -181,14 +184,15 @@ COMMIT;
 ### [ ] Fase 3 — Kunci di Dalam Transaksi (No 10, 11, 19, 26)
 > Delegasi: worker (Claude)
 
-- [ ] **No 10:** nonaktifkan dan hapus pos (`actions/categories.ts:684,781`) membaca ulang pos dengan `FOR UPDATE` di dalam transaksi. Bila pos sudah nonaktif, kembalikan sukses tanpa mengembalikan kuota lagi.
-- [ ] **No 11:** `completeOnboarding` mengunci baris `users` (`FOR UPDATE`) dan mengecek status onboarding di dalam transaksi yang sama.
-- [ ] **No 19:** buat dan edit gaji pokok (`actions/incomes.ts:209,501`) mengunci baris bulan lalu mengecek gaji pokok yang sudah ada di dalam transaksi.
-- [ ] **Temuan tambahan (worker PLANAUDITUANG F4):** cek defisit saat hapus pemasukan (`actions/incomes.ts:501-524`) dipindah ke dalam transaksi yang mengunci bulan. Sekarang bonus bisa dihapus bersamaan dengan Bayar Ekstra yang memakainya, sehingga Uang Bebas jadi minus.
-- [ ] **No 26:** edit target dan urutan pos (`actions/categories.ts:80,593`) mengunci bulan dan menolak bila bulan sudah ditutup.
-- [ ] Urutan kunci mengikuti aturan proyek: months → wishlists → savings_account.
-- [ ] Integration test dengan `runConcurrently`: 3 nonaktif bersamaan tetap 2 jt, 2 onboarding bersamaan hanya 1 utang, 2 gaji pokok bersamaan hanya 1 tersimpan, edit saat tutup buku ditolak.
-- [ ] Jalankan lint, typecheck, unit, dan integration test.
+- [x] **No 10:** nonaktifkan dan hapus pos (`actions/categories.ts:684,781`) membaca ulang pos dengan `FOR UPDATE` di dalam transaksi. Bila pos sudah nonaktif, kembalikan sukses tanpa mengembalikan kuota lagi. Kuota yang dikembalikan diambil dari baris terkunci; pos yang sudah dihapus permintaan lain dibalas sukses dengan kuota 0.
+- [x] **No 11:** `completeOnboarding` mengunci baris `users` dan mengecek status onboarding di dalam transaksi yang sama. Kuncinya `FOR NO KEY UPDATE`, bukan `FOR UPDATE`: sama-sama saling menahan antar-onboarding, tetapi tidak menahan cek foreign key transaksi lain, sehingga tidak deadlock dengan upsert `savings_account`. Permintaan kedua dibalas sukses dengan waktu selesai yang sudah ada.
+- [x] **No 19:** buat dan edit gaji pokok (`actions/incomes.ts:209,501`) mengunci baris bulan lalu mengecek gaji pokok yang sudah ada di dalam transaksi.
+- [x] **Temuan tambahan (worker PLANAUDITUANG F4):** cek defisit saat hapus pemasukan (`actions/incomes.ts:501-524`) dipindah ke dalam transaksi yang mengunci bulan. Sekarang bonus bisa dihapus bersamaan dengan Bayar Ekstra yang memakainya, sehingga Uang Bebas jadi minus. Hapus bonus yang sama dua kali kini idempoten (keduanya sukses, bonus hilang sekali).
+- [x] **No 26:** edit target dan urutan pos (`actions/categories.ts:80,593`) mengunci bulan dan menolak bila bulan sudah ditutup. Ditambah tambah pos (`addCustomCategory`): cek tutup buku dan "maksimal 1 Uang Bebas" kini di bawah kunci bulan.
+- [x] Urutan kunci mengikuti aturan proyek: months → wishlists → savings_account. Helper baru `lockOpenMonthForUpdate` (`lib/row-locks.ts`) dipakai semua aksi pos dan pemasukan, sehingga aksi di bulan yang sama antre di level bulan dan tidak saling kunci di level pos. Onboarding: `users` → `savings_account`.
+- [x] Integration test dengan `runConcurrently` (`locking.integration.test.ts`, 13 test): 3 nonaktif bersamaan tetap 2 jt, 2 onboarding bersamaan hanya 1 utang, 2 gaji pokok bersamaan hanya 1 tersimpan, edit saat tutup buku ditolak, aksi pos campuran tanpa deadlock, hapus bonus vs Bayar Ekstra. Tiap test memakai "gerbang" kunci (`pg_stat_activity`) agar race pasti terjadi. Tanpa perbaikan: 11 dari 13 gagal. Dua yang tetap lulus (hapus bonus ganda dan simpan utang awal ganda) memang sudah aman di kode lama dan disimpan sebagai penjaga regresi.
+- [x] Jalankan lint, typecheck, unit, dan integration test. Hasil (dijalankan ulang lead): typecheck PASS, lint 0 error (49 warning lama), unit 175 pass / 66 skip / 0 fail, integration 61/61 PASS.
+- Temuan di luar scope (masuk F4): `updateLiability` dan `deleteLiability` mengunci pos cicilan lalu pos Uang Bebas tanpa mengunci bulan dulu, sehingga masih bisa deadlock dengan `deleteCategory`.
 
 ---
 
@@ -197,6 +201,7 @@ COMMIT;
 
 - [ ] **No 23:** samakan urutan kunci di `lib/category-transaction-tx.ts:66` dan `actions/liabilities.ts:328,522` (bulan → pos → utang). Pakai helper di `lib/row-locks.ts`.
 - [ ] **No 23 (termasuk temuan review PLANAUDITUANG, dipindah dari F3 karena filenya milik F4):** `recordInstallmentPayment` mengunci liability dulu, sedangkan `createTransaction` ke pos cicilan mengunci pos dulu, sehingga bayar cicilan bersamaan dengan catat pengeluaran bisa deadlock. Samakan urutannya.
+- [ ] **No 23 (temuan worker F3):** `updateLiability` dan `deleteLiability` mengunci bulan dengan `lockOpenMonthForUpdate` sebelum mengunci pos cicilan dan pos Uang Bebas, agar tidak deadlock dengan `deleteCategory` yang mengunci semua pos urut `sortOrder`. `createLiability` dengan `addToCurrentMonthBudget` juga mengunci bulan lebih dulu.
 - [ ] **No 23:** ulangi uji beban buatan dari audit; target 0 deadlock.
 - [ ] **U1:** `parseRupiah` membaca benar format bank (`"50000.00"`, `"50.000,00"`, `"50.000,00 DB"`, `"(50.000,00)"`, `"Rp 50.000"`), dengan unit test per format.
 - [ ] **U2:** memulihkan transaksi pembayaran yang utangnya sudah dihapus tidak menambah Uang Bebas atau kuota pos; ganti nama utang yang sudah lunas tidak melepas kuota lagi. Integration test untuk keduanya.
@@ -294,4 +299,6 @@ COMMIT;
 | F0 | Lead | `935d004` | typecheck PASS, lint 0 error, integration 34/34 PASS |
 | F1 | Worker Claude `claude-opus-5-5` (effort high) | `8bab9ea` | typecheck PASS, lint 0 error, unit 0 fail, integration 43/43 PASS (dijalankan ulang lead) |
 | F7 | Lead | `f8d0c5f` | typecheck PASS, lint 0 error, unit 0 fail, build PASS, `bun audit` 33 → 29 |
-| F2 (kode & uji `kenzo_test`) | Lead | (commit F2) | typecheck PASS, lint 0 error, unit 0 fail, build PASS, integration 48/48 PASS, uji negatif tanpa 0007 terdeteksi. **STOP: menunggu izin Ken untuk migrasi DB asli** |
+| F2 (kode & uji `kenzo_test`) | Lead | `ff19e67` | typecheck PASS, lint 0 error, unit 0 fail, build PASS, integration 48/48 PASS, uji negatif tanpa 0007 terdeteksi. **STOP: menunggu izin Ken untuk migrasi DB asli** |
+| F2 (migrasi DB asli) | Lead, izin Ken 2026-12-13 16:32 WIB | - | Migrasi 0007 dijalankan 16:33 WIB. Hitungan baris dan total uang identik, 0 hak `anon`/`authenticated`, policy memeriksa induk, 8 migrasi, 0 tabel tanpa RLS |
+| F3 | Worker Claude `claude-opus-5-5` (effort high), 1 putaran revisi | (commit F3) | typecheck PASS, lint 0 error, unit 175 pass / 66 skip / 0 fail, integration 61/61 PASS (dijalankan ulang lead) |
