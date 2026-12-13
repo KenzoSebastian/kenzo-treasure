@@ -33,7 +33,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - 🛠️ **Backend Roadmap:** [`docs/plans/PLANBACKEND.md`](docs/plans/PLANBACKEND.md) (13 Fase Granular: B1–B13 Disetujui ✅)
 - 🎨 **Frontend Roadmap:** [`docs/plans/PLANFRONTEND.md`](docs/plans/PLANFRONTEND.md) (18 Fase Granular: F1–F18 Disetujui ✅)
 - 🔄 **Revisi Roadmap:** [`docs/plans/PLANREVISI.md`](docs/plans/PLANREVISI.md) (10 Fase Granular: R1–R10 Disetujui ✅)
-- 🛡️ **Perbaikan Audit 11 Des 2026 (mode ORKESTRASI; PLANAUDITUANG & PLANAUDITKEAMANAN selesai & disetujui ✅):** [`PLANAUDITUANG.md`](docs/plans/PLANAUDITUANG.md) → [`PLANAUDITKEAMANAN.md`](docs/plans/PLANAUDITKEAMANAN.md) → [`PLANAUDITLANDING.md`](docs/plans/PLANAUDITLANDING.md) → [`PLANAUDITUI.md`](docs/plans/PLANAUDITUI.md)
+- 🛡️ **Perbaikan Audit 11 Des 2026 (mode ORKESTRASI; PLANAUDITUANG & PLANAUDITKEAMANAN selesai & disetujui ✅; PLANAUDITLANDING menunggu approval):** [`PLANAUDITUANG.md`](docs/plans/PLANAUDITUANG.md) → [`PLANAUDITKEAMANAN.md`](docs/plans/PLANAUDITKEAMANAN.md) → [`PLANAUDITLANDING.md`](docs/plans/PLANAUDITLANDING.md) → [`PLANAUDITUI.md`](docs/plans/PLANAUDITUI.md)
 
 > **Status Roadmap:** Seluruh item checklist Fase B1–B13, F1–F18, dan R1–R10 telah dicentang (`- [x]`) setelah persetujuan eksplisit dari Kenzo.
 
@@ -41,7 +41,17 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 
 ## 📝 Log Checkpoint Terbaru (Maksimal 5 Checkpoint Aktif)
 
-### Checkpoint 1: PLANAUDITKEAMANAN Selesai — F0–F7, Review Silang & Perbaikan (2026-12-13 18:15 WIB)
+### Checkpoint 1: PLANAUDITLANDING Selesai — F0–F5, Review Silang & Perbaikan (2026-12-13 18:58 WIB)
+- **Status:** `IMPLEMENTED — AWAITING APPROVAL`
+- **Agent:** Antigravity (pelaksana + 2 subagent `research` read-only atas persetujuan Kenzo)
+- **Capaian Utama:**
+  1. **8 commit lokal implementasi di `main` pasca `4976b54` (belum di-push):** F0 `f42cb06` (track `public/sw.js` & inventaris), F1 `40ccd0d` (hapus `rolloverSavings` & `isActive` palsu), F2 `2ff49a3` (Batal 5 detik online & antrean offline), F3 `9fece0c` & `a4c4bc9` (layar izin eksplisit sebelum kirim Google Gemini), F4 `f455e63` (`Unduh CSV` + `Cadangan Data (JSON)` dengan `savingsSnapshots` & transaksi `isDeleted`), F5 `74775db` (salin teks landing jujur berbasis siklus gajian, pindahkan `#cara-kerja`, `layout.tsx`, `manifest.json`, SVG, & PNG 192/512/180 via `qlmanage` + `sips` tanpa dependensi baru), perbaikan Review A & B `0bcf103`.
+  2. **Perbaikan Review A & B:** perbaikan rentang tanggal gajian `(1–31)` & narasi sweep kas riil (`BentoFeatures`, `WorkflowSection`), `event.preventDefault()` di tombol `Batal`/`Undo` Sonner agar konfirmasi tidak langsung hilang `<200ms`, pre-send queue check & laporan gagal cancel mid-flight (`offline-transaction-queue.ts`, `use-offline-sync.ts`), pemisahan `TRANSACTION_UNDO_TOAST_ID` + `TRANSACTION_UNDO_TOAST_RESET`, serta reset `reviewState` saat mencabut izin AI (`AiMonthlyReviewModal.tsx`).
+  3. **Verifikasi Akhir (`0bcf103`):** `typecheck` PASS (0 error), `lint` 0 error (48 warning), unit test `272 pass / 91 skip / 0 fail`, `kenzo_test` berurutan (`ownership`, `client-safety`, `money-integrity`, `liability-budget`) **51/51 PASS**, `bun run build` PASS (11/11 rute), Tailwind v4 `0` non-kanonikal pada 21 `.tsx` berubah, `font-mono` baru `0`.
+- **Berikutnya:** Uji UI manual & persetujuan Kenzo sebelum commit final centang checklist & lanjut ke [`PLANAUDITUI.md`](docs/plans/PLANAUDITUI.md).
+- **File Changelog:** [`2026-12-13_audit_landing.md`](.changelog/2026-12-13_audit_landing.md).
+
+### Checkpoint 2: PLANAUDITKEAMANAN Selesai — F0–F7, Review Silang & Perbaikan (2026-12-13 18:15 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-13 18:22 WIB)`
 - **Agent:** Claude Code, Codex, Antigravity
 - **Capaian Utama:**
@@ -51,7 +61,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** Commit dokumen approval (`docs: mark security audit plan as approved`) + push ke remote oleh Kenzo sendiri, lalu lanjut ke [`PLANAUDITLANDING.md`](docs/plans/PLANAUDITLANDING.md) bila siap.
 - **File Changelog:** [`2026-12-13_audit_keamanan.md`](.changelog/2026-12-13_audit_keamanan.md).
 
-### Checkpoint 2: PLANAUDITUANG Selesai — F0–F6, Review Silang & Penutupan (2026-12-13 01:13 WIB)
+### Checkpoint 3: PLANAUDITUANG Selesai — F0–F6, Review Silang & Penutupan (2026-12-13 01:13 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-13 01:15 WIB)`
 - **Agent:** Claude Code
 - **Capaian Utama:**
@@ -61,7 +71,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** Kenzo push sendiri, lalu `PLANAUDITKEAMANAN.md` (status PROPOSED, menunggu approval plan).
 - **File Changelog:** [`2026-12-13_audit_uang_closing.md`](.changelog/2026-12-13_audit_uang_closing.md).
 
-### Checkpoint 3: PLANAUDITUANG Fase 4 — Hitungan Uang Bebas Seragam (2026-12-12 22:55 WIB)
+### Checkpoint 4: PLANAUDITUANG Fase 4 — Hitungan Uang Bebas Seragam (2026-12-12 22:55 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-12 22:55 WIB)`
 - **Agent:** Claude Code
 - **Capaian Utama:**
@@ -71,7 +81,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** commit oleh Kenzo, lalu fase PLANAUDITUANG berikutnya.
 - **File Changelog:** [`2026-12-12_audit_f4_uniform_free_money.md`](.changelog/2026-12-12_audit_f4_uniform_free_money.md).
 
-### Checkpoint 4: 4 Plan Perbaikan Hasil Audit Codebase (2026-12-12 21:58 WIB)
+### Checkpoint 5: 4 Plan Perbaikan Hasil Audit Codebase (2026-12-12 21:58 WIB)
 - **Status:** `Plan disetujui Kenzo (2026-12-12 22:15 WIB) — eksekusi IN PROGRESS`
 - **Agent:** Claude Code
 - **Capaian Utama:**
@@ -80,24 +90,13 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** Kenzo me-review dan menyetujui plan, lalu eksekusi dimulai dari `PLANAUDITUANG.md`.
 - **File Changelog:** [`2026-12-12_audit_fix_plans.md`](.changelog/2026-12-12_audit_fix_plans.md).
 
-### Checkpoint 5: Siklus Bulanan Berdasarkan Tanggal Gajian (2026-12-11 20:36 WIB)
-- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-11 21:14 WIB)`
-- **Agent:** Claude Code
-- **Capaian Utama:**
-  1. **Siklus dari gajian ke gajian:** gaji 28 Des membuka siklus Januari (28 Des–27 Jan), sehingga belanja 29–31 Des memakai anggaran Januari.
-  2. **Tanggal mulai per siklus:** terisi dari tanggal gajian (diisi di onboarding atau Pengaturan) dan bisa diubah saat gaji cair lebih cepat atau telat.
-  3. **Kalender Shadcn:** ketiga field tanggal memakai `DatePicker`; di form pengeluaran dan buat bulan, tanggal yang akan ditolak server tidak bisa dipilih.
-  4. **Migrasi `0006`:** dijalankan ke database asli atas izin Kenzo (20:35 WIB); data dan total uang identik.
-  5. **Verifikasi:** `tsc` PASS, `bun test` 154 PASS / 21 skip, test integrasi PostgreSQL lokal 19 PASS, build PASS.
-- **Belum dilakukan:** uji manual UI.
-- **File Changelog:** [`2026-12-11_payday_based_month_cycle.md`](.changelog/2026-12-11_payday_based_month_cycle.md).
-
 ---
 
 ## 📚 Rekapitulasi Arsip Milestone Lengkap
 
 | Milestone / Fase | Tanggal Selesai | Ringkasan Capaian Utama | Berkas Changelog |
 | :--- | :--- | :--- | :--- |
+| **Siklus Bulanan Berdasarkan Tanggal Gajian** | 2026-12-11 | Siklus gajian tgl 1–31 (default di onboarding & Pengaturan), DatePicker anti-outside-cycle, dan migrasi `0006` dengan izin Kenzo pukul 20:35 WIB. | [`2026-12-11_payday_based_month_cycle.md`](.changelog/2026-12-11_payday_based_month_cycle.md) |
 | **Integritas uang, sesi, antrean offline dan RLS** | 2026-12-11 | Disetujui Kenzo pukul 20:18 WIB. Migrasi 0005 diterapkan dengan izin pukul 20:20 WIB. | [Changelog](.changelog/2026-12-11_money_integrity_session_guard_and_offline_queue.md) |
 | **Penyederhanaan Onboarding, Fix Premature Submit, Hydration & Redirect Guard** | 2026-12-01 | Opsi pos onboarding disederhanakan, submit prematur langkah 2→3 diperbaiki, redirect guard & idempotensi onboarding. | [`2026-12-01_onboarding_readonly_uang_bebas.md`](.changelog/2026-12-01_onboarding_readonly_uang_bebas.md) |
 | **Reveal Password Toggle, Konfirmasi Password & Nonaktif Autocomplete Auth** | 2026-12-01 | `PasswordInput` dengan toggle reveal, field konfirmasi password, dan suggestion browser dimatikan di halaman auth. | [`2026-12-01_auth_password_reveal_and_confirm.md`](.changelog/2026-12-01_auth_password_reveal_and_confirm.md) |

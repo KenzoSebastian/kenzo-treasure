@@ -1,6 +1,6 @@
 # PLANAUDITLANDING — Landing Page Jujur & Fitur yang Dijanjikan (Audit 11 Des 2026)
 
-> **Status:** IN PROGRESS
+> **Status:** IMPLEMENTED — AWAITING APPROVAL
 > **Goal:** Setiap klaim di landing page benar untuk aplikasi saat ini, fitur yang memang layak dijanjikan dibuat sungguhan, dan pilihan form yang tidak berfungsi dihapus.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-12)
 > **Persetujuan & Baseline:** K1 disetujui Kenzo (2026-12-12); K2–K8 serta pelaksanaan & 2 reviewer oleh Antigravity disetujui Kenzo pada 2026-12-13 18:33 WIB (baseline `4976b54`).
@@ -70,11 +70,7 @@ flowchart TD
 | 3 | F5 Teks landing, metadata & ikon | Worker — Claude `claude-opus-5-5` | `src/components/features/landing/**`, `src/app/layout.tsx` (metadata), `public/manifest.json`, `public/icons/**` | F1–F4 | Lanjut |
 
 - **Gelombang 2 berisi 4 fase paralel** (3 worker di worktree terpisah, 1 dikerjakan lead).
-- **Effort agent:** `high` untuk semua lead, worker, dan reviewer, sesuai permintaan Ken (2026-12-12).
-- **Reviewer akhir:** 2 subagent Claude `claude-opus-5-5` baru, read-only:
-  - Reviewer A: F1, F5 (form dan teks landing), dengan playbook `edge-case-hunter`: `web-ui-hydration-css-and-forms.md`. Fokus tambahan: setiap kalimat landing dicocokkan dengan perilaku aplikasi.
-  - Reviewer B: F0, F2, F3, F4 (Batal, AI, ekspor), dengan playbook `state-lifecycle-and-weird-user-actions.md` dan `async-realtime-cron-and-ai.md`.
-  - Semua pelaksana dan reviewer memakai `claudeAgent/claude-opus-5-5` sesuai pilihan Ken (2026-12-12). Karena tidak ada model lain, review silang dilakukan oleh subagent baru tanpa konteks lead dan tanpa riwayat fase yang di-review, sesuai `roles-routing.md` §2. Risikonya: blind spot penulis dan reviewer bisa sama, jadi lead tetap memverifikasi ulang setiap temuan dan menjalankan test.
+- **Effort & pelaksana aktual:** Sesuai persetujuan Kenzo (`2026-12-13 18:33 WIB`), seluruh fase F0–F5 serta 2 review silang read-only independen (`Reviewer A: Landing & Forms`, `Reviewer B: State, AI & Export`) dijalankan oleh **Antigravity** (subagent `research` terisolasi tanpa riwayat eksekusi) karena batas kuota Claude Opus/Codex saat sesi berjalan. Lead tetap memverifikasi ulang seluruh temuan dan menjalankan seluruh test pasca-perbaikan.
 
 ---
 
@@ -111,78 +107,78 @@ flowchart TD
 ---
 
 ### [ ] Fase 1 — Hapus Pilihan Palsu (No 9)
-> Delegasi: worker (Claude)
+> Delegasi: tidak (dikerjakan Antigravity sesuai persetujuan; commit `40ccd0d`)
 
-- [ ] Hapus checkbox "Aktifkan pos ini pada pembuatan siklus bulan baru" di `BudgetTemplateManager.tsx` beserta state dan field `isActive` di `settings.schema.ts` dan `onboarding.schema.ts`.
-- [ ] Hapus checkbox "Sapu Sisa Anggaran Bebas" di `CreateMonthDialog.tsx` beserta field `rolloverSavings` di `month.schema.ts` dan parameter yang tidak terpakai di `actions/months.ts`.
-- [ ] Pastikan tidak ada pemanggil lain yang mengirim field tersebut (grep), dan test lama yang menyebutnya ikut diperbarui.
-- [ ] Jalankan lint, typecheck, unit test, dan audit Tailwind.
+- [x] Hapus checkbox "Aktifkan pos ini pada pembuatan siklus bulan baru" di `BudgetTemplateManager.tsx` beserta state dan field `isActive` di `settings.schema.ts` dan `onboarding.schema.ts` (serta filter/prop di `OnboardingWizard.tsx`; `isActive` internal di `src/lib/month-generator.ts` tetap dipertahankan).
+- [x] Hapus checkbox "Sapu Sisa Anggaran Bebas" di `CreateMonthDialog.tsx` beserta field `rolloverSavings` di `month.schema.ts` (`actions/months.ts` memakai kontrak `createMonthSchema` dan tidak merujuk `rolloverSavings`).
+- [x] Pastikan tidak ada pemanggil lain yang mengirim field tersebut (grep), dan test lama yang menyebutnya ikut diperbarui (`schemas.test.ts`, `frontend-phases-f7-f18.test.tsx`, `money-integrity`, `client-safety`, `liability-budget`).
+- [x] Jalankan lint, typecheck, unit test, dan audit Tailwind.
 
 ---
 
 ### [ ] Fase 2 — Batal Setelah Simpan (No 13)
-> Delegasi: worker (Claude)
+> Delegasi: tidak (commit `2ff49a3` + perbaikan review `0bcf103`)
 
-- [ ] Setelah `createTransaction` sukses, toast "Pengeluaran tersimpan" menampilkan aksi "Batal" selama 5 detik (Keputusan K2).
-- [ ] "Batal" memanggil `softDeleteTransaction` dengan ID transaksi baru. Bila gagal, tampilkan pesan gagal tanpa menutup toast lain.
-- [ ] Transaksi yang masuk antrean offline: "Batal" mengeluarkannya dari antrean sebelum terkirim. Bila sudah terkirim, pakai jalur hapus biasa.
-- [ ] Hormati aturan toast tunggal yang sudah ada (toast tidak menumpuk).
-- [ ] Unit test untuk pengeluaran dari antrean offline.
-- [ ] Jalankan lint, typecheck, dan unit test.
+- [x] Setelah `createTransaction` sukses, toast "Pengeluaran tersimpan" menampilkan aksi "Batal" selama 5 detik (Keputusan K2).
+- [x] "Batal" memanggil `softDeleteTransaction` dengan ID transaksi baru. Bila gagal, toast batal ditutup (`toast.dismiss`) dan pesan gagal ditampilkan lewat toast terpisah tanpa menimpa toast lain.
+- [x] Transaksi yang masuk antrean offline: "Batal" mengeluarkannya dari antrean sebelum terkirim (`cancelQueuedTransaction` + guard pre-send & mid-flight di `flushQueue`). Bila sudah terkirim, pakai jalur hapus biasa (`cancelQueuedOrSavedTransaction`).
+- [x] Hormati aturan toast tunggal (`TRANSACTION_UNDO_TOAST_ID` & `TRANSACTION_UNDO_TOAST_RESET` terpisah dari `OFFLINE_TOAST_ID`, memakai `event.preventDefault()` pada klik aksi Sonner agar konfirmasi pembatalan tampil penuh 3 detik).
+- [x] Unit test untuk pengeluaran dari antrean offline (`src/lib/__tests__/offline-transaction-queue.test.ts`).
+- [x] Jalankan lint, typecheck, dan unit test.
 
 ---
 
 ### [ ] Fase 3 — Persetujuan Sebelum ke AI (No 14)
-> Delegasi: tidak
+> Delegasi: tidak (commit `9fece0c`, cleanup `a4c4bc9`, perbaikan review `0bcf103`)
 
-- [ ] `AiMonthlyReviewModal.tsx` tidak memanggil `ai-review` saat dibuka. Tampilkan layar penjelasan: data yang dikirim (total pemasukan, pengeluaran, rincian pos) dan tujuannya (Google Gemini), lalu tombol "Kirim ke AI".
-- [ ] Persetujuan disimpan di `localStorage` per pengguna. Setelah setuju, layar penjelasan diganti tautan kecil "Data apa yang dikirim?".
-- [ ] Tutup buku dan angka sisa tetap bisa dipakai tanpa memanggil AI.
-- [ ] Pesan kuota habis dari `PLANAUDITKEAMANAN.md` Fase 5 ditampilkan dengan jelas.
-- [ ] Jalankan lint, typecheck, dan unit test.
+- [x] `AiMonthlyReviewModal.tsx` tidak memanggil `ai-review` saat dibuka. Tampilkan layar penjelasan: data yang dikirim (nama siklus, total pemasukan, pengeluaran, selisih kas, skor disiplin lokal, rincian pos) dan tujuannya (Google Gemini), lalu tombol "Kirim ke AI".
+- [x] Persetujuan disimpan di `localStorage` per pengguna (`src/lib/ai/review-consent.ts`, aman SSR hydration). Setelah setuju, layar penjelasan diganti tautan kecil "Data apa yang dikirim?" (plus opsi cabut izin yang mereset state agar tidak mengirim ulang tanpa persetujuan).
+- [x] Tutup buku dan angka sisa tetap bisa dipakai tanpa memanggil AI.
+- [x] Pesan kuota habis / error Gemini dari `PLANAUDITKEAMANAN.md` Fase 5 ditampilkan persisten di modal (`role="alert"`) di atas fallback deterministik.
+- [x] Jalankan lint, typecheck, unit test, dan audit Tailwind.
 
 ---
 
 ### [ ] Fase 4 — Ekspor & Cadangan (No 16, 29)
-> Delegasi: worker (Claude)
+> Delegasi: tidak (commit `f455e63`)
 
-- [ ] **No 16:** label tombol dan nama file di `DataExportPanel.tsx` jujur: "Unduh CSV" menghasilkan `.csv` (Keputusan K5).
-- [ ] **No 29:** cadangan JSON berganti nama menjadi "Cadangan Data (JSON)" dan memuat `savings_snapshots` serta transaksi terhapus lunak (ditandai) (Keputusan K6).
-- [ ] Pertahankan escape sel CSV dari `PLANAUDITKEAMANAN.md` Fase 6.
-- [ ] Unit test isi JSON memuat bagian baru dan hanya data milik pengguna.
-- [ ] Jalankan lint, typecheck, dan unit test.
+- [x] **No 16:** label tombol dan nama file di `DataExportPanel.tsx` jujur: "Unduh CSV" menghasilkan `.csv` (`kenzo-treasury-rekap-<tanggal>.csv`).
+- [x] **No 29:** cadangan JSON berganti nama menjadi "Cadangan Data (JSON)" (`kenzo-treasury-cadangan-<tanggal>.json`) dan memuat `savingsSnapshots` serta transaksi terhapus lunak (`isDeleted: true`) melalui helper murni `src/lib/export-builder.ts`.
+- [x] Pertahankan escape sel CSV (`escapeCsvCell`) dan UTF-8 BOM dari `PLANAUDITKEAMANAN.md` Fase 6.
+- [x] Unit test (`src/lib/__tests__/export-builder.test.ts`), test komponen (`frontend-phases-f7-f18.test.tsx`), dan integration test PostgreSQL isolasi lintas akun (`ownership.integration.test.ts`).
+- [x] Jalankan lint, typecheck, dan unit test.
 
 ---
 
 ### [ ] Fase 5 — Teks Landing, Metadata & Ikon (No 13–16, 31–33, 53, 54)
-> Delegasi: worker (Claude)
+> Delegasi: tidak (commit `74775db` + perbaikan review `0bcf103`)
 
-- [ ] Ganti setiap kalimat sesuai tabel inventaris Fase 0:
-  - [ ] **No 13:** Batal 5 detik disebut untuk pencatatan pengeluaran, sesuai F2.
-  - [ ] **No 14:** "Tidak dijual atau dibagikan. Evaluasi AI hanya mengirim ringkasan anggaran ke Google Gemini setelah kamu menekan Kirim."
-  - [ ] **No 15:** kalimat offline sesuai Keputusan K4.
-  - [ ] **No 16:** CSV untuk pos dan transaksi, JSON untuk cadangan lengkap.
-  - [ ] **No 53:** "Terpisah per akun, tanpa iklan dan pelacak."
-  - [ ] **No 54:** bonus masuk Uang Bebas; Evaluasi AI dibuka saat kamu butuh.
-- [ ] **No 31:** pindahkan `id="cara-kerja"` ke `WorkflowSection.tsx` dan pastikan tautan menu mengarah ke sana.
-- [ ] **No 32:** ganti "awal bulan" dan "akhir bulan" dengan bahasa siklus gajian, dan tambahkan siklus gajian sebagai fitur utama (Keputusan K8).
-- [ ] Tambahkan fitur yang sudah ada tetapi belum disebut: Analitik, template anggaran, Bayar Ekstra, buka kembali bulan. Hanya di tempat yang sudah ada (FAQ atau Bento), tanpa section baru.
-- [ ] **No 33:** perbarui `metadata` di `src/app/layout.tsx` dan `description`, `theme_color`, `background_color` di `public/manifest.json` sesuai token warna saat ini. Hapus "Kenzo Sebastian" dan "7 pos".
-- [ ] **No 33:** ikon PNG dan `apple-touch-icon` sesuai Keputusan K7.
-- [ ] Tidak ada `font-mono` pada angka; semua kelas Tailwind kanonikal.
-- [ ] Jalankan lint, typecheck, build, dan audit Tailwind.
+- [x] Ganti setiap kalimat sesuai tabel inventaris Fase 0:
+  - [x] **No 13:** Batal 5 detik disebut untuk pencatatan pengeluaran (online & antrean offline), sesuai F2.
+  - [x] **No 14:** "Tidak dijual atau dibagikan. Evaluasi AI hanya mengirim ringkasan anggaran ke Google Gemini setelah Anda menekan Kirim dengan persetujuan eksplisit."
+  - [x] **No 15:** kalimat offline sesuai Keputusan K4.
+  - [x] **No 16:** CSV untuk pos dan transaksi, Cadangan Data (JSON) untuk cadangan lengkap.
+  - [x] **No 53:** "Terpisah per akun, tanpa iklan dan pelacak" (ditambah keterangan akses administratif DB pada FAQ).
+  - [x] **No 54:** 100% bonus masuk Uang Bebas; Evaluasi AI dibuka saat dibutuhkan.
+- [x] **No 31:** pindahkan `id="cara-kerja"` ke `WorkflowSection.tsx` (`id="masalah-solusi"` di `ProblemSolutionSection.tsx`) dan pastikan tautan menu `#cara-kerja` mengarah ke sana.
+- [x] **No 32:** ganti "awal bulan" dan "akhir bulan" dengan bahasa siklus gajian (`1–31`), sebut penyapuan surplus kas ke Tabungan Bebas, dan tampilkan siklus gajian sebagai fitur utama (Keputusan K8).
+- [x] Tambahkan fitur yang sudah ada tetapi belum disebut: Analitik, template anggaran, Bayar Ekstra, buka kembali bulan (hanya di tempat yang sudah ada, tanpa section baru).
+- [x] **No 33:** perbarui `metadata` di `src/app/layout.tsx` & `src/app/page.tsx` dan `description`, `theme_color`, `background_color` di `public/manifest.json` sesuai token warna saat ini (`#faf9f6`, `#141210`, `#c2410c`). Hapus "Kenzo Sebastian" dan "7 pos".
+- [x] **No 33:** ikon PNG (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png` 180×180) dan pembaruan palet SVG tanpa dependensi npm baru menggunakan `qlmanage` + `sips` (Keputusan K7).
+- [x] Tidak ada `font-mono` pada angka; semua kelas Tailwind kanonikal.
+- [x] Jalankan lint, typecheck, build, dan audit Tailwind.
 
 ---
 
 ### [ ] Penutupan
-> Delegasi: review silang
+> Delegasi: 2 subagent `research` read-only independen
 
-- [ ] Review silang `git diff <commit-awal>..HEAD` oleh reviewer di §2, termasuk perburuan edge case.
-- [ ] Lead mencocokkan ulang setiap kalimat landing yang berubah dengan perilaku aplikasi.
-- [ ] Verifikasi akhir: lint, typecheck, unit, build, audit Tailwind 0 temuan.
-- [ ] 1 entri changelog, perbarui `laporan.md`, commit `docs:` terpisah.
-- [ ] Laporan ke Ken beserta checklist uji manual gabungan (Batal setelah simpan, dialog AI, unduh CSV/JSON, menu Cara Kerja, pasang PWA di iPhone dan Android).
-- [ ] Status plan → `IMPLEMENTED — AWAITING APPROVAL`.
+- [x] Review silang `git diff 4976b54..HEAD` oleh 2 reviewer independen (`Landing & Forms Reviewer` dan `State, AI & Export Reviewer`), seluruh 7 temuan valid (2 LOW landing, 2 MEDIUM & 3 LOW state/toast/AI) diverifikasi dan diperbaiki di commit `0bcf103`.
+- [x] Pencocokan ulang seluruh kalimat landing yang berubah dengan perilaku aplikasi oleh lead + reviewer.
+- [x] Verifikasi akhir pasca-edit terakhir (`0bcf103`): `typecheck` PASS, `oxlint` 0 error (48 warning), unit test 272 pass / 91 skip / 0 fail, integration test `kenzo_test` 51 pass / 0 fail (`ownership`, `client-safety`, `money-integrity`, `liability-budget`), `next build` PASS (11/11 rute), Tailwind v4 `0` non-kanonikal / `0` konflik, `font-mono` baru `0`.
+- [x] 1 entri changelog (`.changelog/2026-12-13_audit_landing.md`), perbarui `laporan.md`, commit `docs:` terpisah.
+- [x] Laporan ke Ken beserta checklist uji manual gabungan (Batal setelah simpan, dialog AI, unduh CSV/JSON, menu Cara Kerja, pasang PWA di iPhone dan Android).
+- [x] Status plan → `IMPLEMENTED — AWAITING APPROVAL`.
 
 ---
 
@@ -200,9 +196,17 @@ flowchart TD
 
 ## 5. Definition of Done
 
-- [ ] 11 temuan di plan ini selesai.
-- [ ] Tidak ada klaim landing yang bertentangan dengan aplikasi (dicek ulang lead).
-- [ ] Dua pilihan form palsu hilang dan tidak ada field sisa di skema.
-- [ ] Data tidak terkirim ke Gemini sebelum pengguna menekan "Kirim ke AI".
-- [ ] Lint, typecheck, unit, build, dan audit Tailwind lulus.
-- [ ] Review silang selesai, changelog dan `laporan.md` diperbarui.
+- [x] 11 temuan di plan ini selesai.
+- [x] Tidak ada klaim landing yang bertentangan dengan aplikasi (dicek ulang lead + Reviewer A).
+- [x] Dua pilihan form palsu hilang dan tidak ada field sisa di skema.
+- [x] Data tidak terkirim ke Gemini sebelum pengguna menekan "Kirim ke AI".
+- [x] Lint, typecheck, unit, integration `kenzo_test` (4 suite), build, dan audit Tailwind lulus.
+- [x] Review silang selesai, changelog dan `laporan.md` diperbarui.
+
+---
+
+## 6. Log Eksekusi (2026-12-13)
+
+- **Commit lokal di `main` (belum di-push):** `f42cb06` (F0), `40ccd0d` (F1), `2ff49a3` (F2), `9fece0c` (F3), `a4c4bc9` (F3 lint cleanup), `f455e63` (F4), `74775db` (F5), `0bcf103` (perbaikan temuan Review A & Review B).
+- **Verifikasi akhir pasca `0bcf103` (18:58 WIB):** `bun run typecheck` PASS (0 error); `bun run lint` PASS (0 error, 48 warning < 49 baseline); `bun test` unit PASS (`272 pass / 91 skip / 0 fail`, 3284 `expect()`); `kenzo_test` berurutan (`ownership`, `client-safety`, `money-integrity`, `liability-budget`) PASS (`51 pass / 0 fail`, 210 `expect()`); `bun run build` PASS (11/11 rute); audit Tailwind v4 pada 21 berkas `.tsx` berubah PASS (`0 nonCanon`); `git diff 4976b54..HEAD` `font-mono` PASS (`0` temuan).
+- **Uji UI manual Ken:** Menunggu pengujian langsung dan persetujuan Kenzo (judul fase `### [ ]` dibiarkan belum dicentang hingga approve eksplisit).
