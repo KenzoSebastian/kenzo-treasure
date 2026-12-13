@@ -807,6 +807,7 @@ export async function updateLiability(
           .where(
             and(
               eq(transactions.categoryId, linkedCat.id),
+              eq(transactions.userId, userId),
               eq(transactions.isDeleted, false)
             )
           );
@@ -1046,10 +1047,13 @@ export async function deleteLiability(
         // Audit No 3 (K4): hitung SEMUA transaksi, termasuk yang terhapus lunak. Transaksi tidak
         // pernah dihapus fisik (SC-16) dan FK `transactions.category_id` ON DELETE RESTRICT,
         // jadi pos yang masih punya riwayat apa pun tidak boleh dihapus, cukup dilepas tautannya.
+        // `total` sengaja menghitung baris semua akun: FK RESTRICT tetap menolak hapus pos
+        // bila ada baris akun lain. `active` hanya milik pengguna (audit No 12), supaya baris
+        // sisipan akun lain tidak menahan kuota pos ini dari Uang Bebas.
         const [txCountRow] = await tx
           .select({
             total: count(),
-            active: sql<number>`count(*) filter (where ${transactions.isDeleted} = false)`,
+            active: sql<number>`count(*) filter (where ${transactions.isDeleted} = false and ${transactions.userId} = ${userId})`,
           })
           .from(transactions)
           .where(eq(transactions.categoryId, linkedCat.id));

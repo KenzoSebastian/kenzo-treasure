@@ -355,8 +355,14 @@ export async function updateIncome(
       })
       .from(incomes)
       .innerJoin(months, eq(incomes.monthId, months.id))
+      // Audit No 12: pemasukan akun ini yang menunjuk bulan akun lain dianggap tidak ada,
+      // supaya cek defisit tidak membaca pos/saldo bulan milik akun lain.
       .where(
-        and(eq(incomes.id, parsed.data.incomeId), eq(incomes.userId, userId))
+        and(
+          eq(incomes.id, parsed.data.incomeId),
+          eq(incomes.userId, userId),
+          eq(months.userId, userId)
+        )
       )
       .limit(1);
 
@@ -514,8 +520,14 @@ export async function deleteIncome(
       })
       .from(incomes)
       .innerJoin(months, eq(incomes.monthId, months.id))
+      // Audit No 12: pemasukan akun ini yang menunjuk bulan akun lain dianggap tidak ada,
+      // supaya cek defisit tidak membaca pos/saldo bulan milik akun lain.
       .where(
-        and(eq(incomes.id, parsed.data.incomeId), eq(incomes.userId, userId))
+        and(
+          eq(incomes.id, parsed.data.incomeId),
+          eq(incomes.userId, userId),
+          eq(months.userId, userId)
+        )
       )
       .limit(1);
 

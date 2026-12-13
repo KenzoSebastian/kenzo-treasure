@@ -397,6 +397,23 @@ export async function getCategoryExpenseDistribution(
         };
       }
       targetMonthId = latestMonth.id;
+    } else {
+      // `monthId` datang dari klien (fungsi ini juga diekspor sebagai Server Action), jadi
+      // bulan milik akun lain diperlakukan sama seperti bulan tanpa pos (audit No 12).
+      const [ownedMonth] = await db
+        .select({ id: months.id })
+        .from(months)
+        .where(
+          and(eq(months.id, targetMonthId), eq(months.userId, resolvedUserId))
+        )
+        .limit(1);
+
+      if (!ownedMonth) {
+        return {
+          success: true,
+          data: [],
+        };
+      }
     }
 
     const categoriesList = await db

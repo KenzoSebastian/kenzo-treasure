@@ -84,7 +84,7 @@ flowchart TD
 | Gelombang | Fase | Pelaksana | File yang Dipegang | Bergantung pada | Gate |
 |---|---|---|---|---|---|
 | 1 | F0 Preflight & alat uji bersamaan | Lead — Claude Code `claude-opus-5-5` | `src/actions/__tests__/helpers/**`, `src/actions/__tests__/money-integrity.integration.test.ts`, `src/actions/__tests__/test-helpers.integration.test.ts` | - | Lanjut |
-| 2 | F1 Saring pemilik di kode | Worker — Claude `claude-opus-5-5` | `src/lib/queries/months.ts`, `src/lib/queries/transactions.ts`, `src/lib/queries/wishlists.ts`, `src/actions/months.ts` (bagian sapuan), `src/actions/categories.ts` (tautan utang) | F0 | Lanjut |
+| 2 | F1 Saring pemilik di kode | Worker — Claude `claude-opus-5-5` | Rencana: `src/lib/queries/months.ts`, `src/lib/queries/transactions.ts`, `src/lib/queries/wishlists.ts`, `src/actions/months.ts` (bagian sapuan), `src/actions/categories.ts` (tautan utang). Aktual: `src/lib/queries/{months,analytics}.ts`, `src/actions/{months,categories,incomes,liabilities,wishlists}.ts`, `src/actions/__tests__/ownership.integration.test.ts` | F0 | Lanjut |
 | 2 | F7 Audit dependensi | Lead — Claude Code | `package.json`, `bun.lock` | F0 | Lanjut |
 | 3 | F2 Migrasi hak akses & RLS | Lead — Claude Code | `src/db/migrations/0007_*.sql`, `src/db/migrations/meta/**`, `src/db/schema.ts` | F1 | **STOP** |
 | 4 | F3 Kunci di dalam transaksi | Worker — Claude `claude-opus-5-5` | `src/actions/categories.ts`, `src/actions/onboarding.ts`, `src/actions/incomes.ts` | F2 | Lanjut |
@@ -121,11 +121,12 @@ flowchart TD
 ### [ ] Fase 1 — Saring Pemilik di Kode (No 12 bagian kode, No 43)
 > Delegasi: worker (Claude)
 
-- [ ] **No 12:** semua query pemasukan per bulan (`queries/months.ts:152`, sapuan di `actions/months.ts:357`) menambah syarat `incomes.user_id = userId`.
-- [ ] **No 12:** periksa query `transactions` dan `wishlist_allocations` yang hanya menyaring berdasarkan `category_id`, `month_id`, atau `wishlist_id`, lalu tambahkan syarat `user_id`.
-- [ ] **No 43:** menautkan pos ke utang (`actions/categories.ts:486`) memastikan utang itu milik pengguna yang sama. Bila bukan, tolak seperti ID tidak ditemukan.
-- [ ] Integration test: baris milik akun B yang menunjuk bulan atau pos milik A tidak ikut terhitung di A; tautan ke utang akun lain ditolak.
-- [ ] Jalankan lint, typecheck, unit, dan integration test.
+- [x] **No 12:** semua query pemasukan per bulan (`queries/months.ts:152`, sapuan di `actions/months.ts:357`) menambah syarat `incomes.user_id = userId`.
+- [x] **No 12:** periksa query `transactions` dan `wishlist_allocations` yang hanya menyaring berdasarkan `category_id`, `month_id`, atau `wishlist_id`, lalu tambahkan syarat `user_id`. Diperbaiki: `updateLiability` (jumlah terpakai), `deleteLiability` (hitungan aktif), `deleteCategory` (jendela undo & jumlah pindahan), `updateIncome`/`deleteIncome` (join bulan milik sendiri), 4 riwayat alokasi di `wishlists.ts`, dan `getCategoryExpenseDistribution` (bulan kiriman klien dicek pemiliknya). Hitungan untuk keputusan FK RESTRICT sengaja tetap semua baris. Cek read-only DB asli: 0 baris sah yang `user_id`-nya beda dari pemilik induk.
+- [x] **No 43:** menautkan pos ke utang (`actions/categories.ts:486`) memastikan utang itu milik pengguna yang sama. Bila bukan, tolak seperti ID tidak ditemukan ("Utang/cicilan tidak ditemukan."). `addCustomCategory` satu-satunya jalur yang menyimpan `liabilityId` kiriman klien.
+- [x] Integration test: baris milik akun B yang menunjuk bulan atau pos milik A tidak ikut terhitung di A; tautan ke utang akun lain ditolak (`ownership.integration.test.ts`, 9 test; 8 gagal tanpa perbaikan).
+- [x] Jalankan lint, typecheck, unit, dan integration test. Hasil: typecheck PASS, lint 0 error (49 warning lama), unit 175 pass / 46 skip / 0 fail, integration 43/43 PASS.
+- Temuan di luar scope (ditutup F2): baris sisipan akun lain ikut dipindah saat hapus pos dan menahan hapus fisik pos karena FK RESTRICT. Uang A tetap benar.
 
 ---
 
@@ -258,4 +259,5 @@ flowchart TD
 | Fase | Pelaksana | Commit | Verifikasi |
 |---|---|---|---|
 | Persiapan | Lead | `c21ea7d` | Integration dipindah ke database `kenzo_test` (keputusan Ken 2026-12-13) |
-| F0 | Lead | (commit F0) | typecheck PASS, lint 0 error, integration 34/34 PASS |
+| F0 | Lead | `935d004` | typecheck PASS, lint 0 error, integration 34/34 PASS |
+| F1 | Worker Claude `claude-opus-5-5` (effort high) | (commit F1) | typecheck PASS, lint 0 error, unit 0 fail, integration 43/43 PASS |

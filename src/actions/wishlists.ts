@@ -226,7 +226,12 @@ export async function allocateSavings(
       const allocations = await tx
         .select()
         .from(wishlistAllocations)
-        .where(eq(wishlistAllocations.wishlistId, wishlistId))
+        .where(
+          and(
+            eq(wishlistAllocations.wishlistId, wishlistId),
+            eq(wishlistAllocations.userId, userId)
+          )
+        )
         .orderBy(desc(wishlistAllocations.createdAt));
 
       return enrichWishlist(updatedWishlist, allocations);
@@ -387,7 +392,12 @@ export async function withdrawFromWishlist(
       const allocations = await tx
         .select()
         .from(wishlistAllocations)
-        .where(eq(wishlistAllocations.wishlistId, parsed.data.wishlistId))
+        .where(
+          and(
+            eq(wishlistAllocations.wishlistId, parsed.data.wishlistId),
+            eq(wishlistAllocations.userId, userId)
+          )
+        )
         .orderBy(desc(wishlistAllocations.createdAt));
 
       return enrichWishlist(updatedWishlist, allocations);
@@ -497,7 +507,12 @@ export async function markWishlistAsPurchased(
     const allocations = await db
       .select()
       .from(wishlistAllocations)
-      .where(eq(wishlistAllocations.wishlistId, parsed.data.wishlistId))
+      .where(
+        and(
+          eq(wishlistAllocations.wishlistId, parsed.data.wishlistId),
+          eq(wishlistAllocations.userId, userId)
+        )
+      )
       .orderBy(desc(wishlistAllocations.createdAt));
 
     revalidateDashboardRoutes();
@@ -596,7 +611,12 @@ export async function updateWishlist(
       const allocations = await tx
         .select()
         .from(wishlistAllocations)
-        .where(eq(wishlistAllocations.wishlistId, wishlistId))
+        .where(
+          and(
+            eq(wishlistAllocations.wishlistId, wishlistId),
+            eq(wishlistAllocations.userId, userId)
+          )
+        )
         .orderBy(desc(wishlistAllocations.createdAt));
 
       return enrichWishlist(updated, allocations);

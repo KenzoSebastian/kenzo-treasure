@@ -342,7 +342,10 @@ export async function closeMonth(
       const [incomeAgg] = await tx
         .select({ total: sql<string>`coalesce(sum(${incomes.amount}), 0)` })
         .from(incomes)
-        .where(eq(incomes.monthId, monthId));
+        // Audit No 12: hanya pemasukan milik pemilik bulan yang ikut disapu ke tabungan.
+        .where(
+          and(eq(incomes.monthId, monthId), eq(incomes.userId, resolvedUserId))
+        );
       const [expenseAgg] = await tx
         .select({ total: sql<string>`coalesce(sum(${transactions.amount}), 0)` })
         .from(transactions)

@@ -152,7 +152,9 @@ export async function getMonthDetailById(
   const monthIncomes = await db
     .select()
     .from(incomes)
-    .where(eq(incomes.monthId, monthId))
+    // Wajib `userId` juga: baris ber-`user_id` akun lain yang menunjuk bulan ini (sisipan
+    // lewat Data API) tidak boleh ikut terhitung di total pemasukan (audit No 12).
+    .where(and(eq(incomes.monthId, monthId), eq(incomes.userId, userId)))
     .orderBy(asc(incomes.date));
 
   // 2. Ambil seluruh pos anggaran bulan ini

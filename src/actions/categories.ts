@@ -16,7 +16,13 @@
 
 import { eq, and, inArray, desc, asc } from "drizzle-orm";
 import { db } from "@/db";
-import { budgetCategories, months, transactions, incomes } from "@/db/schema";
+import {
+  budgetCategories,
+  months,
+  transactions,
+  incomes,
+  liabilities,
+} from "@/db/schema";
 import { formatRupiah } from "@/lib/financial-calculations";
 import {
   createCategorySchema,
@@ -371,6 +377,25 @@ export async function addCustomCategory(
         throw new Error("MONTH_CLOSED");
       }
 
+      // Audit No 43: `liabilityId` dikirim klien. Utang akun lain dibalas sama seperti ID
+      // yang tidak ada, sehingga keberadaan data akun lain tidak bocor.
+      if (parsed.data.liabilityId) {
+        const [ownedLiability] = await tx
+          .select({ id: liabilities.id })
+          .from(liabilities)
+          .where(
+            and(
+              eq(liabilities.id, parsed.data.liabilityId),
+              eq(liabilities.userId, userId)
+            )
+          )
+          .limit(1);
+
+        if (!ownedLiability) {
+          throw new Error("LIABILITY_NOT_FOUND");
+        }
+      }
+
       // Invarian: Maksimal 1 pos kelompok uang_bebas_tabungan per siklus bulan
       if (parsed.data.group === "uang_bebas_tabungan") {
         const [existingFree] = await tx
@@ -511,6 +536,9 @@ export async function addCustomCategory(
     if (err instanceof Error) {
       if (err.message === "MONTH_NOT_FOUND") {
         return { success: false, error: "Siklus bulan tidak ditemukan." };
+      }
+      if (err.message === "LIABILITY_NOT_FOUND") {
+        return { success: false, error: "Utang/cicilan tidak ditemukan." };
       }
       if (err.message === "MONTH_CLOSED") {
         return {
@@ -734,11 +762,15 @@ export async function deleteCategory(
           c.group === "uang_bebas_tabungan" && c.id !== targetWithMonth.id
       );
 
-      // Ambil seluruh transaksi pada pos ini (aktif maupun soft-deleted)
+      // Ambil seluruh transaksi pada pos ini (aktif maupun soft-deleted). Sengaja tanpa
+      // filter `userId`: FK RESTRICT ikut menghitung baris akun lain, jadi keputusan hapus
+      // permanen dan pemindahan transaksi tetap memakai semua baris. Jendela undo dan jumlah
+      // yang dilaporkan hanya memakai baris milik pengguna (audit No 12).
       const txRows = await tx
         .select()
         .from(transactions)
         .where(eq(transactions.categoryId, targetWithMonth.id));
+      const ownTxRows = txRows.filter((row) => row.userId === userId);
 
       // KASUS 1: Pos kosong tanpa riwayat transaksi sama sekali -> langsung hapus & relokasi kuota ke Uang Bebas
       if (txRows.length === 0) {
@@ -767,7 +799,7 @@ export async function deleteCategory(
 
       // KASUS 2: Pos memiliki transaksi -> cek jendela Undo < 10 detik terlebih dahulu
       const nowMs = Date.now();
-      const hasActiveUndoWindow = txRows.some(
+      const hasActiveUndoWindow = ownTxRows.some(
         (row) =>
           row.isDeleted &&
           nowMs - new Date(row.updatedAt).getTime() < 10_000
@@ -851,7 +883,7 @@ export async function deleteCategory(
         .delete(budgetCategories)
         .where(eq(budgetCategories.id, targetWithMonth.id));
 
-      const activeMovedCount = txRows.filter((row) => !row.isDeleted).length;
+      const activeMovedCount = ownTxRows.filter((row) => !row.isDeleted).length;
 
       return {
         deletedCategoryId: targetWithMonth.id,
