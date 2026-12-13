@@ -48,7 +48,15 @@ Belum diperbaiki (diserahkan ke Kenzo):
 - `bun run build`: PASS (11 rute)
 - Audit Tailwind kanonikal (`canonicalizeCandidates` + konflik properti) pada baris `.tsx` yang ditambah plan ini: 0 non-kanonikal, 0 konflik
 - `font-mono` baru: 0
-- Integration test (`money-integrity.integration.test.ts`, termasuk test baru No 24, 25, 27, 44, 46): **NOT RUN** — tidak ada Postgres lokal; DB asli tidak disentuh.
+- Integration test (`money-integrity.integration.test.ts`, termasuk test baru No 24, 25, 27, 44, 46): **PASS 30/30** (2026-12-13 15:43 WIB), dijalankan atas instruksi Kenzo ke database terpisah `kenzo_test` di instance Supabase.
+
+## Tambahan 2026-12-13 15:43 WIB — Integration Test di Database `kenzo_test`
+
+- **DB asli:** dibuat database baru `kenzo_test` (`CREATE DATABASE`) di instance Supabase. Database `postgres` yang berisi data asli tidak ditulis. Pengecekan read-only setelahnya: tetap 11 tabel `public`, `auth.uid()` masih versi asli Supabase, 0 user `@test.local`.
+- **Rollback:** `DROP DATABASE kenzo_test;` (aman kapan saja; setup test membuat ulang isinya).
+- **`[MODIFIED] src/actions/__tests__/money-integrity.integration.test.ts`:** syarat host lokal diganti syarat URL harus menunjuk database `kenzo_test`; cek `current_database() = 'kenzo_test'` sebelum menulis tetap dipertahankan.
+- **`[MODIFIED] docs/plans/PLANAUDITKEAMANAN.md`:** tempat uji diganti dari Postgres lokal ke `kenzo_test`, dengan larangan menjalankan perintah tingkat cluster (`ALTER ROLE` dsb.) di sana tanpa gate `STOP`.
+- **`[MODIFIED] docs/plans/PLANAUDITUANG.md`:** baris integration test dicentang dengan hasil PASS.
 
 ## Status
 

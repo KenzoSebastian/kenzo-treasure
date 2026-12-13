@@ -49,7 +49,7 @@
 | # | Topik | Rekomendasi | Status |
 |---|---|---|---|
 | K1 | No 12: cara menutup celah | Tiga lapis: (a) query aplikasi menyaring `user_id`, (b) **cabut semua hak `anon` dan `authenticated` di tabel `public`** termasuk default privileges, (c) perketat policy `incomes`, `transactions`, `wishlist_allocations` agar memeriksa pemilik induknya | Menunggu approval plan |
-| K2 | No 12: migrasi ke DB asli | Lewat gate `STOP` di Fase 2. Lead menunjukkan SQL lengkap, cara rollback, dan hasil uji lokal, lalu menunggu izin eksplisit Ken sebelum menjalankannya ke DB asli | Menunggu approval plan |
+| K2 | No 12: migrasi ke DB asli | Lewat gate `STOP` di Fase 2. Lead menunjukkan SQL lengkap, cara rollback, dan hasil uji di database `kenzo_test`, lalu menunggu izin eksplisit Ken sebelum menjalankannya ke DB asli | Menunggu approval plan |
 | K3 | No 30: batas Evaluasi AI | Maksimal **5 evaluasi per pengguna per hari** (WIB), dicatat di kolom baru tabel `users`. Jawaban AI divalidasi dengan Zod; jawaban rusak menampilkan pesan gagal, bukan data kosong | Menunggu approval plan |
 | K4 | No 50: header keamanan | Langsung aktif: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (kamera, mikrofon, lokasi mati). CSP dipasang sebagai **Report-Only** dulu supaya tidak merusak Next.js | Menunggu approval plan |
 | K5 | No 52: peringatan dependensi | Hanya update paket langsung bila versi perbaikannya masih dalam rentang semver yang sama dan build lulus. Paket turunan dicatat, tidak dipaksa lewat `overrides` kecuali kritis dan berlaku di macOS/Linux | Menunggu approval plan |
@@ -85,7 +85,8 @@ flowchart TD
 | 5 | F4 Urutan kunci & batas nominal | Worker — Claude `claude-opus-5-5` | `src/lib/category-transaction-tx.ts`, `src/lib/row-locks.ts`, `src/actions/liabilities.ts`, `src/schemas/*.ts` | F3 | Lanjut |
 | 5 | F5 Batas Evaluasi AI | Lead — Claude Code | `src/actions/ai-review.ts`, `src/lib/ai/**` | F2 | Lanjut |
 
-- **F2 adalah gate STOP.** Migrasi dibuat dan diuji di Postgres lokal. Lead lalu berhenti, menunjukkan SQL, dampak, dan rollback, dan baru menjalankannya ke DB asli setelah Ken memberi izin untuk aksi itu.
+- **Tempat uji (keputusan Ken, 2026-12-13):** integration test dan uji migrasi memakai database terpisah `kenzo_test` di instance Supabase yang sama, bukan Postgres lokal. Data asli ada di database `postgres` dan tidak bisa disentuh dari koneksi ke `kenzo_test`. Pengecualian: perintah tingkat cluster (`ALTER ROLE`, `CREATE/DROP ROLE`, `ALTER SYSTEM`) berlaku juga ke DB asli, jadi tidak boleh dijalankan di `kenzo_test` tanpa gate `STOP`.
+- **F2 adalah gate STOP.** Migrasi dibuat dan diuji di database `kenzo_test`. Lead lalu berhenti, menunjukkan SQL, dampak, dan rollback, dan baru menjalankannya ke DB asli setelah Ken memberi izin untuk aksi itu.
 - **Bila Fase 6 `PLANAUDITUANG.md` butuh kolom kunci idempoten (No 27)**, kolom itu ikut masuk migrasi F2 agar DB asli hanya dimigrasi sekali.
 - **Effort agent:** `high` untuk semua lead, worker, dan reviewer, sesuai permintaan Ken (2026-12-12).
 - **Reviewer akhir:** 2 subagent Claude `claude-opus-5-5` baru, read-only:
@@ -101,7 +102,7 @@ flowchart TD
 > Delegasi: tidak
 
 - [ ] `git status --short` bersih, catat commit awal di plan ini.
-- [ ] Baseline lint, typecheck, unit, dan integration test lokal. **Override `DATABASE_URL` dan `TEST_DATABASE_URL` ke Postgres lokal.**
+- [ ] Baseline lint, typecheck, unit, dan integration test. **`TEST_DATABASE_URL` menunjuk database `kenzo_test`** (test menolak nama database lain).
 - [ ] Buat helper test `runConcurrently(n, fn)` yang menjalankan beberapa aksi server dengan sesi sama secara paralel, dipakai Fase 3 dan 4.
 - [ ] Buat helper `asOtherUser()` untuk test isolasi antar-akun.
 - [ ] Commit: `test: add concurrency and isolation helpers`.
@@ -133,10 +134,10 @@ flowchart TD
   - [ ] Kolom kunci idempoten top up bila diminta Fase 6 `PLANAUDITUANG.md`.
 - [ ] Perbarui `src/db/schema.ts` agar sesuai migrasi.
 - [ ] Pastikan tidak ada fungsi di skema `public` yang dipakai lewat RPC, dan unggah gambar wishlist (Storage) tidak memakai hak tabel `public`.
-- [ ] Uji di Postgres lokal yang meniru peran Supabase: sisipan lintas akun ditolak, aplikasi (peran `postgres`) tetap berjalan, integration test lulus.
+- [ ] Uji di database `kenzo_test` (peran Supabase asli): sisipan lintas akun ditolak, aplikasi (peran `postgres`) tetap berjalan, integration test lulus.
 - [ ] Tulis SQL rollback (GRANT ulang hak semula dan policy lama) di laporan untuk Ken.
 - [ ] Commit lokal: `feat(db): revoke data api grants and tighten rls ownership checks`.
-- [ ] **STOP.** Laporkan ke Ken: SQL lengkap, dampak, rollback, dan hasil uji lokal. Tunggu izin eksplisit.
+- [ ] **STOP.** Laporkan ke Ken: SQL lengkap, dampak, rollback, dan hasil uji di `kenzo_test`. Tunggu izin eksplisit.
 - [ ] Setelah diizinkan: cadangkan hitungan baris dan total uang, jalankan migrasi ke DB asli, ulangi cek hak akses read-only, lalu bandingkan hitungan dan total uang (harus identik).
 
 ---
@@ -206,7 +207,7 @@ flowchart TD
 
 - [ ] Review silang `git diff <commit-awal>..HEAD` oleh reviewer di §2, termasuk perburuan edge case.
 - [ ] Lead memverifikasi temuan `blocker`/`major`, lalu memperbaiki yang valid dengan commit `fix:`.
-- [ ] Verifikasi akhir: lint, typecheck, unit, integration lokal, build, dan cek hak akses DB asli secara read-only.
+- [ ] Verifikasi akhir: lint, typecheck, unit, integration (`kenzo_test`), build, dan cek hak akses DB asli secara read-only.
 - [ ] 1 entri changelog, perbarui `laporan.md`, commit `docs:` terpisah.
 - [ ] Laporan ke Ken beserta checklist uji manual gabungan.
 - [ ] Status plan → `IMPLEMENTED — AWAITING APPROVAL`.
@@ -217,13 +218,13 @@ flowchart TD
 
 | Risiko | Dampak | Mitigasi |
 |---|---|---|
-| Ada bagian aplikasi yang ternyata memakai Data API | Fitur itu berhenti setelah hak dicabut | Grep `supabase.from`/`rpc` sebelum F2 (saat audit: 0 pemakaian); uji build dan alur utama di lokal |
+| Ada bagian aplikasi yang ternyata memakai Data API | Fitur itu berhenti setelah hak dicabut | Grep `supabase.from`/`rpc` sebelum F2 (saat audit: 0 pemakaian); uji build dan alur utama sebelum STOP |
 | Migrasi gagal setengah jalan di DB asli | Hak akses tidak konsisten | Migrasi dalam satu transaksi; SQL rollback siap; cek ulang read-only setelahnya |
 | Policy RLS baru lebih lambat | Query Data API lambat | Aplikasi tidak memakai Data API; policy hanya lapis cadangan |
 | CSP memblokir skrip Next.js | Halaman rusak | CSP dimulai Report-Only |
 | Kunci tambahan menambah waktu tunggu | Aksi sedikit lebih lambat saat bersamaan | Kunci hanya di baris terkait; diuji dengan beban buatan |
 | Update dependensi merusak build | Aplikasi tidak bisa di-deploy | Hanya patch/minor dalam semver; build wajib lulus; mudah dibatalkan per commit |
-| Integration test mengarah ke DB asli | Data asli rusak | Override `DATABASE_URL` dan `TEST_DATABASE_URL` ke lokal; cek host sebelum menjalankan |
+| Integration test mengarah ke DB asli | Data asli rusak | Test hanya berjalan bila URL dan `current_database()` sama-sama `kenzo_test`; perintah tingkat cluster tidak dijalankan di `kenzo_test` |
 
 ---
 
@@ -232,6 +233,6 @@ flowchart TD
 - [ ] 14 temuan di plan ini selesai.
 - [ ] Peran `anon` dan `authenticated` tidak punya hak apa pun di tabel `public` DB asli (dicek read-only setelah migrasi).
 - [ ] Test isolasi antar-akun dan test bersamaan lulus.
-- [ ] Lint, typecheck, unit, integration lokal, dan build lulus.
+- [ ] Lint, typecheck, unit, integration (`kenzo_test`), dan build lulus.
 - [ ] Migrasi ke DB asli hanya dijalankan setelah izin eksplisit Ken, dan hitungan baris serta total uang identik sebelum dan sesudah.
 - [ ] Review silang selesai, changelog dan `laporan.md` diperbarui.

@@ -2,12 +2,15 @@
  * Uji integritas uang terhadap PostgreSQL sungguhan: identitas sesi, aksi bersamaan,
  * idempotensi, dan RLS. Unit test tidak bisa membuktikan perilaku penguncian baris.
  *
- * Dilewati secara default. Jalankan dengan database lokal kosong bernama `kenzo_test`:
+ * Dilewati secara default. Jalankan dengan database khusus uji bernama `kenzo_test`, baik
+ * Postgres lokal maupun database terpisah di instance Supabase (data asli ada di database
+ * `postgres`, yang tidak bisa disentuh dari koneksi ke `kenzo_test`):
  *   TEST_DATABASE_URL=postgres://test@127.0.0.1:5432/kenzo_test \
- *     bun test src/actions/__tests__/money-integrity.integration.test.ts
+ *     bun test --timeout 120000 src/actions/__tests__/money-integrity.integration.test.ts
  *
- * Bun otomatis memuat `.env.local`, sehingga koneksi asli bisa ikut terbaca. Karena itu
- * test menolak host non-lokal dan memeriksa nama database sebelum menulis apa pun.
+ * Bun otomatis memuat `.env.local`, sehingga koneksi asli bisa ikut terbaca. Setup test
+ * menghapus skema `public` dan mengganti `auth.uid()`, jadi test hanya mau berjalan bila
+ * URL dan `current_database()` sama-sama menunjuk `kenzo_test`, dicek sebelum menulis apa pun.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, mock } from "bun:test";
 
@@ -31,9 +34,11 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
   let onboardingActions: typeof import("../onboarding");
 
   beforeAll(async () => {
-    const host = new URL(TEST_DATABASE_URL!).hostname;
-    if (!["127.0.0.1", "localhost"].includes(host)) {
-      throw new Error(`TEST_DATABASE_URL wajib lokal, bukan "${host}".`);
+    const testUrl = new URL(TEST_DATABASE_URL!);
+    if (testUrl.pathname !== "/kenzo_test") {
+      throw new Error(
+        `TEST_DATABASE_URL wajib menunjuk database "kenzo_test", bukan "${testUrl.pathname.slice(1)}".`
+      );
     }
     process.env.DATABASE_URL = TEST_DATABASE_URL;
 

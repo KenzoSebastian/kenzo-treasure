@@ -47,7 +47,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Capaian Utama:**
   1. 8 commit lokal di `main` (belum di-push): F0 `54c7e52`, F1 `dc6ba24`, F2 `4594619`, F4 `a5ed446`, F3 `4d47aa7`, F5 `30d5f8e`, F6 `20c0e7e`, perbaikan review `99de475`.
   2. Review silang 2 subagent: 0 blocker, 4 major diperbaiki; sisa minor dicatat di changelog dan `PLANAUDITKEAMANAN.md`.
-  3. **Verifikasi:** typecheck PASS, lint 0 error, unit 175 pass / 32 skip / 0 fail, build PASS, Tailwind kanonikal 0 temuan, `font-mono` baru 0. Integration NOT RUN (tidak ada Postgres lokal).
+  3. **Verifikasi:** typecheck PASS, lint 0 error, unit 175 pass / 32 skip / 0 fail, build PASS, Tailwind kanonikal 0 temuan, `font-mono` baru 0. Integration **30/30 PASS** di database terpisah `kenzo_test` (instance Supabase, data asli tidak disentuh).
 - **Berikutnya:** Kenzo push sendiri, lalu `PLANAUDITKEAMANAN.md` (status PROPOSED, menunggu approval plan).
 - **File Changelog:** [`2026-12-13_audit_uang_closing.md`](.changelog/2026-12-13_audit_uang_closing.md).
 

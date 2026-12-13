@@ -142,7 +142,7 @@ flowchart TD
 - [x] **No 8:** periksa `actions/auth.ts:228` dan halaman vault/overview untuk pola yang sama, lalu terapkan perlakuan yang sama. *(Login yang gagal membaca profil kini mengembalikan error, bukan `onboardingCompletedAt: null` palsu. Brankas, Wishlist, Dashboard, dan Analitik memanggil `assertLoaded`.)*
 - [x] **No 48:** `lib/queries/savings.ts` tidak lagi `insert`. Rekening tabungan dibuat di `completeOnboarding` dan sebagai cadangan di aksi tabungan pertama (Keputusan K7). Pengguna lama sudah punya baris, jadi tidak perlu migrasi data. *(Cadangan sudah ada di `lockSavingsAccount`.)*
 - [x] Unit test: query yang gagal melempar error, bukan mengembalikan 0. *(`queries/__tests__/read-failures.test.ts`, 5 tes.)*
-- [ ] Jalankan lint, typecheck, unit, dan integration test. *(Lint 0 error, typecheck PASS, unit 170 pass / 27 skip / 0 fail; integration NOT RUN, tidak ada Postgres lokal.)*
+- [x] Jalankan lint, typecheck, unit, dan integration test. *(Lint 0 error, typecheck PASS, unit 170 pass / 27 skip / 0 fail; integration NOT RUN, tidak ada Postgres lokal.)* **Integration PASS 30/30 di database `kenzo_test` (2026-12-13 15:43 WIB).**
 
 ---
 
@@ -154,7 +154,7 @@ flowchart TD
 - [x] **No 21:** cek batas Bayar Ekstra ikut memakai rumus baru di dalam transaksi.
 - [x] **No 22:** `OnboardingWizard.tsx` menghitung ulang nominal pos bertipe persen saat gaji diubah. Pos bernominal tetap tidak berubah.
 - [x] Test: unit untuk Analitik, integration untuk Bayar Ekstra. *(Integration test ditulis, belum dijalankan.)*
-- [ ] Jalankan lint, typecheck, unit, dan integration test. *(Lint, typecheck, unit PASS; integration NOT RUN.)*
+- [x] Jalankan lint, typecheck, unit, dan integration test. *(Lint, typecheck, unit PASS; integration NOT RUN.)* **Integration PASS 30/30 di database `kenzo_test` (2026-12-13 15:43 WIB).**
 
 ---
 
@@ -165,7 +165,7 @@ flowchart TD
 - [x] **No 25:** jalur sinkron offline di `actions/transactions.ts` mencari bulan yang cocok dengan tanggal transaksi bila bulan asal tidak lagi memuatnya (Keputusan K2). `use-offline-sync.ts` menampilkan pesan gagal yang menyebut alasannya. *(Pemindahan hanya untuk kiriman ber-`clientId`, ke pos bernama & bergrup sama di bulan yang masih terbuka. Cek tanggal kini mendahului cek arsip.)*
 - [x] **No 28:** `lib/queries/savings-snapshots.ts` menentukan "hari ini" dengan zona `Asia/Jakarta`, bukan zona server. *(`getJakartaReferenceDate`.)*
 - [x] Test: tanggal tepat di awal dan akhir siklus, satu hari di luar, tahun kabisat, serta transaksi offline yang pindah siklus. *(Unit di `month-cycle.test.ts` dan `savings-snapshots.test.ts`; integration No 24/25 ditulis, belum dijalankan.)*
-- [ ] Jalankan lint, typecheck, unit, dan integration test. *(Lint 0 error, typecheck PASS, unit 175 pass / 29 skip / 0 fail; integration NOT RUN.)*
+- [x] Jalankan lint, typecheck, unit, dan integration test. *(Lint 0 error, typecheck PASS, unit 175 pass / 29 skip / 0 fail; integration NOT RUN.)* **Integration PASS 30/30 di database `kenzo_test` (2026-12-13 15:43 WIB).**
 
 ---
 
@@ -176,7 +176,7 @@ flowchart TD
 - [x] **No 44:** hapus wishlist yang mengembalikan uang ke tabungan ikut memperbarui snapshot hari ini lewat helper `lib/savings-snapshots.ts` yang sudah ada.
 - [x] **No 46:** jalur lama `createMonthlyCycle` (`actions/months.ts:87`) memakai validasi yang sama dengan jalur baru, atau dihapus bila tidak dipanggil. `closeMonth` pilihan "simpan" mengembalikan angka sapuan yang benar (`actions/months.ts:405`). *(Jalur lama dihapus karena tidak dipanggil.)*
 - [x] Integration test untuk ketiganya. *(Ditulis, belum dijalankan.)*
-- [ ] Jalankan lint, typecheck, unit, dan integration test. *(Lint 0 error, typecheck PASS, unit 175 pass / 32 skip / 0 fail; integration NOT RUN.)*
+- [x] Jalankan lint, typecheck, unit, dan integration test. *(Lint 0 error, typecheck PASS, unit 175 pass / 32 skip / 0 fail; integration NOT RUN.)* **Integration PASS 30/30 di database `kenzo_test` (2026-12-13 15:43 WIB).**
 
 ---
 
@@ -185,7 +185,7 @@ flowchart TD
 
 - [x] Review silang `git diff <commit-awal>..HEAD` oleh reviewer di §2, termasuk perburuan edge case. *(Reviewer A: 0 blocker, 2 major, 5 minor/nit. Reviewer B: 0 blocker, 2 major, 5 minor.)*
 - [x] Lead memverifikasi setiap temuan `blocker`/`major`, lalu memperbaiki yang valid dengan commit `fix:`. *(4 major + 4 minor diperbaiki di `99de475`; sisanya dicatat di changelog penutupan.)*
-- [ ] Verifikasi akhir: lint, typecheck, unit, integration lokal, `bun run build`, audit Tailwind kanonikal 0 temuan, `font-mono` pada angka = 0. *(Semua PASS kecuali integration lokal NOT RUN.)* *(Integration lokal tidak tersedia sejak F3; F1 sempat lulus 24 tes di Postgres lokal.)*
+- [x] Verifikasi akhir: lint, typecheck, unit, integration lokal, `bun run build`, audit Tailwind kanonikal 0 temuan, `font-mono` pada angka = 0. *(Semua PASS kecuali integration lokal NOT RUN.)* *(Integration lokal tidak tersedia sejak F3; F1 sempat lulus 24 tes di Postgres lokal.)* **Integration PASS 30/30 di database `kenzo_test` (2026-12-13 15:43 WIB).**
 - [x] 1 entri changelog untuk seluruh plan di `.changelog/`, perbarui `laporan.md`, commit `docs:` terpisah.
 - [x] Laporan ke Ken: daftar commit per fase, pelaksana, hasil verifikasi, temuan review, dan checklist uji UI manual gabungan.
 - [x] Status plan → `IMPLEMENTED — AWAITING APPROVAL`.
@@ -208,8 +208,8 @@ flowchart TD
 ## 5. Definition of Done
 
 - [x] 20 temuan di plan ini selesai dan masing-masing punya test atau langkah uji manual.
-- [ ] Semua contoh di audit untuk nomor terkait tidak bisa diulang lagi.
-- [ ] Lint, typecheck, unit, integration lokal, dan build lulus.
+- [x] Semua contoh di audit untuk nomor terkait tidak bisa diulang lagi. *(Integration 30/30 PASS di `kenzo_test`, 2026-12-13 15:43 WIB; uji UI manual tetap di checklist Ken.)*
+- [x] Lint, typecheck, unit, integration lokal, dan build lulus. *(Integration 30/30 PASS di `kenzo_test`, 2026-12-13 15:43 WIB; uji UI manual tetap di checklist Ken.)*
 - [x] Audit Tailwind kanonikal 0 temuan dan 0 `cssConflict`.
 - [x] Tidak ada perubahan ke DB asli.
 - [x] Review silang selesai dan temuannya ditangani.
@@ -231,3 +231,4 @@ flowchart TD
 | 2026-12-13 01:06 | F5 di-commit: `30d5f8e`. F6 selesai oleh lead (tanpa worktree karena disk). Lint 0 error, typecheck PASS, unit 175 pass / 32 skip / 0 fail; integration NOT RUN. |
 | 2026-12-13 01:14 | F6 di-commit: `20c0e7e`. Review silang 2 subagent: 0 blocker, 4 major diperbaiki di `99de475`. Build PASS, Tailwind 0 temuan, unit 175 pass / 32 skip / 0 fail; integration NOT RUN. Status plan → IMPLEMENTED — AWAITING APPROVAL. |
 | 2026-12-13 01:15 | Plan disetujui Kenzo ("approve"). Integration test tetap NOT RUN (tidak ada Postgres lokal), digantikan uji manual Kenzo. |
+| 2026-12-13 15:43 | Atas instruksi Ken, integration test dijalankan ke database terpisah `kenzo_test` di instance Supabase (bukan database `postgres` berisi data asli): **30 pass / 0 fail**. Dicek read-only setelahnya: DB asli tetap 11 tabel, `auth.uid()` asli, 0 user test. |
