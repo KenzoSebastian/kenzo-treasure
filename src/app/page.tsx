@@ -12,9 +12,9 @@ import { FaqAccordion } from "@/components/features/landing/FaqAccordion";
 import { LandingFooter } from "@/components/features/landing/LandingFooter";
 
 export const metadata = {
-  title: "Kenzo Treasury — Atur Anggaran Bulanan Lebih Tenang & Rapi",
+  title: "Kenzo Treasury — Atur Anggaran Siklus Gajian Lebih Tenang & Rapi",
   description:
-    "Aplikasi keuangan pribadi mobile-first untuk mencatat pengeluaran di bawah 5 detik, mengunci kebutuhan pokok, dan menabung otomatis tanpa rumus rumit.",
+    "Aplikasi keuangan pribadi mobile-first berbasis siklus gajian untuk mencatat pengeluaran cepat di ponsel, mengunci kebutuhan pokok, memantau Analitik, serta mengekspor CSV dan cadangan JSON tanpa iklan.",
 };
 
 export default async function LandingPage() {

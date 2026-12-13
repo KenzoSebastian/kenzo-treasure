@@ -27,29 +27,29 @@ export function ProblemSolutionSection() {
 
   const solutions = [
     {
-      title: "Lembar Kerja Bulanan Terpisah & Rapi",
-      desc: "Setiap bulan memiliki catatan mandiri. Buka lembar bulan baru dengan satu klik tanpa mengutak-atik riwayat sebelumnya.",
+      title: "Siklus Mengikuti Tanggal Gajian Anda",
+      desc: "Setiap siklus berdiri sendiri sesuai tanggal gajian dari template anggaran rutin, dan dapat dibuka kembali jika ada koreksi.",
     },
     {
       title: "Pencatatan Kilat di Bawah 5 Detik",
-      desc: "Tombol catat siap pakai di kasir, papan angka otomatis langsung terbuka, dan tombol Batal jika salah input.",
+      desc: "Tombol catat siap pakai di kasir, papan angka langsung aktif, serta tombol Batal 5 detik setelah simpan jika salah ketik.",
     },
     {
-      title: "Uang Belanja Bertambah Otomatis Saat Ada Bonus",
-      desc: "Pemasukan sampingan langsung menambah jatah belanja santai dan tabungan Anda tanpa menyentuh kebutuhan pokok.",
+      title: "Bonus Langsung Menambah Uang Bebas",
+      desc: "Pemasukan tambahan langsung masuk 100% ke Uang Bebas / Tabungan tanpa mengubah alokasi kebutuhan wajib yang sudah dikunci.",
     },
     {
-      title: "Hitung Mundur Cicilan Sampai Tuntas",
-      desc: "Cicilan dihitung mundur setiap bulan. Begitu lunas, alokasinya otomatis dialihkan untuk memperbesar tabungan Anda.",
+      title: "Hitung Mundur Cicilan & Bayar Ekstra",
+      desc: "Pantau progres cicilan tiap siklus atau lunasi lebih cepat via Bayar Ekstra. Setelah lunas, pos cicilan tidak dialokasikan di siklus berikutnya.",
     },
     {
-      title: "Privasi Terjaga dan Bebas Ekspor Kapan Saja",
-      desc: "Catatan keuangan Anda tersimpan privat tanpa iklan. Anda bisa mengunduh file Excel atau CSV kapan pun Anda butuhkan.",
+      title: "Unduh CSV & Cadangan JSON Kapan Saja",
+      desc: "Terpisah per akun tanpa iklan. Unduh rekap ke CSV atau simpan Cadangan Data (JSON) lengkap termasuk snapshot tabungan kapan saja.",
     },
   ];
 
   return (
-    <section id="cara-kerja" className="py-20 sm:py-28">
+    <section id="masalah-solusi" className="py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="text-center max-w-3xl mx-auto">
           <span className="text-xs font-bold tracking-widest text-muted-foreground uppercase">

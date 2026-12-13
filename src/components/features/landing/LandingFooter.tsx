@@ -18,10 +18,10 @@ export function LandingFooter({ isLoggedIn = false }: LandingFooterProps) {
             Mulai Sekarang
           </Badge>
           <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight max-w-2xl mx-auto">
-            Kelola Uang Bulanan dengan Tenang dan Rapi.
+            Kelola Uang Setiap Siklus Gajian dengan Tenang dan Rapi.
           </h2>
           <p className="mt-4 text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-relaxed">
-            Tidak ada lagi rasa cemas kehabisan uang di tengah bulan. Mulai atur pos belanja, amankan
+            Tidak ada lagi rasa cemas kehabisan uang di tengah siklus. Mulai atur pos belanja, amankan
             tabungan, dan catat pengeluaran dari ponsel dalam hitungan detik.
           </p>
 
@@ -57,20 +57,20 @@ export function LandingFooter({ isLoggedIn = false }: LandingFooterProps) {
             </div>
             <p className="text-xs text-muted-foreground max-w-sm leading-relaxed">
               Aplikasi keuangan pribadi mobile-first untuk mencatat pengeluaran di kasir dengan cepat,
-              mengunci kebutuhan pokok, dan menumbuhkan tabungan setiap bulan.
+              mengunci kebutuhan pokok, memantau Analitik, dan merawat tabungan tiap siklus gajian.
             </p>
             <div className="flex flex-wrap gap-1.5 pt-2">
               <span className="rounded-md border bg-background px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                 100% Bebas Iklan
               </span>
               <span className="rounded-md border bg-background px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                Privasi Terenkripsi
+                Terpisah per Akun
               </span>
               <span className="rounded-md border bg-background px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                Dukungan Offline
+                Antrean Offline
               </span>
               <span className="rounded-md border bg-background px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                Ekspor Data Bebas
+                Unduh CSV & JSON
               </span>
             </div>
           </div>

@@ -14,34 +14,34 @@ export function BentoFeatures() {
     {
       icon: CalendarDays,
       badge: "Pilar 1",
-      title: "1. Lembar Kerja Terpisah",
-      subtitle: "Satu Bulan, Satu Fokus",
-      desc: "Setiap bulan memiliki catatan mandiri. Sisa uang belanja di akhir bulan langsung dipindahkan rapi ke tabungan utama saat tutup buku tanpa mengacak-acak catatan bulan baru.",
+      title: "1. Siklus Gajian Mandiri",
+      subtitle: "Tanggal Gajian Fleksibel",
+      desc: "Atur awal siklus mengikuti tanggal gajian (1–28) dan kelola template pos rutin. Sisa Uang Bebas disapu ke tabungan saat tutup buku, dan dapat dibuka kembali jika perlu koreksi.",
       preview: {
-        label: "Alur Tutup Buku",
-        highlight: "Sisa Anggaran Belanja ➔ Masuk Tabungan Otomatis",
+        label: "Alur Siklus & Tutup Buku",
+        highlight: "Siklus Gajian + Tutup Buku & Buka Kembali",
       },
     },
     {
       icon: Coins,
       badge: "Pilar 2",
       title: "2. Jatah Belanja Fleksibel",
-      subtitle: "Otomatis Ikut Pemasukan",
-      desc: "Gaji pokok mengamankan kebutuhan wajib. Ketika ada honor tambahan atau bonus, sistem langsung menambah jatah uang belanja santai dan tabungan secara proporsional.",
+      subtitle: "Bonus Masuk Uang Bebas",
+      desc: "Gaji pokok mengamankan pos wajib. Saat Anda mencatat honor tambahan atau bonus, 100% nilainya langsung menambah kuota Uang Bebas / Tabungan tanpa mengubah kebutuhan pokok.",
       preview: {
-        label: "Alur Otomatis",
-        highlight: "Uang Belanja Bertambah Saat Ada Bonus",
+        label: "Bonus & Pemasukan Ekstra",
+        highlight: "100% Pemasukan Tambahan Masuk Uang Bebas",
       },
     },
     {
       icon: CreditCard,
       badge: "Pilar 3",
-      title: "3. Cicilan Terhitung Tuntas",
+      title: "3. Cicilan & Bayar Ekstra",
       subtitle: "Pasti Ada Ujungnya",
-      desc: "Cicilan peralatan kerja atau pinjaman dipantau dengan batas waktu yang pasti. Setiap bulan dihitung mundur; begitu lunas, jatahnya langsung dialihkan untuk memperbesar tabungan.",
+      desc: "Pantau progres cicilan tiap siklus dan percepat pelunasan lewat fitur Bayar Ekstra dari Uang Bebas. Begitu lunas, pos cicilan tidak dialokasikan lagi pada siklus berikutnya.",
       preview: {
         label: "Hitung Mundur",
-        highlight: "Bulan 8 dari 12 • Tersisa 4 Bulan Menuju Bebas Cicilan",
+        highlight: "Bulan 8 dari 12 • Bebas Cicilan Lebih Cepat",
       },
     },
     {
@@ -69,12 +69,12 @@ export function BentoFeatures() {
     {
       icon: Bot,
       badge: "Pilar 6",
-      title: "6. Saran Keuangan dari AI",
-      subtitle: "Evaluasi Akhir Bulan",
-      desc: "Asisten AI memeriksa kebiasaan belanja bulanan Anda, menyoroti pos yang paling hemat, dan memberikan saran praktis untuk bulan berikutnya.",
+      title: "6. Analitik & Evaluasi AI",
+      subtitle: "Evaluasi Atas Permintaan",
+      desc: "Pantau tren kas dan sebaran belanja di halaman Analitik kapan saja. Jika butuh saran tambahan, tekan Kirim ke AI (maks. 5×/hari) untuk evaluasi Google Gemini atas persetujuan Anda.",
       preview: {
-        label: "Saran Asisten",
-        highlight: "Pengeluaran hemat 15%, tabungan melampaui target",
+        label: "Analitik & Asisten AI",
+        highlight: "Grafik Analitik Lokal + Evaluasi Gemini Opsional",
       },
     },
   ];
@@ -87,11 +87,11 @@ export function BentoFeatures() {
             Fondasi Praktis
           </Badge>
           <h2 className="mt-3 text-2xl sm:text-4xl font-extrabold tracking-tight">
-            6 Pilar Pengendali Keuangan Bulanan
+            6 Pilar Pengendali Keuangan Anda
           </h2>
           <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Aturan terstruktur yang bekerja otomatis di setiap awal dan akhir bulan, menjaga uang Anda
-            tetap utuh tanpa rumus rumit.
+            Alur terstruktur dari hari gajian hingga tutup buku, menjaga keuangan Anda tetap rapi tanpa
+            rumus rumit.
           </p>
         </div>
 

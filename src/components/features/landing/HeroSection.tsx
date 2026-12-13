@@ -44,7 +44,7 @@ export function HeroSection({ isLoggedIn = false }: HeroSectionProps) {
               .
             </h1>
             <p className="mt-6 text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-              Kunci pos kebutuhan wajib di awal bulan, pantau sisa jatah belanja harian secara otomatis,
+              Kunci pos kebutuhan wajib sejak hari gajian, pantau sisa jatah belanja harian secara langsung,
               dan amankan tabungan saat tutup buku. Praktis dicatat dari ponsel dalam hitungan detik.
             </p>
 
@@ -78,7 +78,7 @@ export function HeroSection({ isLoggedIn = false }: HeroSectionProps) {
               </div>
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="size-3.5 text-success" />
-                <span>Data Tersimpan Privat</span>
+                <span>Siklus Gajian Fleksibel</span>
               </div>
             </div>
           </div>
@@ -102,7 +102,7 @@ export function HeroSection({ isLoggedIn = false }: HeroSectionProps) {
                     <span>Aktif Berjalan</span>
                   </Badge>
                 </div>
-                <p className="text-xs text-muted-foreground">Siklus: Bulan Berjalan</p>
+                <p className="text-xs text-muted-foreground">Siklus Gajian Aktif (Tgl 25–24)</p>
               </div>
             </div>
 
@@ -119,7 +119,7 @@ export function HeroSection({ isLoggedIn = false }: HeroSectionProps) {
           {/* 3 Executive KPI Summary Cards */}
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-xl border bg-muted/30 p-4">
-              <span className="text-xs font-medium text-muted-foreground">Total Pemasukan Bulan Ini</span>
+              <span className="text-xs font-medium text-muted-foreground">Total Pemasukan Siklus Ini</span>
               <div className="mt-1.5 flex items-baseline gap-2">
                 <span className="text-xl sm:text-2xl font-bold tracking-tight tabular-nums">
                   Rp 12.500.000
@@ -191,7 +191,7 @@ export function HeroSection({ isLoggedIn = false }: HeroSectionProps) {
                 </span>
                 <div>
                   <span className="font-semibold text-foreground">Cicilan Perangkat Kerja (Pasti Lunas)</span>
-                  <span className="block text-[11px] text-muted-foreground">Bulan 8 dari 12 • Selesai otomatis</span>
+                  <span className="block text-[11px] text-muted-foreground">Bulan 8 dari 12 • Terlunas sesuai progres</span>
                 </div>
               </div>
               <div className="text-right">
@@ -220,7 +220,7 @@ export function HeroSection({ isLoggedIn = false }: HeroSectionProps) {
                   Rp 6.300.000
                 </span>
                 <Badge className="ml-2 text-[10px] bg-foreground text-background">
-                  Bertambah Otomatis
+                  Masuk dari Bonus
                 </Badge>
               </div>
             </div>

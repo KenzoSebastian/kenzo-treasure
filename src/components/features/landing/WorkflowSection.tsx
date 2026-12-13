@@ -12,42 +12,42 @@ export function WorkflowSection() {
     {
       step: "01",
       icon: CalendarCheck,
-      title: "Buka Lembar Bulan Baru",
-      desc: "Di awal bulan, siapkan lembar anggaran dalam 1 sentuhan. Pos kebutuhan rutin tersusun rapi, dan cicilan yang sudah lunas otomatis disisihkan.",
+      title: "Buka Siklus Sesuai Hari Gajian",
+      desc: "Di awal siklus gajian, siapkan lembar anggaran dalam 1 ketukan dari template pos rutin. Cicilan yang sudah lunas tidak lagi dialokasikan.",
     },
     {
       step: "02",
       icon: Receipt,
       title: "Catat Pengeluaran Harian",
-      desc: "Saat berbelanja di kasir, buka formulir kilat dari ponsel. Ketik nominal, pilih pos belanja, dan simpan. Tersedia tombol Batal jika salah ketik.",
+      desc: "Saat berbelanja di kasir, buka formulir kilat dari ponsel. Ketik nominal, pilih pos belanja, dan simpan. Tombol Batal muncul 5 detik jika keliru.",
     },
     {
       step: "03",
       icon: Layers,
-      title: "Alokasikan Uang Tambahan",
-      desc: "Ketika menerima pembayaran honor sampingan atau bonus, masukkan sebagai pemasukan baru. Sistem otomatis membaginya ke pos belanja santai dan tabungan.",
+      title: "Catat Bonus, Ekstra & Analitik",
+      desc: "Masukkan bonus untuk langsung menambah Uang Bebas, percepat utang lewat Bayar Ekstra cicilan, dan pantau tren kas bulanan di Analitik.",
     },
     {
       step: "04",
       icon: Sparkles,
-      title: "Tutup Buku & Amankan Tabungan",
-      desc: "Di akhir bulan, lakukan tutup buku. Seluruh sisa anggaran belanja otomatis disapu ke tabungan utama, lalu asisten AI merangkum performa keuangan Anda.",
+      title: "Tutup Buku & Evaluasi Opsional",
+      desc: "Di akhir siklus, tutup buku untuk menyapu sisa Uang Bebas ke tabungan (bisa dibuka kembali bila perlu koreksi), lalu kirim Evaluasi AI jika diinginkan.",
     },
   ];
 
   return (
-    <section className="py-20 sm:py-28 bg-muted/20 border-t">
+    <section id="cara-kerja" className="py-20 sm:py-28 bg-muted/20 border-t">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="text-center max-w-3xl mx-auto">
           <span className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
             Langkah Praktis
           </span>
           <h2 className="mt-3 text-2xl sm:text-4xl font-extrabold tracking-tight">
-            4 Langkah Mengatur Uang Bulanan
+            4 Langkah Mengatur Uang per Siklus
           </h2>
           <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Siklus teratur yang menjaga setiap rupiah dialokasikan dengan jelas sejak hari pertama gajian
-            hingga akhir bulan.
+            Siklus teratur mengikuti tanggal gajian yang menjaga setiap rupiah dialokasikan jelas dari hari
+            pertama gajian hingga tutup buku.
           </p>
         </div>
 
@@ -79,7 +79,7 @@ export function WorkflowSection() {
 
                 <div className="mt-6 pt-4 border-t flex items-center gap-1.5 text-[11px] font-semibold text-success">
                   <CheckCircle className="size-3.5" />
-                  <span>Otomatis & Teratur</span>
+                  <span>Terstruktur & Jelas</span>
                 </div>
               </div>
             );

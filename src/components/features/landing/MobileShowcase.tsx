@@ -76,7 +76,7 @@ export function MobileShowcase() {
                     Tombol Batal Instan 5 Detik
                   </h4>
                   <p className="text-xs text-muted-foreground">
-                    Salah memasukkan nominal? Tekan tombol Batal pada layar dalam 5 detik untuk mengembalikan saldo seketika.
+                    Salah memasukkan nominal? Tekan tombol Batal yang muncul selama 5 detik (langsung tersimpan maupun di antrean offline) untuk membatalkan catatan seketika.
                   </p>
                 </div>
               </div>
@@ -207,7 +207,7 @@ export function MobileShowcase() {
                       <div className="rounded-lg border border-success/30 bg-card p-2 shadow-xs flex items-center justify-between text-[11px]">
                         <div className="flex items-center gap-1.5 truncate">
                           <Check className="size-3 text-success shrink-0" />
-                          <span className="text-foreground truncate font-medium">Tersimpan di Pos Bensin</span>
+                          <span className="text-foreground truncate font-medium">Pengeluaran tersimpan</span>
                         </div>
                         <span className="flex items-center gap-1 font-bold text-success shrink-0 ml-1">
                           <RotateCcw className="size-3" />

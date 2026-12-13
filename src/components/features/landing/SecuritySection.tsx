@@ -13,23 +13,23 @@ export function SecuritySection() {
   const securityFeatures = [
     {
       icon: Lock,
-      title: "Penyimpanan Privat Mandiri",
-      desc: "Setiap baris data transaksi terikat hanya ke akun Anda sendiri. Ruang data Anda terisolasi rapat sehingga tidak ada pengguna lain yang bisa melihatnya.",
+      title: "Terpisah per Akun Tanpa Pelacak",
+      desc: "Setiap baris data terikat ke akun Anda sendiri. Terpisah per akun, tanpa iklan dan pelacak sehingga catatan keuangan tidak bercampur antarpengguna.",
     },
     {
       icon: KeyRound,
-      title: "Proteksi Akun Tingkat Tinggi",
-      desc: "Sesi masuk Anda dilindungi enkripsi ketat untuk mencegah pembajakan akun. Tetap aman diakses dari browser komputer maupun ponsel.",
+      title: "Akses Akun & Koneksi HTTPS",
+      desc: "Sesi masuk diamankan lewat autentikasi Supabase dan koneksi HTTPS yang terlindungi saat mengakses aplikasi dari browser komputer maupun ponsel.",
     },
     {
       icon: Download,
-      title: "Unduh Data Lengkap Kapan Saja",
-      desc: "Catatan keuangan adalah hak milik Anda seutuhnya. Unduh seluruh riwayat pengeluaran, anggaran, dan tabungan ke format Excel atau CSV dengan sekali klik.",
+      title: "Unduh CSV & Cadangan Data (JSON)",
+      desc: "Data milik Anda seutuhnya. Unduh rekap pos anggaran dan transaksi aktif sebagai CSV siap olah, atau unduh Cadangan Data (JSON) lengkap termasuk snapshot tabungan.",
     },
     {
       icon: WifiOff,
-      title: "Bisa Dipakai Tanpa Sinyal",
-      desc: "Pasang aplikasi ke layar utama ponsel Android atau iOS. Anda tetap bisa mencatat pengeluaran harian dengan lancar walau sedang berada di area tanpa sinyal.",
+      title: "Antrean Offline Saat Sinyal Putus",
+      desc: "Catat pengeluaran saat sinyal putus, tersimpan di perangkat dan terkirim otomatis saat online kembali.",
     },
   ];
 
@@ -44,8 +44,8 @@ export function SecuritySection() {
             Data Keuangan Anda Tetap Menjadi Milik Anda Sendiri
           </h2>
           <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Catatan keuangan adalah hal yang sangat pribadi. Kenzo Treasury memastikan seluruh data
-            tersimpan aman tanpa pelacak iklan dan tanpa campur tangan pihak ketiga.
+            Tidak dijual atau dibagikan. Evaluasi AI hanya mengirim ringkasan anggaran ke Google Gemini
+            setelah Anda menekan Kirim dengan persetujuan eksplisit.
           </p>
         </div>
 

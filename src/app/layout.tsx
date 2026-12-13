@@ -14,9 +14,24 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Kenzo Treasury — Monthly Personal Finance",
-  description: "Web & PWA manajemen finansial bulanan independen untuk Kenzo Sebastian.",
+  title: "Kenzo Treasury — Aplikasi Keuangan Pribadi & Siklus Gajian",
+  description:
+    "Web & PWA manajemen keuangan pribadi mobile-first berbasis siklus gajian, pos anggaran fleksibel, brankas dana darurat, dan target tabungan tanpa iklan.",
   manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/icons/icon-192.svg", type: "image/svg+xml" },
+    ],
+    apple: [
+      {
+        url: "/icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
@@ -31,8 +46,8 @@ export const viewport: Viewport = {
   userScalable: false,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+    { media: "(prefers-color-scheme: light)", color: "#faf9f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#141210" },
   ],
 };
 

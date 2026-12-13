@@ -17,33 +17,33 @@ export function FaqAccordion() {
     },
     {
       id: "item-2",
-      question: "Apakah catatan keuangan saya aman dari orang lain?",
+      question: "Apakah catatan keuangan saya aman dan tidak dibagikan ke pihak lain?",
       answer:
-        "Sangat aman. Setiap akun memiliki ruang penyimpanan pribadi yang terisolasi. Data Anda dilindungi dengan enkripsi modern sehingga tidak ada orang lain yang dapat melihat, membaca, atau mengakses catatan pengeluaran Anda.",
+        "Setiap akun terpisah dalam ruang penyimpanan masing-masing dengan koneksi HTTPS dan tanpa iklan atau pelacak. Catatan Anda tidak dijual atau dibagikan untuk promosi. Untuk Evaluasi AI (opsional, maks. 5×/hari), ringkasan anggaran hanya dikirim ke Google Gemini setelah Anda menekan Kirim ke AI. Seperti layanan cloud pada umumnya, pengelola database memiliki akses administratif sistem.",
     },
     {
       id: "item-3",
       question: "Bagaimana jika saya mendapat uang bonus atau honor sampingan?",
       answer:
-        "Pemasukan utama dipakai untuk memenuhi kebutuhan pokok. Saat Anda mencatat pemasukan sampingan dari honor tambahan atau bonus, sistem langsung mengarahkan dana tersebut untuk menambah jatah belanja santai dan tabungan tanpa mengubah pos kebutuhan wajib.",
+        "Pemasukan utama dipakai mengamankan pos kebutuhan pokok sesuai template anggaran siklus gajian Anda. Saat Anda mencatat bonus atau honor tambahan, 100% nilainya langsung menambah kuota Uang Bebas / Tabungan tanpa mengubah pos kebutuhan wajib.",
     },
     {
       id: "item-4",
       question: "Bagaimana sistem membantu saya melunasi cicilan tepat waktu?",
       answer:
-        "Kenzo Treasury memperlakukan setiap cicilan sebagai kewajiban yang memiliki tanggal lunas pasti. Sistem menghitung mundur sisa bulan pembayaran secara otomatis. Begitu lunas, pos cicilan tersebut tidak akan muncul lagi di bulan berikutnya dan uangnya dialihkan untuk tabungan Anda.",
+        "Kenzo Treasury memantau setiap cicilan beserta nominal bulanan dan target pelunasannya. Anda juga bisa mempercepat pelunasan lewat fitur Bayar Ekstra dari Uang Bebas. Begitu cicilan lunas, pos cicilan tersebut tidak dialokasikan lagi pada siklus gajian berikutnya.",
     },
     {
       id: "item-5",
-      question: "Bagaimana jika saya keliru mengetik nominal saat di kasir?",
+      question: "Bagaimana jika saya keliru mengetik nominal atau perlu koreksi siklus?",
       answer:
-        "Setiap kali Anda menekan tombol simpan, tombol 'Batal' akan muncul di layar selama 5 detik. Jika ada kesalahan nominal atau salah pilih pos belanja, cukup tekan tombol tersebut dan saldo Anda langsung kembali seperti semula.",
+        "Setelah menyimpan pengeluaran (baik langsung ke server maupun saat masuk antrean offline), tombol 'Batal' muncul selama 5 detik untuk langsung membatalkan catatan. Anda juga bisa menghapus dan membatalkan hapus di daftar transaksi, atau membuka kembali siklus yang sudah ditutup buku jika ada koreksi.",
     },
     {
       id: "item-6",
-      question: "Apakah saya bisa mengunduh riwayat keuangan saya ke Excel?",
+      question: "Apakah saya bisa mengunduh riwayat keuangan ke CSV atau JSON?",
       answer:
-        "Bisa kapan saja. Anda memegang kendali penuh atas data Anda. Cukup buka menu pengaturan dan tekan tombol ekspor untuk mengunduh seluruh transaksi, anggaran, dan tabungan ke dalam format Excel atau CSV.",
+        "Bisa kapan saja. Buka menu Pengaturan lalu pilih Unduh CSV untuk mengunduh rekap pos anggaran dan transaksi aktif yang siap dibuka di spreadsheet, atau pilih Cadangan Data (JSON) untuk menyimpan salinan lengkap termasuk riwayat snapshot tabungan dan transaksi yang pernah dihapus.",
     },
   ];
 

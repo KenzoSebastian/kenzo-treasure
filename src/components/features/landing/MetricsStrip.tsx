@@ -7,7 +7,7 @@ export function MetricsStrip() {
       icon: Lock,
       value: "100% Terencana",
       label: "Kebutuhan Pokok Aman",
-      desc: "Pos sewa, makan, dan operasional terdanai di awal bulan agar tidak terpakai untuk hal lain.",
+      desc: "Pos sewa, makan, dan cicilan dialokasikan di awal siklus gajian memakai template pos rutin Anda.",
     },
     {
       icon: Zap,
@@ -19,7 +19,7 @@ export function MetricsStrip() {
       icon: Database,
       value: "100% Privat",
       label: "Data Milik Anda Sendiri",
-      desc: "Catatan keuangan Anda tersimpan privat tanpa pelacak dan tidak pernah dibagikan ke pihak ketiga.",
+      desc: "Terpisah per akun, tanpa iklan dan pelacak. Ringkasan ke Google Gemini hanya dikirim atas persetujuan Anda.",
     },
     {
       icon: Shield,
