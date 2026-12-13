@@ -134,8 +134,9 @@ export function formatRupiah(
  *   (audit U1: format bank tanpa pemisah ribuan, "50000.00" -> 50000).
  * - Selain itu `.` adalah pemisah ribuan. Ini penting untuk input yang diformat live
  *   (`toLocaleString("id-ID")`): menghapus satu digit dari "1.000" menghasilkan "1.00",
- *   yang harus tetap terbaca 100, bukan 1. Akibatnya "500.00" (Rp 500 gaya bank) terbaca
- *   50.000; bentuk itu tidak bisa dibedakan dari input live, dan input live lebih sering.
+ *   yang harus tetap terbaca 100, bukan 1. Akibatnya "500.00" (Rp 500 gaya bank) pada mode
+ *   ketik biasa terbaca 50.000; gunakan `{ pasted: true }` pada handler `onPaste` agar angka
+ *   tempelan seperti "500.00" atau "1.50" membuang 1–2 digit desimal di belakang titik.
  *
  * Tanda (audit U1):
  * - `-` di depan tetap negatif (perilaku lama, dipakai untuk membaca balik `formatRupiah`).
@@ -145,7 +146,10 @@ export function formatRupiah(
  *   akan dipotong jadi 0 (`Math.max(0, …)`) atau dianggap kosong, sehingga nominal yang
  *   disalin dari mutasi debit justru hilang. Penanda itu dibuang, bukan dibaca sebagai tanda.
  */
-export function parseRupiah(value: string | number): number {
+export function parseRupiah(
+  value: string | number,
+  options?: { pasted?: boolean }
+): number {
   if (typeof value === "number") {
     return toIntegerRupiah(value);
   }
@@ -169,7 +173,15 @@ export function parseRupiah(value: string | number): number {
     const before = trimmed.slice(0, decimalMatch.index);
     const beforeNumber = before.replace(/^[^\d]*/, "");
     const isThousandsGrouping = /^\d{1,3}(?:\.\d{3})*$/.test(beforeNumber);
-    if (separator === "," || hasBankMarker || before.includes(",") || !isThousandsGrouping) {
+    const isPastedDecimalDot =
+      Boolean(options?.pasted) && separator === "." && /^\d+$/.test(beforeNumber);
+    if (
+      separator === "," ||
+      hasBankMarker ||
+      before.includes(",") ||
+      !isThousandsGrouping ||
+      isPastedDecimalDot
+    ) {
       integerPart = before;
     }
   }

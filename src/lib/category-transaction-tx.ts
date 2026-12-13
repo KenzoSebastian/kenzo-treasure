@@ -27,12 +27,21 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import {
   budgetCategories,
   liabilities,
+  incomes,
   transactions,
   type Liability,
   type Transaction,
 } from "@/db/schema";
 import * as schema from "@/db/schema";
+import { calculateDynamicFreedomBuffer } from "@/lib/financial-calculations";
 import { lockCategoriesWithLiability } from "@/lib/row-locks";
+
+const LIABILITY_REF_TAG_RE = /\s*\[ref:liability:[^\]]*\]/gi;
+
+/** Menghapus tag referensi internal `[ref:liability:...]` dari input teks pengguna. */
+export function stripLiabilityRefTags(description: string): string {
+  return description.replace(LIABILITY_REF_TAG_RE, "").trim();
+}
 
 export interface ExecuteCategoryTransactionTxParams {
   tx: PostgresJsDatabase<typeof schema>;
@@ -182,4 +191,47 @@ export async function executeCategoryTransactionTx({
     transaction: insertedTx,
     updatedLiability,
   };
+}
+
+/**
+ * Helper internal: sisa kuota Uang Bebas riil sebuah bulan, memakai rumus yang sama
+ * dengan Dashboard (`getMonthDetailById`): target pos + seluruh pemasukan non-gaji pokok
+ * (`isBaseSalary = false`) lewat `calculateDynamicFreedomBuffer`, dikurangi transaksi aktif
+ * di pos tersebut (audit No 21).
+ *
+ * Wajib dipanggil di dalam transaksi setelah baris pos Uang Bebas dikunci `FOR UPDATE`,
+ * sehingga transaksi lain di pos itu tidak bisa menyelinap di antara baca dan tulis.
+ */
+export async function getEffectiveFreeRemainingTx(
+  tx: ExecuteCategoryTransactionTxParams["tx"],
+  freeCategory: { id: string; targetBudget: number },
+  monthId: string,
+  userId: string
+): Promise<number> {
+  const [monthIncomes, freeTransactions] = await Promise.all([
+    tx
+      .select({ amount: incomes.amount, isBaseSalary: incomes.isBaseSalary })
+      .from(incomes)
+      .where(and(eq(incomes.monthId, monthId), eq(incomes.userId, userId))),
+    tx
+      .select({ amount: transactions.amount })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.categoryId, freeCategory.id),
+          eq(transactions.userId, userId),
+          eq(transactions.isDeleted, false)
+        )
+      ),
+  ]);
+
+  const additionalIncomes = monthIncomes
+    .filter((inc) => !inc.isBaseSalary)
+    .map((inc) => inc.amount);
+  const freeSpentSum = freeTransactions.reduce((sum, t) => sum + t.amount, 0);
+
+  return (
+    calculateDynamicFreedomBuffer(freeCategory.targetBudget, additionalIncomes) -
+    freeSpentSum
+  );
 }

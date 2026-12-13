@@ -300,7 +300,9 @@ export function QuickTransactionDrawer({
     }
 
     toast.success("Pengeluaran tercatat!", {
-      description: `${values.description} • ${formatRupiah(values.amount)}`,
+      description: res.data.relocatedToMonth
+        ? `${values.description} • ${formatRupiah(values.amount)} (dicatat di bulan ${res.data.relocatedToMonth})`
+        : `${values.description} • ${formatRupiah(values.amount)}`,
     });
     router.refresh();
   }
@@ -378,6 +380,19 @@ export function QuickTransactionDrawer({
                   onChange={(e) => {
                     const parsed = parseRupiah(e.target.value);
                     form.setValue("amount", Math.max(0, parsed), {
+                      shouldValidate: Boolean(errors.amount),
+                    });
+                  }}
+                  onPaste={(e) => {
+                    const pasted = e.clipboardData.getData("text");
+                    if (!pasted) return;
+                    const el = e.currentTarget;
+                    const replacesAll =
+                      !el.value ||
+                      (el.selectionStart === 0 && el.selectionEnd === el.value.length);
+                    if (!replacesAll) return;
+                    e.preventDefault();
+                    form.setValue("amount", Math.max(0, parseRupiah(pasted, { pasted: true })), {
                       shouldValidate: Boolean(errors.amount),
                     });
                   }}

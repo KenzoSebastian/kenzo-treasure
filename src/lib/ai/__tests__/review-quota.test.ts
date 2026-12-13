@@ -1,9 +1,17 @@
-import { describe, expect, it } from "bun:test";
+import { beforeEach, describe, expect, it } from "bun:test";
 import {
   AI_REVIEW_DAILY_LIMIT,
+  AI_REVIEW_DAILY_PROVIDER_ATTEMPTS,
+  consumeAiProviderAttempt,
   describeTimeUntilQuotaReset,
+  providerAttemptLimitMessage,
   quotaExceededMessage,
+  resetAiProviderAttempts,
 } from "@/lib/ai/review-quota";
+
+beforeEach(() => {
+  resetAiProviderAttempts();
+});
 
 /**
  * Audit No 30 / Keputusan K3: jatah evaluasi AI direset tiap tengah malam WIB (UTC+7),
@@ -35,6 +43,24 @@ describe("quotaExceededMessage", () => {
   it("states the daily limit and the time left", () => {
     const message = quotaExceededMessage(new Date("2026-12-13T16:00:00Z"));
     expect(message).toContain(`${AI_REVIEW_DAILY_LIMIT} kali`);
+    expect(message).toContain("Coba lagi dalam 1 jam.");
+  });
+});
+
+describe("consumeAiProviderAttempt", () => {
+  it("mengizinkan sampai AI_REVIEW_DAILY_PROVIDER_ATTEMPTS dan menolak panggilan berikutnya", () => {
+    for (let i = 0; i < AI_REVIEW_DAILY_PROVIDER_ATTEMPTS; i++) {
+      expect(consumeAiProviderAttempt("user-1", "2026-12-13")).toBe(true);
+    }
+    expect(consumeAiProviderAttempt("user-1", "2026-12-13")).toBe(false);
+    // Akun lain atau hari WIB baru tetap bisa mencoba.
+    expect(consumeAiProviderAttempt("user-2", "2026-12-13")).toBe(true);
+    expect(consumeAiProviderAttempt("user-1", "2026-12-14")).toBe(true);
+  });
+
+  it("menyertakan sisa waktu sampai tengah malam WIB pada pesan batas percobaan", () => {
+    const message = providerAttemptLimitMessage(new Date("2026-12-13T16:00:00Z"));
+    expect(message).toContain("Terlalu banyak percobaan Evaluasi AI yang gagal hari ini.");
     expect(message).toContain("Coba lagi dalam 1 jam.");
   });
 });

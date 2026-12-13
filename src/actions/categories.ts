@@ -669,6 +669,9 @@ export async function reorderCategories(
         await lockOpenMonthForUpdate(tx, monthId, userId);
       }
 
+      await tx.select({ id: budgetCategories.id }).from(budgetCategories)
+        .where(inArray(budgetCategories.id, [...validIds])).orderBy(asc(budgetCategories.id)).for("update");
+
       let order = 1;
       for (const id of categoryIds) {
         if (!validIds.has(id)) continue;
@@ -788,7 +791,7 @@ export async function deleteCategory(
         .select()
         .from(budgetCategories)
         .where(eq(budgetCategories.monthId, targetWithMonth.monthId))
-        .orderBy(asc(budgetCategories.sortOrder))
+        .orderBy(asc(budgetCategories.id))
         .for("update");
 
       // Audit No 10: `targetWithMonth` dibaca sebelum kunci. Permintaan yang sama dan bersamaan
@@ -825,7 +828,7 @@ export async function deleteCategory(
 
       // Ambil seluruh transaksi pada pos ini (aktif maupun soft-deleted). Sengaja tanpa
       // filter `userId`: FK RESTRICT ikut menghitung baris akun lain, jadi keputusan hapus
-      // permanen dan pemindahan transaksi tetap memakai semua baris. Jendela undo dan jumlah
+      // permanen harus mempertimbangkan semua baris. Jendela undo dan jumlah
       // yang dilaporkan hanya memakai baris milik pengguna (audit No 12).
       const txRows = await tx
         .select()
@@ -901,6 +904,7 @@ export async function deleteCategory(
       }
 
       // Opsi Hapus Permanen + 1-Click Bulk Reassign ke pos tujuan di bulan yang sama
+      if (txRows.length !== ownTxRows.length) throw new Error("CATEGORY_HISTORY_CONFLICT");
       const destinationId = reassignToCategoryId ?? freeCategory?.id ?? null;
       if (!destinationId) {
         throw new Error("INVALID_REASSIGN_TARGET");
@@ -925,7 +929,7 @@ export async function deleteCategory(
           categoryId: destinationCategory.id,
           updatedAt: new Date(),
         })
-        .where(eq(transactions.categoryId, targetWithMonth.id));
+        .where(and(eq(transactions.categoryId, targetWithMonth.id), eq(transactions.userId, userId)));
 
       // Konservasi saldo anggaran bulanan ke pos tujuan
       if (targetBudget > 0) {
@@ -993,6 +997,9 @@ export async function deleteCategory(
           success: false,
           error: "Siklus bulan harus memiliki minimal 1 pos anggaran.",
         };
+      }
+      if (err.message === "CATEGORY_HISTORY_CONFLICT") {
+        return { success: false, error: "Riwayat pos ini menghalangi penghapusan permanen. Pilih nonaktifkan pos." };
       }
       if (err.message === "ACTIVE_UNDO_WINDOW") {
         return {

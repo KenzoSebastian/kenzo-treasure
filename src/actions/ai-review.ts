@@ -23,7 +23,12 @@ import {
   parseGeminiReview,
   type GeminiReview,
 } from "@/lib/ai/gemini";
-import { AI_REVIEW_DAILY_LIMIT, quotaExceededMessage } from "@/lib/ai/review-quota";
+import {
+  AI_REVIEW_DAILY_LIMIT,
+  consumeAiProviderAttempt,
+  providerAttemptLimitMessage,
+  quotaExceededMessage,
+} from "@/lib/ai/review-quota";
 import { formatRupiah } from "@/lib/financial-calculations";
 import { getJakartaToday } from "@/lib/month-cycle";
 import {
@@ -157,6 +162,11 @@ Kembalikan tepat dalam format JSON murni dengan struktur:
     const today = getJakartaToday();
     if (!(await reserveAiReview(userId, today))) {
       return { success: false, error: quotaExceededMessage() };
+    }
+
+    if (!consumeAiProviderAttempt(userId, today)) {
+      await refundAiReview(userId, today);
+      return { success: false, error: providerAttemptLimitMessage() };
     }
 
     let review: GeminiReview | null = null;

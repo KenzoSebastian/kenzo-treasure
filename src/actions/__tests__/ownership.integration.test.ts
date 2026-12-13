@@ -169,9 +169,14 @@ describe.skipIf(!TEST_DATABASE_URL)("Isolasi antar-akun (PostgreSQL)", () => {
       await injectTransaction(created.data.id, { isDeleted: true, updatedAt: new Date() });
       await injectTransaction(created.data.id);
 
+      const readHistory = () => db.select().from(t.transactions)
+        .where(orm.eq(t.transactions.categoryId, created.data.id)).orderBy(t.transactions.id);
+      const before = await readHistory();
       const deleted = await categoryActions.deleteCategory({ categoryId: created.data.id, mode: "permanent_delete" });
-      if (!deleted.success) throw new Error(deleted.error);
-      expect(deleted.data.movedTransactionsCount).toBe(0);
+      expect(deleted.success).toBe(false);
+      const disabled = await categoryActions.deleteCategory({ categoryId: created.data.id, mode: "deactivate_next_month" });
+      expect(disabled.success).toBe(true);
+      expect(await readHistory()).toEqual(before);
     });
 
     it("bulan A tidak bisa dibaca atau dipakai B lewat ID kiriman klien", async () => {

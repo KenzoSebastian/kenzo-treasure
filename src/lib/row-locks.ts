@@ -7,15 +7,16 @@
  * bersamaan membaca saldo yang sama lalu saling menimpa, sehingga uang hilang atau
  * tercipta. Seluruh helper di sini wajib dipanggil di dalam `db.transaction`.
  *
- * Urutan penguncian untuk mencegah deadlock: `months` → `wishlists` → `savings_account`.
- * `savings_account` selalu dikunci paling akhir.
- *
- * Jalur pos & cicilan (audit No 23): `months` → `budget_categories` → `liabilities`.
- * - Bulan selalu dikunci pertama. Aksi yang menyentuh beberapa bulan mengunci bulan-bulan itu
- *   urut ID (`lockOpenMonthsForUpdate`), sehingga dua aksi multi-bulan tidak saling silang.
- * - Pos dikunci sebelum utang. `createTransaction` ke pos cicilan mengunci pos lalu utang;
- *   bila Bayar Cicilan mengunci utang lebih dulu, keduanya saling menunggu (deadlock 40P01).
- * - Beberapa pos dalam satu langkah dikunci urut ID.
+ * Urutan penguncian untuk mencegah deadlock:
+ * - Alur tabungan/wishlist: `users` (`lockUserBudget` / onboarding) → `months` → `wishlists` → `savings_account`.
+ *   `savings_account` selalu dikunci paling akhir.
+ * - Jalur pos & cicilan (audit No 23): `users` → `months` → `budget_categories` → `liabilities`.
+ *   - Bulan selalu dikunci pertama (sesudah `users` bila mengunci pengguna). Aksi yang menyentuh
+ *     beberapa bulan mengunci bulan-bulan itu urut ID (`lockOpenMonthsForUpdate`), sehingga dua aksi
+ *     multi-bulan tidak saling silang.
+ *   - Pos dikunci sebelum utang. `createTransaction` ke pos cicilan mengunci pos lalu utang;
+ *     bila Bayar Cicilan mengunci utang lebih dulu, keduanya saling menunggu (deadlock 40P01).
+ *   - Beberapa pos dalam satu langkah dikunci urut ID.
  */
 
 import { and, asc, eq, inArray, or, type SQL } from "drizzle-orm";
@@ -24,6 +25,7 @@ import {
   budgetCategories,
   months,
   savingsAccount,
+  users,
   type Month,
   type SavingsAccount,
 } from "@/db/schema";
@@ -178,4 +180,10 @@ export async function lockCategoriesWithLiability(
     .where(and(eq(months.userId, userId), or(...targets)))
     .orderBy(asc(budgetCategories.id))
     .for("update", { of: budgetCategories });
+}
+
+
+/** Menyelaraskan pembuatan siklus dan perubahan anggaran cicilan sebelum daftar bulan dibaca. */
+export async function lockUserBudget(tx: DatabaseTransaction, userId: string) {
+  await tx.select({ id: users.id }).from(users).where(eq(users.id, userId)).for("no key update");
 }

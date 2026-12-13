@@ -266,6 +266,30 @@ describe.skipIf(!TEST_DATABASE_URL)("Penguncian aksi bersamaan (PostgreSQL)", ()
       expect(results.filter(Boolean)).toHaveLength(1);
       expect(await baseSalaries(month.id)).toHaveLength(1);
     });
+
+    it("mengubah bonus menjadi gaji pokok memicu konfirmasi SHOCK_DEFICIT saat Uang Bebas menjadi defisit", async () => {
+      const { month, category: free } = await seedMonth(2_000_000);
+      await db.delete(t.incomes).where(orm.eq(t.incomes.monthId, month.id));
+      const [bonus] = await db
+        .insert(t.incomes)
+        .values({ monthId: month.id, userId: USER_A, source: "Bonus", amount: 3_000_000, date: "2026-01-05", isBaseSalary: false })
+        .returning();
+
+      const spent = await txActions.createTransaction(expense(free.id, 2_500_000));
+      if (!spent.success) throw new Error(spent.error);
+
+      const blocked = await incomeActions.updateIncome({ incomeId: bonus.id, isBaseSalary: true, allowDeficit: false });
+      expect(blocked.success).toBe(false);
+      if (!blocked.success) {
+        expect(blocked.fieldErrors?.allowDeficit?.[0]).toBe("SHOCK_DEFICIT:500000");
+      }
+
+      const confirmed = await incomeActions.updateIncome({ incomeId: bonus.id, isBaseSalary: true, allowDeficit: true });
+      expect(confirmed.success).toBe(true);
+      if (confirmed.success) {
+        expect(confirmed.data.isBaseSalary).toBe(true);
+      }
+    });
   });
 
   describe("No 26: edit/tambah pos bersamaan dengan tutup buku", () => {

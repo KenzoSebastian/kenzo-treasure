@@ -3,8 +3,10 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV === "development";
 
 /**
- * Content Security Policy, masih `Report-Only` (audit No 50, Keputusan K4): pelanggaran hanya
- * muncul di console browser dan tidak memblokir apa pun, sampai terbukti aman untuk ditegakkan.
+ * Content Security Policy, masih `Report-Only` (audit No 50, Keputusan K4): tidak memblokir
+ * apa pun sampai terbukti aman untuk ditegakkan. Saat ini belum dipasang endpoint pelaporan
+ * (`report-to`/`report-uri`); penambahan endpoint laporan terkontrol masuk backlog sebelum
+ * enforcement karena browser dapat mengabaikan kebijakan Report-Only tanpa tujuan laporan.
  * - Script inline bawaan Next.js butuh `'unsafe-inline'` karena aplikasi tidak memakai nonce.
  *   `'unsafe-eval'` hanya untuk dev (dipakai React saat development).
  * - `img-src https:`: foto wishlist boleh berupa URL gambar dari situs lain.

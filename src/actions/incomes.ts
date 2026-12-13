@@ -54,6 +54,7 @@ async function checkShockDeficit(
     monthId: string;
     targetIncomeId: string;
     nextAmount?: number; // undefined bila income dihapus
+    nextIsBaseSalary?: boolean;
   }
 ): Promise<{ hasDeficit: boolean; shockDeficit: number }> {
   const { userId, monthId, targetIncomeId, nextAmount } = params;
@@ -113,7 +114,8 @@ async function checkShockDeficit(
     }
 
     newTotalIncome += effectiveAmount;
-    if (!inc.isBaseSalary) {
+    const isBaseSalary = inc.id === targetIncomeId ? params.nextIsBaseSalary ?? inc.isBaseSalary : inc.isBaseSalary;
+    if (!isBaseSalary) {
       newAdditionalIncomesSum += effectiveAmount;
     }
   }
@@ -455,14 +457,15 @@ export async function updateIncome(
 
       // Invarian SC-06: Shock Deficit Guard saat nominal pemasukan dikurangi
       if (
-        parsed.data.amount !== undefined &&
-        parsed.data.amount < current.amount
+        (parsed.data.amount ?? current.amount) < current.amount ||
+        (!current.isBaseSalary && parsed.data.isBaseSalary === true)
       ) {
         const { hasDeficit, shockDeficit } = await checkShockDeficit(tx, {
           userId,
           monthId: existingIncome.monthId,
           targetIncomeId: parsed.data.incomeId,
-          nextAmount: parsed.data.amount,
+          nextAmount: parsed.data.amount ?? current.amount,
+          nextIsBaseSalary: parsed.data.isBaseSalary,
         });
 
         if (hasDeficit && !parsed.data.allowDeficit) {

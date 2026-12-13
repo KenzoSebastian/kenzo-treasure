@@ -23,7 +23,6 @@ import {
   liabilities,
   budgetCategories,
   months,
-  incomes,
   transactions,
 } from "@/db/schema";
 import {
@@ -37,9 +36,12 @@ import {
   type DeleteLiabilityInput,
 } from "@/schemas/liability.schema";
 import { resolveCategoryIconKey } from "@/lib/category-icons";
-import { executeCategoryTransactionTx } from "@/lib/category-transaction-tx";
 import {
-  calculateDynamicFreedomBuffer,
+  executeCategoryTransactionTx,
+  getEffectiveFreeRemainingTx,
+  stripLiabilityRefTags,
+} from "@/lib/category-transaction-tx";
+import {
   calculateInstallmentDueThisCycle,
   formatRupiah,
 } from "@/lib/financial-calculations";
@@ -60,6 +62,7 @@ import {
   lockCategoriesWithLiability,
   lockOpenMonth,
   lockOpenMonthForUpdate,
+  lockUserBudget,
   lockOpenMonthsForUpdate,
 } from "@/lib/row-locks";
 import type { ActionResponse, LiabilityWithProgress } from "@/types";
@@ -67,49 +70,6 @@ import type { ActionResponse, LiabilityWithProgress } from "@/types";
 export { getLiabilities, getLiabilityById };
 
 type LiabilityTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
-/**
- * Helper internal: sisa kuota Uang Bebas riil sebuah bulan, memakai rumus yang sama
- * dengan Dashboard (`getMonthDetailById`): target pos + seluruh pemasukan non-gaji pokok
- * (`isBaseSalary = false`) lewat `calculateDynamicFreedomBuffer`, dikurangi transaksi aktif
- * di pos tersebut (audit No 21).
- *
- * Wajib dipanggil di dalam transaksi setelah baris pos Uang Bebas dikunci `FOR UPDATE`,
- * sehingga transaksi lain di pos itu tidak bisa menyelinap di antara baca dan tulis.
- */
-async function getEffectiveFreeRemainingTx(
-  tx: LiabilityTx,
-  freeCategory: { id: string; targetBudget: number },
-  monthId: string,
-  userId: string
-): Promise<number> {
-  const [monthIncomes, freeTransactions] = await Promise.all([
-    tx
-      .select({ amount: incomes.amount, isBaseSalary: incomes.isBaseSalary })
-      .from(incomes)
-      .where(and(eq(incomes.monthId, monthId), eq(incomes.userId, userId))),
-    tx
-      .select({ amount: transactions.amount })
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.categoryId, freeCategory.id),
-          eq(transactions.userId, userId),
-          eq(transactions.isDeleted, false)
-        )
-      ),
-  ]);
-
-  const additionalIncomes = monthIncomes
-    .filter((inc) => !inc.isBaseSalary)
-    .map((inc) => inc.amount);
-  const freeSpentSum = freeTransactions.reduce((sum, t) => sum + t.amount, 0);
-
-  return (
-    calculateDynamicFreedomBuffer(freeCategory.targetBudget, additionalIncomes) -
-    freeSpentSum
-  );
-}
 
 /**
  * Helper internal: memeriksa syarat dua lapis Uang Bebas pada bulan terbuka
@@ -169,6 +129,7 @@ async function lockLiabilityBudgetRows(
   userId: string,
   liabilityId: string
 ): Promise<void> {
+  await lockUserBudget(tx, userId);
   const openMonths = await lockOpenMonthsForUpdate(tx, userId);
   if (openMonths.length === 0) {
     await lockCategoriesWithLiability(tx, userId, [], liabilityId);
@@ -256,6 +217,7 @@ export async function createLiability(
     );
 
     const created = await db.transaction(async (tx) => {
+      await lockUserBudget(tx, userId);
       // Audit No 23: kunci bulan lebih dulu (`FOR UPDATE`, karena pos baru disisipkan dan kuota
       // Uang Bebas dipotong) sebelum pos Uang Bebas dikunci, sama dengan aksi pos lain.
       const targetMonth =
@@ -558,7 +520,9 @@ export async function recordInstallmentPayment(
             throw new Error("INSUFFICIENT_FREE_BUDGET_EXTRA");
           }
 
-          const paymentNote = description?.trim() || `Percepatan Cicilan ${existingLiability.name}`;
+          const paymentNote =
+            stripLiabilityRefTags(description ?? "") ||
+            `Percepatan Cicilan ${existingLiability.name}`;
           const txDesc = `${paymentNote} [ref:liability:${existingLiability.id}]`;
 
           // Catat transaksi di pos Uang Bebas / Tabungan
@@ -712,7 +676,8 @@ export async function recordInstallmentPayment(
           amount,
           date: txDate,
           description:
-            description?.trim() || `Cicilan ${existingLiability.name}`,
+            stripLiabilityRefTags(description ?? "") ||
+            `Cicilan ${existingLiability.name}`,
           method: method ?? "transfer",
         });
 

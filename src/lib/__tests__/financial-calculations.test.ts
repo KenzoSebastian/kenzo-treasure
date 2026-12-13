@@ -109,7 +109,18 @@ describe("Financial Calculation Engine & Icon Registry (Kenzo Treasury Invariant
         expect(parseRupiah(50000)).toBe(50000);
         // Input live: "12.000.000" dihapus satu digit tetap dibaca sebagai ribuan.
         expect(parseRupiah("12.000.00")).toBe(1200000);
+        expect(parseRupiah("500.00")).toBe(50000);
         expect(parseRupiah("DB")).toBe(0);
+      });
+
+      it("membedakan nominal tempelan bank pendek dengan mode pasted (Review B)", () => {
+        expect(parseRupiah("500.00", { pasted: true })).toBe(500);
+        expect(parseRupiah("1.50", { pasted: true })).toBe(1);
+        expect(parseRupiah("50.000", { pasted: true })).toBe(50000);
+        expect(parseRupiah("50000.00", { pasted: true })).toBe(50000);
+        expect(parseRupiah("50.000,00", { pasted: true })).toBe(50000);
+        // Mode ketik biasa tetap mempertahankan "1.00" saat menghapus digit dari "1.000".
+        expect(parseRupiah("1.00")).toBe(100);
       });
     });
   });

@@ -9,6 +9,10 @@
 import { beforeAll, beforeEach, describe, expect, it, mock } from "bun:test";
 import { getJakartaToday } from "@/lib/month-cycle";
 import {
+  AI_REVIEW_DAILY_PROVIDER_ATTEMPTS,
+  resetAiProviderAttempts,
+} from "@/lib/ai/review-quota";
+import {
   TEST_DATABASE_URL,
   USER_A,
   USER_B,
@@ -72,6 +76,7 @@ describe.skipIf(!TEST_DATABASE_URL)("Kuota evaluasi AI (PostgreSQL)", () => {
 
   beforeEach(async () => {
     await resetTestUsers();
+    resetAiProviderAttempts();
     gemini.enabled = true;
     gemini.calls = 0;
     gemini.respond = async () => ({ text: validAnswer });
@@ -195,5 +200,26 @@ describe.skipIf(!TEST_DATABASE_URL)("Kuota evaluasi AI (PostgreSQL)", () => {
     expect(result.success).toBe(false);
     expect(gemini.calls).toBe(0);
     expect(await quota()).toEqual({ count: 2, windowStart: "2099-01-01" });
+  });
+
+  it("plafon percobaan provider membatasi retry jawaban invalid sambil menjaga refund K3", async () => {
+    const { month } = await seedMonth();
+    gemini.respond = async () => ({ text: "bukan json" });
+
+    for (let i = 0; i < AI_REVIEW_DAILY_PROVIDER_ATTEMPTS; i++) {
+      const failed = await reviewActions.generateMonthlyReview(month.id);
+      expect(failed.success).toBe(false);
+    }
+
+    expect(gemini.calls).toBe(AI_REVIEW_DAILY_PROVIDER_ATTEMPTS);
+    expect((await quota()).count).toBe(0);
+
+    const blocked = await reviewActions.generateMonthlyReview(month.id);
+    expect(blocked.success).toBe(false);
+    if (!blocked.success) {
+      expect(blocked.error).toContain("Terlalu banyak percobaan Evaluasi AI");
+    }
+    expect(gemini.calls).toBe(AI_REVIEW_DAILY_PROVIDER_ATTEMPTS);
+    expect((await quota()).count).toBe(0);
   });
 });

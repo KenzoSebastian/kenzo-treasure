@@ -599,19 +599,35 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
       // Tanpa clientId (bukan dari antrean perangkat) tetap ditolak seperti biasa.
       expect((await offline("2026-02-10")).success).toBe(false);
 
-      const relocated = await offline("2026-02-10", crypto.randomUUID());
+      const relocatedClientId = crypto.randomUUID();
+      const relocated = await offline("2026-02-10", relocatedClientId);
       if (!relocated.success) throw new Error(relocated.error);
       expect(relocated.data.categoryId).toBe(februaryFree.id);
       // U4: perangkat diberi nama bulan tujuan untuk toast "dicatat di bulan X".
       expect(relocated.data.relocatedToMonth).toBe("Februari 2026");
 
+      // Pengiriman ulang idempoten setelah relokasi harus tetap menyertakan nama bulan tujuan.
+      const relocatedRetry = await offline("2026-02-10", relocatedClientId);
+      if (!relocatedRetry.success) throw new Error(relocatedRetry.error);
+      expect(relocatedRetry.data.id).toBe(relocated.data.id);
+      expect(relocatedRetry.data.relocatedToMonth).toBe("Februari 2026");
+
+      const directClientId = crypto.randomUUID();
       const direct = await txActions.createTransaction({
         ...expense(februaryFree.id, 10_000),
         date: "2026-02-11",
-        clientId: crypto.randomUUID(),
+        clientId: directClientId,
       });
       if (!direct.success) throw new Error(direct.error);
       expect(direct.data.relocatedToMonth).toBeUndefined();
+
+      const directRetry = await txActions.createTransaction({
+        ...expense(februaryFree.id, 10_000),
+        date: "2026-02-11",
+        clientId: directClientId,
+      });
+      if (!directRetry.success) throw new Error(directRetry.error);
+      expect(directRetry.data.relocatedToMonth).toBeUndefined();
 
       // Tidak ada siklus terbuka yang memuat tanggalnya: tetap gagal dengan pesan rentang.
       const orphan = await offline("2026-06-10", crypto.randomUUID());

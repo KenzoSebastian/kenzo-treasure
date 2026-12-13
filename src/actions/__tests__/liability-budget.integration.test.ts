@@ -23,6 +23,7 @@ describe.skipIf(!TEST_DATABASE_URL)("F4 — pembayaran cicilan dan alokasi pos",
   let liability: typeof import("../liabilities");
   let transaction: typeof import("../transactions");
   let categories: typeof import("../categories");
+  let months: typeof import("../months");
 
   beforeAll(async () => {
     const env = await setupIntegrationDb();
@@ -31,6 +32,7 @@ describe.skipIf(!TEST_DATABASE_URL)("F4 — pembayaran cicilan dan alokasi pos",
     liability = await import("../liabilities");
     transaction = await import("../transactions");
     categories = await import("../categories");
+    months = await import("../months");
   });
   beforeEach(resetTestUsers);
 
@@ -186,5 +188,79 @@ describe.skipIf(!TEST_DATABASE_URL)("F4 — pembayaran cicilan dan alokasi pos",
     expect(await category(linked.id)).toMatchObject({ name: "Laptop kantor", targetBudget: 200_000 });
     expect((await category(free.id)).targetBudget).toBe(1_800_000);
     expect(await debtRow(debt.id)).toMatchObject({ name: "Laptop kantor", isSettled: true, paidAmount: 300_000 });
+  });
+
+  it("Undo Bayar Ekstra ditolak jika sisa Uang Bebas sudah tidak mencukupi", async () => {
+    const { month, category: free } = await seedMonth();
+    const debt = await createDebt(month.id, "Laptop", 200_000);
+    data(await pay(debt.id, month.id, 200_000, true));
+    const [payment] = await db.select().from(t.transactions);
+    data(await transaction.softDeleteTransaction(payment.id));
+
+    // Target Uang Bebas tinggal 1.800.000; habiskan 1.700.000 sehingga sisa 100.000 < 200.000.
+    data(await transaction.createTransaction(expense(free.id, 1_700_000)));
+
+    const undo = await transaction.restoreTransaction(payment.id);
+    expect(undo).toMatchObject({ success: false, error: expect.stringContaining("Uang Bebas tidak cukup") });
+    const [paymentAfter] = await db.select().from(t.transactions).where(eq(t.transactions.id, payment.id));
+    expect(paymentAfter.isDeleted).toBe(true);
+    expect((await debtRow(debt.id)).paidAmount).toBe(0);
+  });
+
+  it("createMonthlyCycle serentak dengan updateLiability memakai nominal cicilan konsisten di bulan baru", async () => {
+    const { month: jan } = await seedMonth();
+    const debt = data(await liability.createLiability({
+      monthId: jan.id, name: "Laptop", icon: "credit-card",
+      totalAmount: 1_000_000, monthlyPayment: 200_000, paidAmount: 0, addToCurrentMonthBudget: true,
+    }));
+
+    const [createdMonth, updatedDebt] = await Promise.all([
+      months.createMonthlyCycle({
+        year: 2026, monthIndex: 2, baseSalary: 2_000_000, rolloverSavings: true, allowUnclosedPrevious: true,
+      }),
+      liability.updateLiability({ liabilityId: debt.id, monthlyPayment: 350_000 }),
+    ]);
+
+    const feb = data(createdMonth);
+    expect(data(updatedDebt).monthlyPayment).toBe(350_000);
+    const febCats = await db.select({
+      liabilityId: t.budgetCategories.liabilityId,
+      group: t.budgetCategories.group,
+      targetBudget: t.budgetCategories.targetBudget,
+    }).from(t.budgetCategories).where(eq(t.budgetCategories.monthId, feb.monthId));
+
+    expect(febCats.find((c) => c.liabilityId === debt.id)?.targetBudget).toBe(350_000);
+    expect(febCats.find((c) => c.group === "uang_bebas_tabungan")?.targetBudget).toBe(1_650_000);
+  });
+
+  it("Undo belanja biasa pada pos sementara bertarget nol tetap berhasil setelah reorderCategories", async () => {
+    const { month, category: free } = await seedMonth();
+    const jajan = data(await categories.addCustomCategory({
+      monthId: month.id, name: "Jajan", icon: "wallet", group: "kebutuhan",
+      targetBudget: 100_000, isTemporary: false, sortOrder: 0,
+    }));
+    const spent = data(await transaction.createTransaction(expense(jajan.id, 40_000)));
+    data(await categories.deleteCategory({ categoryId: jajan.id, mode: "deactivate_next_month" }));
+    data(await transaction.softDeleteTransaction(spent.id));
+    data(await categories.reorderCategories([jajan.id, free.id]));
+
+    const restored = data(await transaction.restoreTransaction(spent.id));
+    expect(restored.isDeleted).toBe(false);
+  });
+
+  it("tag [ref:liability:...] pada deskripsi transaksi biasa dihapus dan tidak mengubah saldo utang", async () => {
+    const { month, category: free } = await seedMonth();
+    const debt = await createDebt(month.id, "Laptop", 200_000);
+
+    const saved = data(await transaction.createTransaction({
+      ...expense(free.id, 50_000),
+      description: `Kopi [ref:liability:${debt.id}]`,
+    }));
+    expect(saved.description).toBe("Kopi");
+
+    data(await transaction.softDeleteTransaction(saved.id));
+    expect((await debtRow(debt.id)).paidAmount).toBe(0);
+    data(await transaction.restoreTransaction(saved.id));
+    expect((await debtRow(debt.id)).paidAmount).toBe(0);
   });
 });

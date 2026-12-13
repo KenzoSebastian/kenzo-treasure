@@ -40,7 +40,11 @@ import {
   type RestoreTransactionInput,
 } from "@/schemas/transaction.schema";
 import { isConnectionError } from "@/lib/connection-error";
-import { executeCategoryTransactionTx } from "@/lib/category-transaction-tx";
+import {
+  executeCategoryTransactionTx,
+  getEffectiveFreeRemainingTx,
+  stripLiabilityRefTags,
+} from "@/lib/category-transaction-tx";
 import { formatRupiah } from "@/lib/financial-calculations";
 import {
   describeCycleDateError,
@@ -129,6 +133,17 @@ export async function createTransaction(
       };
     }
 
+    const cleanDescription = stripLiabilityRefTags(parsed.data.description);
+    if (!cleanDescription) {
+      return {
+        success: false,
+        error: "Keterangan transaksi tidak boleh kosong.",
+        fieldErrors: {
+          description: ["Keterangan transaksi tidak boleh kosong."],
+        },
+      };
+    }
+
     const userId = await resolveAuthenticatedUserId(explicitUserId);
     if (!userId) {
       return {
@@ -154,7 +169,42 @@ export async function createTransaction(
         )
         .limit(1);
       if (alreadySaved) {
-        return { success: true, data: alreadySaved };
+        let relocatedToMonth: string | undefined;
+        if (alreadySaved.categoryId !== parsed.data.categoryId) {
+          const [[savedCat], [originCat]] = await Promise.all([
+            db
+              .select({ monthId: months.id, monthName: months.name })
+              .from(budgetCategories)
+              .innerJoin(months, eq(budgetCategories.monthId, months.id))
+              .where(
+                and(
+                  eq(budgetCategories.id, alreadySaved.categoryId),
+                  eq(months.userId, userId)
+                )
+              )
+              .limit(1),
+            db
+              .select({ monthId: months.id })
+              .from(budgetCategories)
+              .innerJoin(months, eq(budgetCategories.monthId, months.id))
+              .where(
+                and(
+                  eq(budgetCategories.id, parsed.data.categoryId),
+                  eq(months.userId, userId)
+                )
+              )
+              .limit(1),
+          ]);
+          if (savedCat && (!originCat || savedCat.monthId !== originCat.monthId)) {
+            relocatedToMonth = savedCat.monthName;
+          }
+        }
+        return {
+          success: true,
+          data: relocatedToMonth
+            ? { ...alreadySaved, relocatedToMonth }
+            : alreadySaved,
+        };
       }
     }
 
@@ -230,7 +280,7 @@ export async function createTransaction(
         categoryId: targetCategory.categoryId,
         amount: parsed.data.amount,
         date: parsed.data.date,
-        description: parsed.data.description,
+        description: cleanDescription,
         method: parsed.data.method,
         transactionId: parsed.data.clientId,
       });
@@ -424,38 +474,6 @@ export async function softDeleteTransaction(
    3. SERVER ACTION: restoreTransaction (Undo Action)
    ══════════════════════════════════════════════════════════════════════════════ */
 
-/**
- * Audit U2: pos yang kuotanya sudah dilepas ke Uang Bebas SETELAH transaksi ini dihapus.
- *
- * `deleteLiability` melepas tautan pos cicilan yang hanya berisi transaksi terhapus, lalu
- * mengembalikan seluruh kuotanya ke Uang Bebas (target pos jadi 0). Memulihkan pembayaran lama ke
- * pos itu membuat belanjanya aktif lagi tanpa kuota, padahal kuotanya sudah ikut menambah Uang
- * Bebas: uang yang sama terhitung dua kali. Ciri pos seperti itu: tidak tertaut utang, sementara,
- * target 0, bukan Uang Bebas, dan diubah sesudah transaksinya dihapus (`updatedAt` pos lebih baru).
- *
- * Syarat waktu menjaga alur yang sah: pos yang sudah dinonaktifkan lebih dulu (target 0) lalu
- * salah satu transaksinya dihapus dan di-Undo tetap boleh dipulihkan, karena pelepasan kuotanya
- * tidak bergantung pada transaksi yang dihapus itu.
- */
-function isQuotaReleasedAfterDeletion(
-  category: {
-    liabilityId: string | null;
-    group: string;
-    isTemporary: boolean;
-    targetBudget: number;
-    updatedAt: Date;
-  },
-  deletedAt: Date
-): boolean {
-  return (
-    category.liabilityId === null &&
-    category.group !== "uang_bebas_tabungan" &&
-    category.isTemporary &&
-    category.targetBudget === 0 &&
-    category.updatedAt.getTime() >= deletedAt.getTime()
-  );
-}
-
 /** Dilempar di dalam transaksi DB agar rollback, lalu diubah jadi pesan untuk pengguna. */
 class RestoreOverpaymentError extends Error {
   readonly liabilityName: string;
@@ -506,9 +524,20 @@ export async function restoreTransaction(
 
       const { category, txRow } = existing;
       const targetLiabilityId = paymentLiabilityId(category.liabilityId, txRow.description);
-      // Riwayat lama yang sudah terlepas sebelum referensi pembayaran disimpan.
-      if (!targetLiabilityId && isQuotaReleasedAfterDeletion(category, txRow.updatedAt)) {
-        throw new Error("CATEGORY_QUOTA_RELEASED");
+      // Kunci pos Uang Bebas sebelum baris `liabilities` (urutan `months` → `budget_categories` → `liabilities`),
+      // lalu pastikan utangnya masih ada sebelum mengecek kecukupan sisa Uang Bebas.
+      const free =
+        targetLiabilityId && category.group === "uang_bebas_tabungan"
+          ? (
+              await tx
+                .select()
+                .from(budgetCategories)
+                .where(eq(budgetCategories.id, category.id))
+                .for("update")
+            )[0]
+          : null;
+      if (targetLiabilityId && category.group === "uang_bebas_tabungan" && !free) {
+        throw new Error("NOT_FOUND");
       }
 
       // Audit No 5: kunci dan cek cicilan SEBELUM transaksi dipulihkan. Setelah transaksi
@@ -528,6 +557,11 @@ export async function restoreTransaction(
         : [];
 
       if (targetLiabilityId && !liabilityRow) throw new Error("PAYMENT_LIABILITY_DELETED");
+
+      if (free) {
+        const remaining = await getEffectiveFreeRemainingTx(tx, free, free.monthId, userId);
+        if (remaining < txRow.amount) throw new Error("INSUFFICIENT_FREE_BUDGET");
+      }
 
       const nextPaid = liabilityRow
         ? liabilityRow.paidAmount + existing.txRow.amount
@@ -588,11 +622,11 @@ export async function restoreTransaction(
     if (err instanceof Error && err.message === "PAYMENT_LIABILITY_DELETED") {
       return { success: false, error: "Pembayaran tidak bisa dipulihkan karena utangnya sudah dihapus." };
     }
-    if (err instanceof Error && err.message === "CATEGORY_QUOTA_RELEASED") {
+    if (err instanceof Error && err.message === "INSUFFICIENT_FREE_BUDGET") {
       return {
         success: false,
         error:
-          "Transaksi ini tidak bisa dipulihkan karena utang atau posnya sudah dihapus dan kuotanya sudah dikembalikan ke Uang Bebas.",
+          "Sisa Uang Bebas tidak cukup untuk memulihkan pembayaran ekstra ini.",
       };
     }
     console.error("Gagal memulihkan transaksi (Undo):", err);

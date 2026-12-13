@@ -54,7 +54,7 @@ import {
   getAllMonths,
 } from "@/lib/queries/months";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
-import { lockSavingsAccount } from "@/lib/row-locks";
+import { lockSavingsAccount, lockUserBudget } from "@/lib/row-locks";
 import type { ActionResponse } from "@/types";
 
 export { getActiveMonth, getAllMonths };
@@ -197,6 +197,7 @@ export async function createMonthlyCycle(
     }
 
     const result = await db.transaction(async (tx) => {
+      await lockUserBudget(tx, resolvedUserId);
       // Baca defaultBaseSalary pengguna jika baseSalary belum dispesifikasikan
       let resolvedBaseSalary = explicitBaseSalary;
       if (resolvedBaseSalary === undefined) {
