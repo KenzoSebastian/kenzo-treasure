@@ -12,6 +12,7 @@
  */
 
 import { z } from "zod";
+import { MAX_RUPIAH_AMOUNT, MAX_RUPIAH_MESSAGE } from "./money";
 
 /**
  * Validasi kelompok pos anggaran.
@@ -45,6 +46,7 @@ export const createCategorySchema = z.object({
   targetBudget: z.coerce
     .number({ message: "Target anggaran wajib diisi" })
     .int({ message: "Target anggaran harus berupa integer bulat" })
+    .max(MAX_RUPIAH_AMOUNT, { message: MAX_RUPIAH_MESSAGE })
     .min(0, { message: "Target anggaran tidak boleh bernilai negatif" }),
   liabilityId: z
     .string()
@@ -65,6 +67,7 @@ export const updateCategoryTargetSchema = z.object({
   targetBudget: z.coerce
     .number({ message: "Target anggaran wajib diisi" })
     .int({ message: "Target anggaran harus berupa integer bulat" })
+    .max(MAX_RUPIAH_AMOUNT, { message: MAX_RUPIAH_MESSAGE })
     .min(0, { message: "Target anggaran tidak boleh bernilai negatif" }),
 });
 
@@ -86,6 +89,7 @@ export const updateCategorySchema = z.object({
   targetBudget: z.coerce
     .number()
     .int({ message: "Target anggaran harus berupa integer bulat" })
+    .max(MAX_RUPIAH_AMOUNT, { message: MAX_RUPIAH_MESSAGE })
     .min(0, { message: "Target anggaran tidak boleh bernilai negatif" })
     .optional(),
   liabilityId: z

@@ -10,11 +10,13 @@
  */
 
 import { z } from "zod";
+import { MAX_RUPIAH_AMOUNT, MAX_RUPIAH_MESSAGE } from "./money";
 
 export const transferEmergencyFundSchema = z.object({
   amount: z.coerce
     .number({ message: "Nominal transfer wajib diisi" })
     .int({ message: "Nominal transfer harus berupa integer bulat tanpa desimal" })
+    .max(MAX_RUPIAH_AMOUNT, { message: MAX_RUPIAH_MESSAGE })
     .positive({ message: "Nominal transfer harus lebih besar dari Rp 0" }),
   allowOverTarget: z.boolean().optional().default(false),
 });
@@ -23,6 +25,7 @@ export const updateEmergencyTargetSchema = z.object({
   targetAmount: z.coerce
     .number({ message: "Target dana darurat wajib diisi" })
     .int({ message: "Target dana darurat harus berupa integer bulat" })
+    .max(MAX_RUPIAH_AMOUNT, { message: MAX_RUPIAH_MESSAGE })
     .min(0, { message: "Target dana darurat tidak boleh bernilai negatif" }),
 });
 

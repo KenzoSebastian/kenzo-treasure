@@ -17,7 +17,7 @@
  * 3. `updateLiability`: Memperbarui parameter cicilan & menyinkronkan pos bulan aktif.
  */
 
-import { eq, and, desc, count, sql } from "drizzle-orm";
+import { eq, and, desc, count, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   liabilities,
@@ -56,7 +56,12 @@ import {
   enrichLiabilityWithProgress,
 } from "@/lib/queries/liabilities";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
-import { lockOpenMonth } from "@/lib/row-locks";
+import {
+  lockCategoriesWithLiability,
+  lockOpenMonth,
+  lockOpenMonthForUpdate,
+  lockOpenMonthsForUpdate,
+} from "@/lib/row-locks";
 import type { ActionResponse, LiabilityWithProgress } from "@/types";
 
 export { getLiabilities, getLiabilityById };
@@ -148,6 +153,64 @@ async function verifyAndLockFreeBudgetForLiability(
   return freeCategory;
 }
 
+/**
+ * Helper internal (audit No 23): kunci untuk aksi yang mengubah pos cicilan dan pos Uang Bebas
+ * sebuah utang di semua bulan terbuka (`updateLiability`, `deleteLiability`).
+ *
+ * Urutan: semua bulan terbuka `FOR UPDATE` (urut ID) → pos cicilan utang ini + pos Uang Bebas di
+ * bulan-bulan tempat pos itu berada (urut ID) → baru kemudian baris utang oleh pemanggil.
+ * Tanpa kunci bulan, aksi ini mengunci pos cicilan lalu pos Uang Bebas, sedangkan `deleteCategory`
+ * mengunci bulan lalu semua pos bulan itu urut `sortOrder`; keduanya bisa saling menunggu.
+ * `FOR UPDATE` (bukan `FOR SHARE`) karena aksi ini mengubah kuota pos: pencatatan dan Bayar
+ * Cicilan di bulan-bulan itu menunggu sampai selesai, bukan membaca kuota setengah jadi.
+ */
+async function lockLiabilityBudgetRows(
+  tx: LiabilityTx,
+  userId: string,
+  liabilityId: string
+): Promise<void> {
+  const openMonths = await lockOpenMonthsForUpdate(tx, userId);
+  if (openMonths.length === 0) {
+    await lockCategoriesWithLiability(tx, userId, [], liabilityId);
+    return;
+  }
+
+  const linkedMonthIds = [
+    ...new Set(
+      (
+        await tx
+          .select({ monthId: budgetCategories.monthId })
+          .from(budgetCategories)
+          .where(
+            and(
+              eq(budgetCategories.liabilityId, liabilityId),
+              inArray(
+                budgetCategories.monthId,
+                openMonths.map((month) => month.id)
+              )
+            )
+          )
+      ).map((row) => row.monthId)
+    ),
+  ];
+  const freeCategoryIds =
+    linkedMonthIds.length > 0
+      ? (
+          await tx
+            .select({ id: budgetCategories.id })
+            .from(budgetCategories)
+            .where(
+              and(
+                inArray(budgetCategories.monthId, linkedMonthIds),
+                eq(budgetCategories.group, "uang_bebas_tabungan")
+              )
+            )
+        ).map((row) => row.id)
+      : [];
+
+  await lockCategoriesWithLiability(tx, userId, freeCategoryIds, liabilityId);
+}
+
 /* ══════════════════════════════════════════════════════════════════════════════
    1. SERVER ACTION: createLiability
    ══════════════════════════════════════════════════════════════════════════════ */
@@ -188,7 +251,22 @@ export async function createLiability(
     const isSettled = paidAmount >= totalAmount;
     const normalizedIcon = resolveCategoryIconKey(icon, "pos_wajib", "liability");
 
+    const allocatesToMonth = Boolean(
+      monthId && addToCurrentMonthBudget && !isSettled
+    );
+
     const created = await db.transaction(async (tx) => {
+      // Audit No 23: kunci bulan lebih dulu (`FOR UPDATE`, karena pos baru disisipkan dan kuota
+      // Uang Bebas dipotong) sebelum pos Uang Bebas dikunci, sama dengan aksi pos lain.
+      const targetMonth =
+        allocatesToMonth && monthId
+          ? await lockOpenMonthForUpdate(tx, monthId, userId)
+          : null;
+
+      const freeCategory = targetMonth
+        ? await verifyAndLockFreeBudgetForLiability(tx, targetMonth.id, userId, monthlyPayment)
+        : null;
+
       const [inserted] = await tx
         .insert(liabilities)
         .values({
@@ -205,27 +283,7 @@ export async function createLiability(
         .returning();
 
       // Jika diminta mengalokasikan langsung ke bulan berjalan yang terbuka
-      if (monthId && addToCurrentMonthBudget && !isSettled) {
-        const [targetMonth] = await tx
-          .select()
-          .from(months)
-          .where(and(eq(months.id, monthId), eq(months.userId, userId)))
-          .limit(1);
-
-        if (!targetMonth) {
-          throw new Error("MONTH_NOT_FOUND");
-        }
-        if (targetMonth.isClosed) {
-          throw new Error("MONTH_CLOSED");
-        }
-
-        const freeCategory = await verifyAndLockFreeBudgetForLiability(
-          tx,
-          targetMonth.id,
-          userId,
-          monthlyPayment
-        );
-
+      if (targetMonth && freeCategory) {
         await tx
           .update(budgetCategories)
           .set({
@@ -357,7 +415,33 @@ export async function recordInstallmentPayment(
     const updatedRecord = await db.transaction(async (tx) => {
       // Jalur terintegrasi bulan berjalan (sinkron ke transactions + budget_categories)
       {
-        const targetMonth = await lockOpenMonth(tx, monthId, userId);
+        // Audit No 23: urutan kunci bulan → pos → utang, sama dengan `createTransaction`.
+        // Dulu utang dikunci sebelum pos, sehingga Bayar Cicilan dan pencatatan belanja ke pos
+        // cicilan yang bersamaan saling menunggu (deadlock).
+        //
+        // Kekuatan kunci bulan ditentukan dari pos cicilan bulan ini (dibaca tanpa kunci):
+        // - Belum ada pos: aksi ini menyisipkan pos baru dan memotong kuota Uang Bebas (perubahan
+        //   struktur), jadi butuh `FOR UPDATE` agar dua pembayaran pertama yang bersamaan tidak
+        //   sama-sama membuat pos.
+        // - Sudah ada pos, atau Bayar Ekstra: cukup `FOR SHARE`. Pembayaran boleh berjalan
+        //   berdampingan dengan pencatatan lain dan antre di kunci pos.
+        const [linkedRef] = isExtraPayment
+          ? []
+          : await tx
+              .select({ id: budgetCategories.id })
+              .from(budgetCategories)
+              .where(
+                and(
+                  eq(budgetCategories.monthId, monthId),
+                  eq(budgetCategories.liabilityId, liabilityId)
+                )
+              )
+              .limit(1);
+        const createsCategory = !isExtraPayment && !linkedRef;
+
+        const targetMonth = createsCategory
+          ? await lockOpenMonthForUpdate(tx, monthId, userId)
+          : await lockOpenMonth(tx, monthId, userId);
 
         const cycle = await getMonthCycle(tx, userId, targetMonth);
         const txDate = date ?? resolveDefaultCycleDate(cycle);
@@ -365,6 +449,57 @@ export async function recordInstallmentPayment(
         if (!isDateWithinMonthCycle(txDate, cycle)) {
           throw new Error("INVALID_CYCLE_DATE");
         }
+
+        // Pos yang akan disentuh, dibaca ulang setelah bulan terkunci: pos Uang Bebas untuk
+        // Bayar Ekstra dan pos baru, atau pos cicilan bulan ini.
+        const findFreeCategoryId = async () => {
+          const [freeRef] = await tx
+            .select({ id: budgetCategories.id })
+            .from(budgetCategories)
+            .where(
+              and(
+                eq(budgetCategories.monthId, targetMonth.id),
+                eq(budgetCategories.group, "uang_bebas_tabungan")
+              )
+            )
+            .limit(1);
+          if (!freeRef) throw new Error("FREE_CATEGORY_NOT_FOUND");
+          return freeRef.id;
+        };
+        let pivotCategoryId: string;
+        if (isExtraPayment) {
+          pivotCategoryId = await findFreeCategoryId();
+        } else {
+          const [linkedNow] = await tx
+            .select({ id: budgetCategories.id })
+            .from(budgetCategories)
+            .where(
+              and(
+                eq(budgetCategories.monthId, targetMonth.id),
+                eq(budgetCategories.liabilityId, liabilityId)
+              )
+            )
+            .limit(1);
+          if (linkedNow) {
+            pivotCategoryId = linkedNow.id;
+          } else if (createsCategory) {
+            pivotCategoryId = await findFreeCategoryId();
+          } else {
+            // Pos cicilan hilang setelah dibaca: hanya terjadi bila utangnya baru saja dihapus
+            // (`deleteCategory` menolak pos yang tertaut utang). Kunci `FOR SHARE` tidak cukup
+            // untuk membuat pos baru, jadi laporkan utangnya tidak ditemukan.
+            throw new Error("NOT_FOUND");
+          }
+        }
+
+        // Pos dikunci sebelum utang. Semua pos utang ini ikut dikunci karena pelunasan mengubah
+        // `isTemporary` seluruh pos tersebut (lihat `lockCategoriesWithLiability`).
+        await lockCategoriesWithLiability(
+          tx,
+          userId,
+          [pivotCategoryId],
+          liabilityId
+        );
 
         const [existingLiability] = await tx
           .select()
@@ -423,9 +558,8 @@ export async function recordInstallmentPayment(
             throw new Error("INSUFFICIENT_FREE_BUDGET_EXTRA");
           }
 
-          const txDesc =
-            description?.trim() ||
-            `Percepatan Cicilan ${existingLiability.name} [ref:liability:${existingLiability.id}]`;
+          const paymentNote = description?.trim() || `Percepatan Cicilan ${existingLiability.name}`;
+          const txDesc = `${paymentNote} [ref:liability:${existingLiability.id}]`;
 
           // Catat transaksi di pos Uang Bebas / Tabungan
           await tx.insert(transactions).values({
@@ -711,6 +845,9 @@ export async function updateLiability(
     }
 
     const updated = await db.transaction(async (tx) => {
+      // Audit No 23: bulan → pos → utang. Lihat `lockLiabilityBudgetRows`.
+      await lockLiabilityBudgetRows(tx, userId, parsed.data.liabilityId);
+
       const [existing] = await tx
         .select()
         .from(liabilities)
@@ -813,7 +950,15 @@ export async function updateLiability(
           );
         const spent = Number(spentRes?.totalSpent ?? 0);
 
-        if (nextIsSettled) {
+        if (nextIsSettled && !isFinancialChange) {
+          // Audit U2: utang sudah lunas dan yang berubah hanya nama/ikon. Kuota pos tidak boleh
+          // dilepas ke Uang Bebas di sini. Pelepasan kuota hanya terjadi saat angka utangnya
+          // berubah (misal ditandai lunas), bukan setiap kali utang lunas disimpan ulang.
+          await tx
+            .update(budgetCategories)
+            .set({ name: nextName, icon: nextIcon, updatedAt: new Date() })
+            .where(eq(budgetCategories.id, linkedCat.id));
+        } else if (nextIsSettled) {
           // Invarian SC-12: Jika cicilan lunas di bulan aktif, realokasi kuota yang belum terpakai ke Uang Bebas
           const unspent = Math.max(0, linkedCat.targetBudget - spent);
 
@@ -1008,6 +1153,9 @@ export async function deleteLiability(
     }
 
     const result = await db.transaction(async (tx) => {
+      // Audit No 23: bulan → pos → utang. Lihat `lockLiabilityBudgetRows`.
+      await lockLiabilityBudgetRows(tx, userId, parsed.data.liabilityId);
+
       const [existing] = await tx
         .select()
         .from(liabilities)
@@ -1039,6 +1187,22 @@ export async function deleteLiability(
             eq(months.isClosed, false)
           )
         );
+
+      // Setelah FK pos dilepas, Undo tetap perlu mengenali pembayaran yang sudah
+      // dibatalkan. Simpan referensi yang juga dipakai Bayar Ekstra pada riwayat itu.
+      const linkedCategoryIds = tx
+        .select({ id: budgetCategories.id })
+        .from(budgetCategories)
+        .innerJoin(months, eq(months.id, budgetCategories.monthId))
+        .where(and(eq(budgetCategories.liabilityId, existing.id), eq(months.userId, userId)));
+      await tx
+        .update(transactions)
+        .set({ description: sql`${transactions.description} || ${` [ref:liability:${existing.id}]`}` })
+        .where(and(
+          inArray(transactions.categoryId, linkedCategoryIds),
+          eq(transactions.userId, userId),
+          eq(transactions.isDeleted, true)
+        ));
 
       let reallocatedAmount = 0;
       let removedLinkedCategoriesCount = 0;

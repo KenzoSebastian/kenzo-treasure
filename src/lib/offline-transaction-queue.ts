@@ -14,10 +14,14 @@
  *   tetap `pending` dan dicoba lagi.
  * - Penolakan server (misal bulan sudah ditutup) TIDAK menghapus catatan; statusnya
  *   menjadi `failed` sampai pengguna mencoba lagi atau menghapusnya sendiri.
+ * - Catatan yang tidak lolos validasi perangkat (misal nominal di atas batas baru Rp 2 miliar,
+ *   audit No 20) gagal permanen: tampil `failed` beserta pesan validasinya dan tidak pernah
+ *   dikirim, termasuk saat "Coba lagi", karena server pasti menolaknya.
  */
 
 import {
   createTransactionSchema,
+  transactionMethodSchema,
   type CreateTransactionInput,
 } from "@/schemas/transaction.schema";
 
@@ -35,6 +39,11 @@ export interface QueuedTransaction {
   queuedAt: number;
   status: "pending" | "failed";
   error?: string;
+  /**
+   * `true` bila payload tidak lolos `createTransactionSchema`. Isinya hanya untuk ditampilkan
+   * dan dihapus pengguna; `flushQueue` tidak pernah mengirimnya.
+   */
+  invalid?: boolean;
 }
 
 type QueueStorage = Pick<
@@ -150,7 +159,15 @@ export function readQueue(
     try {
       const raw = JSON.parse(storage.getItem(key) ?? "null");
       const parsed = createTransactionSchema.safeParse(raw?.payload);
-      if (!parsed.success || !parsed.data.clientId) continue;
+      if (!parsed.success) {
+        // Audit No 20: dulu entri seperti ini dilewati diam-diam, sehingga transaksi lama di atas
+        // batas nominal baru hilang dari daftar tapi tetap tertinggal di localStorage. Tampilkan
+        // sebagai gagal agar pengguna melihat alasannya dan bisa menghapusnya.
+        const invalidItem = toInvalidItem(raw, parsed.error.issues[0]?.message);
+        if (invalidItem) items.push(invalidItem);
+        continue;
+      }
+      if (!parsed.data.clientId) continue;
       items.push({
         payload: { ...parsed.data, clientId: parsed.data.clientId },
         queuedAt: Number(raw.queuedAt) || 0,
@@ -163,6 +180,39 @@ export function readQueue(
   }
 
   return items.sort((a, b) => a.queuedAt - b.queuedAt);
+}
+
+/**
+ * Menyusun entri gagal permanen dari catatan yang tidak lolos validasi. Mengembalikan `null`
+ * untuk catatan yang benar-benar rusak (bukan objek atau tanpa `clientId`): tanpa `clientId`
+ * entri tidak bisa dihapus lewat `removeQueuedTransactions`, jadi tetap dilewati.
+ */
+function toInvalidItem(
+  raw: unknown,
+  message: string | undefined
+): QueuedTransaction | null {
+  if (!raw || typeof raw !== "object") return null;
+  const record = raw as { payload?: unknown; queuedAt?: unknown };
+  if (!record.payload || typeof record.payload !== "object") return null;
+  const payload = record.payload as Record<string, unknown>;
+  if (typeof payload.clientId !== "string" || !payload.clientId) return null;
+
+  const amount = Number(payload.amount);
+  return {
+    payload: {
+      clientId: payload.clientId,
+      categoryId: typeof payload.categoryId === "string" ? payload.categoryId : "",
+      amount: Number.isFinite(amount) ? amount : 0,
+      date: typeof payload.date === "string" ? payload.date : "",
+      description:
+        typeof payload.description === "string" ? payload.description : "",
+      method: transactionMethodSchema.safeParse(payload.method).data ?? "qris",
+    },
+    queuedAt: Number(record.queuedAt) || 0,
+    status: "failed",
+    error: message ?? "Data transaksi tidak valid.",
+    invalid: true,
+  };
 }
 
 export function removeQueuedTransactions(
@@ -197,6 +247,7 @@ export async function flushQueue(
   if (!storage) return result;
 
   for (const item of readQueue(userId, storage)) {
+    if (item.invalid) continue;
     if (item.status === "failed" && !options.includeFailed) continue;
 
     let response: Awaited<ReturnType<SendTransaction>>;

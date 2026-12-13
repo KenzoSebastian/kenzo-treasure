@@ -77,6 +77,41 @@ describe("Financial Calculation Engine & Icon Registry (Kenzo Treasury Invariant
       expect(parseRupiah("1.00")).toBe(100);
       expect(parseRupiah("50.0001")).toBe(500001);
     });
+
+    describe("format mutasi bank (audit U1)", () => {
+      const cases: Array<[string, number]> = [
+        ["50000.00", 50000],
+        ["50.000,00", 50000],
+        ["50.000,00 DB", 50000],
+        ["50.000,00 CR", 50000],
+        ["50.000,00DB", 50000],
+        ["50.000,00 db", 50000],
+        ["(50.000,00)", 50000],
+        ["(Rp 50.000,00)", 50000],
+        ["Rp 50.000", 50000],
+        ["50000.5", 50000],
+        ["1250000.00 DB", 1250000],
+        ["50.00 DB", 50],
+        ["(500.75)", 500],
+      ];
+      for (const [input, expected] of cases) {
+        it(`"${input}" -> ${expected}`, () => {
+          expect(parseRupiah(input)).toBe(expected);
+        });
+      }
+
+      it("tetap membaca format lama yang sudah didukung", () => {
+        expect(parseRupiah("50.000")).toBe(50000);
+        expect(parseRupiah("50000")).toBe(50000);
+        expect(parseRupiah("Rp50.000")).toBe(50000);
+        expect(parseRupiah("-Rp 50.000")).toBe(-50000);
+        expect(parseRupiah("-50000.00")).toBe(-50000);
+        expect(parseRupiah(50000)).toBe(50000);
+        // Input live: "12.000.000" dihapus satu digit tetap dibaca sebagai ribuan.
+        expect(parseRupiah("12.000.00")).toBe(1200000);
+        expect(parseRupiah("DB")).toBe(0);
+      });
+    });
   });
 
   /* ──────────────────────────────────────────────────────────────────────────

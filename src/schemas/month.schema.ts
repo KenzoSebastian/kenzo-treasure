@@ -11,6 +11,7 @@
  */
 
 import { z } from "zod";
+import { MAX_RUPIAH_AMOUNT, MAX_RUPIAH_MESSAGE } from "./money";
 
 /**
  * Validasi pembuatan siklus bulan baru (Zero-Based Budgeting baseline).
@@ -40,6 +41,7 @@ export const createMonthSchema = z.object({
   baseSalary: z.coerce
     .number()
     .int({ message: "Gaji pokok harus berupa integer bulat" })
+    .max(MAX_RUPIAH_AMOUNT, { message: MAX_RUPIAH_MESSAGE })
     .min(0, { message: "Gaji pokok tidak boleh negatif" })
     .optional(),
   rolloverSavings: z.boolean().default(true),

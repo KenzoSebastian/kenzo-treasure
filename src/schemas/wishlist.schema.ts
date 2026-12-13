@@ -12,6 +12,7 @@
  */
 
 import { z } from "zod";
+import { MAX_RUPIAH_AMOUNT, MAX_RUPIAH_MESSAGE } from "./money";
 
 /**
  * Validasi pembuatan wishlist baru.
@@ -25,6 +26,7 @@ export const createWishlistSchema = z.object({
   targetAmount: z.coerce
     .number({ message: "Target harga wajib diisi" })
     .int({ message: "Target harga harus berupa integer bulat tanpa desimal" })
+    .max(MAX_RUPIAH_AMOUNT, { message: MAX_RUPIAH_MESSAGE })
     .positive({ message: "Target harga harus lebih besar dari 0" }),
   icon: z
     .string()
@@ -56,6 +58,7 @@ export const updateWishlistSchema = z.object({
   targetAmount: z.coerce
     .number()
     .int({ message: "Target harga harus berupa integer bulat" })
+    .max(MAX_RUPIAH_AMOUNT, { message: MAX_RUPIAH_MESSAGE })
     .positive({ message: "Target harga harus lebih besar dari 0" })
     .optional(),
   icon: z.string().trim().min(1).max(50).optional(),
@@ -77,6 +80,7 @@ export const allocateWishlistSchema = z.object({
   amount: z.coerce
     .number({ message: "Nominal alokasi wajib diisi" })
     .int({ message: "Nominal alokasi harus berupa integer bulat" })
+    .max(MAX_RUPIAH_AMOUNT, { message: MAX_RUPIAH_MESSAGE })
     .positive({ message: "Nominal alokasi harus lebih besar dari 0" }),
   direction: z
     .enum(["deposit", "withdraw"], {

@@ -18,6 +18,8 @@
  *    transaksi pertama tanpa menyentuh cicilan.
  *
  * Pemanggil wajib lebih dulu memastikan bulan terbuka lewat `lockOpenMonth`.
+ *
+ * Urutan kunci (audit No 23): bulan (oleh pemanggil) → pos → utang. Lihat `row-locks.ts`.
  */
 
 import { and, eq } from "drizzle-orm";
@@ -30,6 +32,7 @@ import {
   type Transaction,
 } from "@/db/schema";
 import * as schema from "@/db/schema";
+import { lockCategoriesWithLiability } from "@/lib/row-locks";
 
 export interface ExecuteCategoryTransactionTxParams {
   tx: PostgresJsDatabase<typeof schema>;
@@ -62,12 +65,26 @@ export async function executeCategoryTransactionTx({
   method,
   transactionId,
 }: ExecuteCategoryTransactionTxParams): Promise<ExecuteCategoryTransactionTxResult> {
-  // 1. Kunci baris budget_categories dengan FOR UPDATE
-  const [lockedCategory] = await tx
-    .select()
+  // 1. Baca tautan utang pos tanpa kunci, hanya untuk menentukan baris mana yang dikunci.
+  const [categoryRef] = await tx
+    .select({ liabilityId: budgetCategories.liabilityId })
     .from(budgetCategories)
-    .where(eq(budgetCategories.id, categoryId))
-    .for("update");
+    .where(eq(budgetCategories.id, categoryId));
+
+  if (!categoryRef) {
+    throw new Error("CATEGORY_NOT_FOUND");
+  }
+
+  // 2. Kunci pos ini beserta semua pos utang yang sama (urut ID) SEBELUM baris utang. Pelunasan
+  //    di bawah mengubah semua pos utang itu, jadi pos-pos tersebut harus sudah dipegang sebelum
+  //    utang dikunci; kalau tidak, dua pencatatan di bulan berbeda saling menunggu (deadlock).
+  const lockedRows = await lockCategoriesWithLiability(
+    tx,
+    userId,
+    [categoryId],
+    categoryRef.liabilityId
+  );
+  const lockedCategory = lockedRows.find((row) => row.id === categoryId);
 
   if (!lockedCategory) {
     throw new Error("CATEGORY_NOT_FOUND");
@@ -88,7 +105,9 @@ export async function executeCategoryTransactionTx({
 
   let updatedLiability: Liability | null = null;
 
-  // 2. Jika pos terikat ke cicilan (`liabilityId`), kunci baris liabilities dengan FOR UPDATE & cek batas sisa
+  // 3. Jika pos terikat ke cicilan (`liabilityId`), kunci baris liabilities dengan FOR UPDATE & cek batas sisa.
+  //    Tautan dibaca dari baris terkunci: bila utangnya baru saja dihapus, tautannya sudah kosong
+  //    dan transaksi dicatat sebagai belanja biasa. Tautan tidak pernah berganti ke utang lain.
   if (lockedCategory.liabilityId) {
     const [lockedLiability] = await tx
       .select()
@@ -144,7 +163,7 @@ export async function executeCategoryTransactionTx({
     }
   }
 
-  // 3. Simpan baris transaksi pengeluaran
+  // 4. Simpan baris transaksi pengeluaran
   const [insertedTx] = await tx
     .insert(transactions)
     .values({

@@ -286,6 +286,34 @@ export async function createTransaction(
    2. SERVER ACTION: softDeleteTransaction (Undo 5s Support)
    ══════════════════════════════════════════════════════════════════════════════ */
 
+type TransactionTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function lockTransactionInOpenMonth(tx: TransactionTx, transactionId: string, userId: string) {
+  const ownedTransaction = and(eq(transactions.id, transactionId), eq(transactions.userId, userId));
+  const [location] = await tx
+    .select({ monthId: budgetCategories.monthId })
+    .from(transactions)
+    .innerJoin(budgetCategories, eq(transactions.categoryId, budgetCategories.id))
+    .where(ownedTransaction);
+  if (!location) throw new Error("NOT_FOUND");
+
+  // Penghapusan pos dapat memindahkan transaksi dalam bulan ini. Baca posnya kembali
+  // setelah bulan terkunci, sebelum mengunci transaksi untuk Hapus/Undo yang idempoten.
+  await lockOpenMonth(tx, location.monthId, userId);
+  const [existing] = await tx
+    .select({ txRow: transactions, category: budgetCategories })
+    .from(transactions)
+    .innerJoin(budgetCategories, eq(transactions.categoryId, budgetCategories.id))
+    .where(and(ownedTransaction, eq(budgetCategories.monthId, location.monthId)))
+    .for("update", { of: transactions });
+  if (!existing) throw new Error("NOT_FOUND");
+  return existing;
+}
+
+function paymentLiabilityId(linkedLiabilityId: string | null, description: string) {
+  return linkedLiabilityId ?? description.match(/\[ref:liability:([0-9a-fA-F-]{36})\]\s*$/)?.[1];
+}
+
 export async function softDeleteTransaction(
   inputOrId: string | SoftDeleteTransactionInput,
   explicitUserId?: string
@@ -314,32 +342,7 @@ export async function softDeleteTransaction(
     }
 
     const updatedTx = await db.transaction(async (tx) => {
-      const [existing] = await tx
-        .select({
-          txRow: transactions,
-          liabilityId: budgetCategories.liabilityId,
-          monthId: budgetCategories.monthId,
-        })
-        .from(transactions)
-        .innerJoin(
-          budgetCategories,
-          eq(transactions.categoryId, budgetCategories.id)
-        )
-        .where(
-          and(
-            eq(transactions.id, parsed.data.transactionId),
-            eq(transactions.userId, userId)
-          )
-        )
-        // Permintaan ganda menunggu di sini lalu membaca `isDeleted` terbaru,
-        // sehingga `paidAmount` cicilan hanya disesuaikan satu kali.
-        .for("update", { of: transactions });
-
-      if (!existing) {
-        throw new Error("NOT_FOUND");
-      }
-
-      await lockOpenMonth(tx, existing.monthId, userId);
+      const existing = await lockTransactionInOpenMonth(tx, parsed.data.transactionId, userId);
 
       if (existing.txRow.isDeleted) {
         return existing.txRow;
@@ -354,15 +357,7 @@ export async function softDeleteTransaction(
         .where(eq(transactions.id, parsed.data.transactionId))
         .returning();
 
-      let targetLiabilityId = existing.liabilityId;
-      if (!targetLiabilityId && existing.txRow.description) {
-        const match = existing.txRow.description.match(
-          /\[ref:liability:([0-9a-fA-F-]{36})\]/
-        );
-        if (match) {
-          targetLiabilityId = match[1];
-        }
-      }
+      const targetLiabilityId = paymentLiabilityId(existing.category.liabilityId, existing.txRow.description);
 
       if (targetLiabilityId) {
         const [liabilityRow] = await tx
@@ -429,6 +424,38 @@ export async function softDeleteTransaction(
    3. SERVER ACTION: restoreTransaction (Undo Action)
    ══════════════════════════════════════════════════════════════════════════════ */
 
+/**
+ * Audit U2: pos yang kuotanya sudah dilepas ke Uang Bebas SETELAH transaksi ini dihapus.
+ *
+ * `deleteLiability` melepas tautan pos cicilan yang hanya berisi transaksi terhapus, lalu
+ * mengembalikan seluruh kuotanya ke Uang Bebas (target pos jadi 0). Memulihkan pembayaran lama ke
+ * pos itu membuat belanjanya aktif lagi tanpa kuota, padahal kuotanya sudah ikut menambah Uang
+ * Bebas: uang yang sama terhitung dua kali. Ciri pos seperti itu: tidak tertaut utang, sementara,
+ * target 0, bukan Uang Bebas, dan diubah sesudah transaksinya dihapus (`updatedAt` pos lebih baru).
+ *
+ * Syarat waktu menjaga alur yang sah: pos yang sudah dinonaktifkan lebih dulu (target 0) lalu
+ * salah satu transaksinya dihapus dan di-Undo tetap boleh dipulihkan, karena pelepasan kuotanya
+ * tidak bergantung pada transaksi yang dihapus itu.
+ */
+function isQuotaReleasedAfterDeletion(
+  category: {
+    liabilityId: string | null;
+    group: string;
+    isTemporary: boolean;
+    targetBudget: number;
+    updatedAt: Date;
+  },
+  deletedAt: Date
+): boolean {
+  return (
+    category.liabilityId === null &&
+    category.group !== "uang_bebas_tabungan" &&
+    category.isTemporary &&
+    category.targetBudget === 0 &&
+    category.updatedAt.getTime() >= deletedAt.getTime()
+  );
+}
+
 /** Dilempar di dalam transaksi DB agar rollback, lalu diubah jadi pesan untuk pengguna. */
 class RestoreOverpaymentError extends Error {
   readonly liabilityName: string;
@@ -471,45 +498,17 @@ export async function restoreTransaction(
     }
 
     const restoredTx = await db.transaction(async (tx) => {
-      const [existing] = await tx
-        .select({
-          txRow: transactions,
-          liabilityId: budgetCategories.liabilityId,
-          monthId: budgetCategories.monthId,
-        })
-        .from(transactions)
-        .innerJoin(
-          budgetCategories,
-          eq(transactions.categoryId, budgetCategories.id)
-        )
-        .where(
-          and(
-            eq(transactions.id, parsed.data.transactionId),
-            eq(transactions.userId, userId)
-          )
-        )
-        // Permintaan ganda menunggu di sini lalu membaca `isDeleted` terbaru,
-        // sehingga `paidAmount` cicilan hanya disesuaikan satu kali.
-        .for("update", { of: transactions });
-
-      if (!existing) {
-        throw new Error("NOT_FOUND");
-      }
-
-      await lockOpenMonth(tx, existing.monthId, userId);
+      const existing = await lockTransactionInOpenMonth(tx, parsed.data.transactionId, userId);
 
       if (!existing.txRow.isDeleted) {
         return existing.txRow;
       }
 
-      let targetLiabilityId = existing.liabilityId;
-      if (!targetLiabilityId && existing.txRow.description) {
-        const match = existing.txRow.description.match(
-          /\[ref:liability:([0-9a-fA-F-]{36})\]/
-        );
-        if (match) {
-          targetLiabilityId = match[1];
-        }
+      const { category, txRow } = existing;
+      const targetLiabilityId = paymentLiabilityId(category.liabilityId, txRow.description);
+      // Riwayat lama yang sudah terlepas sebelum referensi pembayaran disimpan.
+      if (!targetLiabilityId && isQuotaReleasedAfterDeletion(category, txRow.updatedAt)) {
+        throw new Error("CATEGORY_QUOTA_RELEASED");
       }
 
       // Audit No 5: kunci dan cek cicilan SEBELUM transaksi dipulihkan. Setelah transaksi
@@ -527,6 +526,8 @@ export async function restoreTransaction(
             )
             .for("update")
         : [];
+
+      if (targetLiabilityId && !liabilityRow) throw new Error("PAYMENT_LIABILITY_DELETED");
 
       const nextPaid = liabilityRow
         ? liabilityRow.paidAmount + existing.txRow.amount
@@ -582,6 +583,16 @@ export async function restoreTransaction(
         success: false,
         error:
           "Tidak dapat memulihkan transaksi pada siklus bulan yang telah ditutup.",
+      };
+    }
+    if (err instanceof Error && err.message === "PAYMENT_LIABILITY_DELETED") {
+      return { success: false, error: "Pembayaran tidak bisa dipulihkan karena utangnya sudah dihapus." };
+    }
+    if (err instanceof Error && err.message === "CATEGORY_QUOTA_RELEASED") {
+      return {
+        success: false,
+        error:
+          "Transaksi ini tidak bisa dipulihkan karena utang atau posnya sudah dihapus dan kuotanya sudah dikembalikan ke Uang Bebas.",
       };
     }
     console.error("Gagal memulihkan transaksi (Undo):", err);

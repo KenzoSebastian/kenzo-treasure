@@ -12,6 +12,7 @@
  */
 
 import { z } from "zod";
+import { MAX_RUPIAH_AMOUNT, MAX_RUPIAH_MESSAGE } from "./money";
 
 /**
  * Validasi pembuatan pemasukan baru.
@@ -28,6 +29,7 @@ export const createIncomeSchema = z.object({
   amount: z.coerce
     .number({ message: "Nominal pemasukan wajib diisi" })
     .int({ message: "Nominal pemasukan harus berupa integer bulat tanpa desimal" })
+    .max(MAX_RUPIAH_AMOUNT, { message: MAX_RUPIAH_MESSAGE })
     .positive({ message: "Nominal pemasukan harus lebih besar dari 0" }),
   date: z
     .string({ message: "Tanggal pemasukan wajib diisi" })
@@ -53,6 +55,7 @@ export const updateIncomeSchema = z.object({
   amount: z.coerce
     .number()
     .int({ message: "Nominal pemasukan harus berupa integer bulat" })
+    .max(MAX_RUPIAH_AMOUNT, { message: MAX_RUPIAH_MESSAGE })
     .positive({ message: "Nominal pemasukan harus lebih besar dari 0" })
     .optional(),
   date: z

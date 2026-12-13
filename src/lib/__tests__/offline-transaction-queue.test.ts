@@ -39,6 +39,51 @@ describe("offline-transaction-queue", () => {
     expect(readQueue("user-b", storage)).toHaveLength(0);
   });
 
+  it("menampilkan catatan di atas batas nominal sebagai gagal permanen, tidak pernah dikirim (audit No 20)", async () => {
+    const storage = memoryStorage();
+    const tooBig = { ...transaction("Rumah"), amount: 3_000_000_000 };
+    // Catatan lama yang tersimpan sebelum batas nominal berlaku (status masih `pending`).
+    storage.setItem(
+      `kenzo:offline-tx:user-a:${tooBig.clientId}`,
+      JSON.stringify({ payload: tooBig, queuedAt: 1, status: "pending" })
+    );
+    enqueueTransaction("user-a", transaction("Kopi"), storage);
+
+    const [invalid] = readQueue("user-a", storage).filter((item) => item.invalid);
+    expect(invalid).toMatchObject({
+      status: "failed",
+      error: "Nominal maksimal Rp 2 miliar",
+      invalid: true,
+      payload: { clientId: tooBig.clientId, amount: 3_000_000_000, description: "Rumah" },
+    });
+
+    const sent: string[] = [];
+    const accept = async (payload: QueuedTransactionInput) => {
+      sent.push(payload.description);
+      return { success: true as const };
+    };
+    expect((await flushQueue("user-a", accept, { storage })).sent).toBe(1);
+    expect(
+      (await flushQueue("user-a", accept, { storage, includeFailed: true })).sent
+    ).toBe(0);
+    expect(sent).toEqual(["Kopi"]);
+
+    removeQueuedTransactions("user-a", [tooBig.clientId], storage);
+    expect(readQueue("user-a", storage)).toHaveLength(0);
+    expect(storage.length).toBe(0);
+  });
+
+  it("tetap melewati catatan rusak yang bukan objek atau tanpa clientId", () => {
+    const storage = memoryStorage();
+    storage.setItem("kenzo:offline-tx:user-a:rusak-1", "not json");
+    storage.setItem("kenzo:offline-tx:user-a:rusak-2", JSON.stringify("teks"));
+    storage.setItem(
+      "kenzo:offline-tx:user-a:rusak-3",
+      JSON.stringify({ payload: { amount: 3_000_000_000 }, queuedAt: 1 })
+    );
+    expect(readQueue("user-a", storage)).toHaveLength(0);
+  });
+
   it("melaporkan kegagalan bila penyimpanan penuh atau tidak tersedia", () => {
     const full = {
       ...memoryStorage(),

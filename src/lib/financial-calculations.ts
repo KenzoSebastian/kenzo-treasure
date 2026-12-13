@@ -129,11 +129,21 @@ export function formatRupiah(
  * mutasi bank seperti "Rp 50.000,00" tidak terbaca 100 kali lipat (5.000.000).
  * Aturan pemisah desimal:
  * - Format Indonesia: `,` diikuti 1–2 digit di akhir adalah sen ("50.000,5" -> 50000).
- * - Format asing: `.` diikuti 1–2 digit di akhir hanya dianggap sen bila sebelumnya ada
- *   `,` sebagai pemisah ribuan ("50,000.00" -> 50000).
- * - `.` tanpa `,` selalu pemisah ribuan. Ini penting untuk input yang diformat live
+ * - `.` diikuti 1–2 digit di akhir adalah sen bila sebelumnya ada `,` sebagai pemisah ribuan
+ *   ("50,000.00" -> 50000), ATAU bila angka di depannya bukan susunan ribuan yang sah
+ *   (audit U1: format bank tanpa pemisah ribuan, "50000.00" -> 50000).
+ * - Selain itu `.` adalah pemisah ribuan. Ini penting untuk input yang diformat live
  *   (`toLocaleString("id-ID")`): menghapus satu digit dari "1.000" menghasilkan "1.00",
- *   yang harus tetap terbaca 100, bukan 1.
+ *   yang harus tetap terbaca 100, bukan 1. Akibatnya "500.00" (Rp 500 gaya bank) terbaca
+ *   50.000; bentuk itu tidak bisa dibedakan dari input live, dan input live lebih sering.
+ *
+ * Tanda (audit U1):
+ * - `-` di depan tetap negatif (perilaku lama, dipakai untuk membaca balik `formatRupiah`).
+ * - Kurung "(50.000,00)" dan akhiran "DB"/"CR" mutasi bank menghasilkan nilai POSITIF.
+ *   Seluruh pemanggil adalah kolom nominal (pengeluaran, pemasukan, target, cicilan, saldo)
+ *   yang hanya menerima angka ≥ 0 dan arahnya sudah ditentukan formulirnya; nilai negatif
+ *   akan dipotong jadi 0 (`Math.max(0, …)`) atau dianggap kosong, sehingga nominal yang
+ *   disalin dari mutasi debit justru hilang. Penanda itu dibuang, bukan dibaca sebagai tanda.
  */
 export function parseRupiah(value: string | number): number {
   if (typeof value === "number") {
@@ -143,15 +153,23 @@ export function parseRupiah(value: string | number): number {
     return 0;
   }
 
-  const trimmed = value.trim();
+  let trimmed = value.trim();
   const isNegative = trimmed.startsWith("-");
+
+  // Penanda arah mutasi bank: akhiran DB/CR lalu kurung akuntansi. Keduanya dibuang.
+  const withoutBankSuffix = trimmed.replace(/\s*(?:DB|CR)\.?$/i, "");
+  const bracketed = /^\((.*)\)$/.exec(withoutBankSuffix);
+  const hasBankMarker = withoutBankSuffix !== trimmed || bracketed !== null;
+  trimmed = bracketed ? bracketed[1].trim() : withoutBankSuffix;
 
   let integerPart = trimmed;
   const decimalMatch = /([.,])\d{1,2}$/.exec(trimmed);
   if (decimalMatch) {
     const separator = decimalMatch[1];
     const before = trimmed.slice(0, decimalMatch.index);
-    if (separator === "," || before.includes(",")) {
+    const beforeNumber = before.replace(/^[^\d]*/, "");
+    const isThousandsGrouping = /^\d{1,3}(?:\.\d{3})*$/.test(beforeNumber);
+    if (separator === "," || hasBankMarker || before.includes(",") || !isThousandsGrouping) {
       integerPart = before;
     }
   }
