@@ -45,6 +45,7 @@ globs: "src/app/**/*.tsx, src/app/**/*.css, src/app/*.css, src/components/**/*.t
 
 - Gunakan `Dialog` atau `AlertDialog` dari Shadcn UI untuk konfirmasi dan interaksi modal, bukan `alert()`, `confirm()`, atau `prompt()` bawaan browser.
 - Gunakan sistem toast aplikasi untuk notifikasi keberhasilan, kegagalan umum, dan aksi Undo.
+- **Status Aksi Server:** Setiap aksi simpan, hapus, atau bayar wajib lewat `runWithActionToast` (`src/lib/action-toast.ts`), sehingga toast "Menyimpan…" langsung muncul dan berubah jadi hasilnya. Jangan memanggil `toast.loading` langsung, dan jangan memanggil `router.refresh()` setelah aksi yang sudah memakai `revalidateDashboardRoutes()`. Keduanya dijaga `src/lib/__tests__/action-feedback-guard.test.ts`.
 - **Validasi Formulir & Error Input:** Jangan menggunakan toast di atas layar untuk kesalahan input formulir pengguna. Wajib menampilkan pesan error teks merah kecil (`text-xs text-destructive`) langsung di bawah field yang bermasalah, dan mengubah border text field menjadi merah (`border-destructive focus:ring-destructive`). Toast hanya untuk feedback status global, aksi berhasil, atau error jaringan fatal.
 - Jangan menampilkan nominal keuangan asumsi ketika data masih dimuat atau terjadi kesalahan.
 - Tampilkan loading state, error state, empty state, dan opsi retry yang jelas sesuai kebutuhan.

@@ -41,7 +41,18 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 
 ## 📝 Log Checkpoint Terbaru (Maksimal 5 Checkpoint Aktif)
 
-### Checkpoint 1: PLANAUDITUI Selesai — Keyboard HP, Tombol Sentuh, Konsistensi, Kode Mati & Pecah File (2026-12-25 14:24 WIB)
+### Checkpoint 1: PLANTOASTLOADING — Status "Menyimpan…" di Semua Form & Hapus Refresh Dobel (2026-12-25 22:09 WIB)
+- **Status:** `IMPLEMENTED — AWAITING APPROVAL` (plan disetujui 21:52 WIB; gate STOP form transaksi lulus 21:56 WIB)
+- **Agent:** Claude Code (lead + 3 worker Claude `claude-opus-5-6`), 2 reviewer Codex `gpt-6.2-astra`
+- **Capaian Utama:**
+  1. **35 aksi** menampilkan toast loading yang berubah jadi hasil, lewat satu helper `src/lib/action-toast.ts`.
+  2. **Koneksi putus** tidak lagi mengganti halaman dengan layar error; pengguna diminta mengecek data dulu sebelum mengulang.
+  3. **`router.refresh()`** turun dari 36 menjadi 11 dan dijaga test. Halaman disusun sekali per simpan.
+  4. **Verifikasi:** typecheck PASS, lint 0 error / 44 warning, unit 324 pass / 0 fail, integration `kenzo_test` 83 pass / 0 fail, build PASS.
+- **Berikutnya:** uji manual dan approval Kenzo. Keputusan Kenzo untuk bug lama temuan review, terutama antrean offline dua tab yang bisa menghapus pengeluaran sah.
+- **File Changelog:** [`2026-12-25_toast_loading.md`](.changelog/2026-12-25_toast_loading.md).
+
+### Checkpoint 2: PLANAUDITUI Selesai — Keyboard HP, Tombol Sentuh, Konsistensi, Kode Mati & Pecah File (2026-12-25 14:24 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-25 14:33 WIB)` (plan disetujui 12:52 WIB; gate STOP uji keyboard lulus 13:26 WIB)
 - **Agent:** Claude Code (lead) + worker dan 2 reviewer Claude `claude-opus-5-5` (effort high)
 - **Capaian Utama:**
@@ -74,7 +85,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** commit dokumen approval dan push oleh Kenzo. Keempat plan audit 11 Des 2026 selesai; `docs/review/` sudah dihapus. Posisi toast di HP dibiarkan dulu.
 - **File Changelog:** [`2026-12-25_audit_ui.md`](.changelog/2026-12-25_audit_ui.md), audit awal: [`2026-12-25_audit_mobile_keyboard.md`](.changelog/2026-12-25_audit_mobile_keyboard.md).
 
-### Checkpoint 2: PLANAUDITLANDING Selesai — F0–F5, Review Silang & Perbaikan (2026-12-13 18:58 WIB)
+### Checkpoint 3: PLANAUDITLANDING Selesai — F0–F5, Review Silang & Perbaikan (2026-12-13 18:58 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-13 19:23 WIB)`
 - **Agent:** Antigravity (pelaksana + 2 subagent `research` read-only atas persetujuan Kenzo)
 - **Capaian Utama:**
@@ -84,7 +95,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** Commit dokumen approval (`docs: mark landing audit plan as approved`) + push ke remote oleh Kenzo sendiri, lalu lanjut ke [`PLANAUDITUI.md`](docs/plans/PLANAUDITUI.md) bila siap.
 - **File Changelog:** [`2026-12-13_audit_landing.md`](.changelog/2026-12-13_audit_landing.md).
 
-### Checkpoint 3: PLANAUDITKEAMANAN Selesai — F0–F7, Review Silang & Perbaikan (2026-12-13 18:15 WIB)
+### Checkpoint 4: PLANAUDITKEAMANAN Selesai — F0–F7, Review Silang & Perbaikan (2026-12-13 18:15 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-13 18:22 WIB)`
 - **Agent:** Claude Code, Codex, Antigravity
 - **Capaian Utama:**
@@ -94,7 +105,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** Commit dokumen approval (`docs: mark security audit plan as approved`) + push ke remote oleh Kenzo sendiri, lalu lanjut ke [`PLANAUDITLANDING.md`](docs/plans/PLANAUDITLANDING.md) bila siap.
 - **File Changelog:** [`2026-12-13_audit_keamanan.md`](.changelog/2026-12-13_audit_keamanan.md).
 
-### Checkpoint 4: PLANAUDITUANG Selesai — F0–F6, Review Silang & Penutupan (2026-12-13 01:13 WIB)
+### Checkpoint 5: PLANAUDITUANG Selesai — F0–F6, Review Silang & Penutupan (2026-12-13 01:13 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-13 01:15 WIB)`
 - **Agent:** Claude Code
 - **Capaian Utama:**
@@ -104,22 +115,13 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** Kenzo push sendiri, lalu `PLANAUDITKEAMANAN.md` (status PROPOSED, menunggu approval plan).
 - **File Changelog:** [`2026-12-13_audit_uang_closing.md`](.changelog/2026-12-13_audit_uang_closing.md).
 
-### Checkpoint 5: PLANAUDITUANG Fase 4 — Hitungan Uang Bebas Seragam (2026-12-12 22:55 WIB)
-- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-12 22:55 WIB)`
-- **Agent:** Claude Code
-- **Capaian Utama:**
-  1. **No 21:** Bayar Ekstra, Analitik, dan Dashboard memakai hitungan Uang Bebas yang sama (target + bonus non-gaji pokok). Contoh audit 1 jt + bonus 3 jt, terpakai 2 jt kini 50% di semua tempat.
-  2. **No 22:** ubah gaji di onboarding menghitung ulang nominal pos persen; pos nominal tetap tidak berubah.
-  3. **Verifikasi:** `tsc` PASS, `bun test` 165 PASS / 27 skip, `oxlint` PASS. Integration test NOT RUN (tidak ada Postgres lokal, diganti uji manual Kenzo).
-- **Berikutnya:** commit oleh Kenzo, lalu fase PLANAUDITUANG berikutnya.
-- **File Changelog:** [`2026-12-12_audit_f4_uniform_free_money.md`](.changelog/2026-12-12_audit_f4_uniform_free_money.md).
-
 ---
 
 ## 📚 Rekapitulasi Arsip Milestone Lengkap
 
 | Milestone / Fase | Tanggal Selesai | Ringkasan Capaian Utama | Berkas Changelog |
 | :--- | :--- | :--- | :--- |
+| **PLANAUDITUANG Fase 4: Hitungan Uang Bebas Seragam** | 2026-12-12 | Bayar Ekstra, Analitik, dan Dashboard memakai hitungan Uang Bebas yang sama; ubah gaji onboarding menghitung ulang pos persen. Disetujui Kenzo 22:55 WIB. | [`2026-12-12_audit_f4_uniform_free_money.md`](.changelog/2026-12-12_audit_f4_uniform_free_money.md) |
 | **4 Plan Perbaikan Hasil Audit Codebase** | 2026-12-12 | 64 temuan dibagi ke 4 plan ORKESTRASI (Uang, Keamanan, Landing, UI) dan cek hak akses DB asli read-only; plan disetujui Kenzo 22:15 WIB. | [`2026-12-12_audit_fix_plans.md`](.changelog/2026-12-12_audit_fix_plans.md) |
 | **Siklus Bulanan Berdasarkan Tanggal Gajian** | 2026-12-11 | Siklus gajian tgl 1–31 (default di onboarding & Pengaturan), DatePicker anti-outside-cycle, dan migrasi `0006` dengan izin Kenzo pukul 20:35 WIB. | [`2026-12-11_payday_based_month_cycle.md`](.changelog/2026-12-11_payday_based_month_cycle.md) |
 | **Integritas uang, sesi, antrean offline dan RLS** | 2026-12-11 | Disetujui Kenzo pukul 20:18 WIB. Migrasi 0005 diterapkan dengan izin pukul 20:20 WIB. | [Changelog](.changelog/2026-12-11_money_integrity_session_guard_and_offline_queue.md) |

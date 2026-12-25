@@ -1,6 +1,6 @@
 # PLANTOASTLOADING — Status "Sedang Menyimpan" di Semua Form & Hapus Refresh Dobel
 
-> **Status:** IN PROGRESS. Plan disetujui Ken 2026-12-25 21:52 WIB; F1 lulus gate STOP 21:56 WIB, gelombang 2 berjalan
+> **Status:** IMPLEMENTED — AWAITING APPROVAL. Plan disetujui Ken 2026-12-25 21:52 WIB; F1 lulus gate STOP 21:56 WIB; F2–F6 selesai 22:09 WIB
 > **Goal:** Begitu tombol simpan/hapus/bayar ditekan, toast "Menyimpan…" langsung muncul, lalu toast yang sama berubah jadi berhasil atau gagal, sehingga pengguna selalu tahu datanya masuk atau tidak. Halaman juga berhenti memuat ulang data dua kali setelah setiap simpan.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-25)
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
@@ -158,7 +158,7 @@ function runWithActionToast<T>(options: {
   run: () => Promise<ActionResponse<T>>;
   success: (data: T, actionToast: ActionToast) => ToastContent;
   failure: string | ((res: ActionFailure) => ToastContent | null); // null = tutup tanpa pesan
-  isSafeToRetry?: boolean; // login, logout, ekspor, onboarding: pesan koneksi putus cukup "coba lagi"
+  isSafeToRetry?: boolean; // login, daftar, logout, ekspor: pesan koneksi putus cukup "coba lagi"
 }): Promise<ActionResponse<T>>;
 ```
 
@@ -203,9 +203,9 @@ Semua memakai `runWithActionToast`. Teks sukses tetap. Judul gagal memakai pola 
 | `LiabilityTrackerCard.tsx` | bayar → "Mencatat pembayaran…"; tambah → "Menyimpan cicilan…"; edit → "Menyimpan perubahan cicilan…"; hapus → "Menghapus cicilan…" | bayar: toast + alasan; lainnya: pesan merah + toast singkat |
 | `EmergencyVaultCard.tsx` | setor → "Memindahkan ke Dana Darurat…"; tarik → "Menarik Dana Darurat…"; isi tabungan → "Menambah Tabungan Bebas…" | pesan merah + toast singkat |
 
-- [ ] Terapkan kelima berkas. `setDeletingId(null)` dan `setPayingId(null)` tetap jalan saat koneksi putus.
-- [ ] `EmergencyVaultCard.tsx`: `topUpRequestIdRef` hanya dikosongkan setelah sukses, sehingga kirim ulang setelah koneksi putus tidak menambah saldo dua kali.
-- [ ] Verifikasi: typecheck, lint, unit test.
+- [x] Terapkan kelima berkas. `setDeletingId(null)` dan `setPayingId(null)` tetap jalan saat koneksi putus.
+- [x] `EmergencyVaultCard.tsx`: `topUpRequestIdRef` hanya dikosongkan setelah sukses, sehingga kirim ulang setelah koneksi putus tidak menambah saldo dua kali.
+- [x] Verifikasi: typecheck, lint, unit test.
 
 ---
 
@@ -222,10 +222,10 @@ Semua memakai `runWithActionToast`. Teks sukses tetap. Judul gagal memakai pola 
 | `CreateMonthDialog.tsx` | buat → "Membuat siklus bulan…" | toast + alasan. Bila bulan lama belum ditutup, toast ditutup karena peringatannya muncul di dialog |
 | `AiMonthlyReviewModal.tsx` | tutup buku → "Menutup buku…"; buka lagi → "Membuka kembali siklus…" | toast + alasan |
 
-- [ ] Terapkan ketujuh berkas. Confetti tetap hanya saat milestone terlewati.
-- [ ] `CreateMonthDialog.tsx`: toast peringatan "Gaji belum menutup semua pos" tetap toast kedua yang terpisah.
-- [ ] `DataExportPanel.tsx`: toast sukses baru muncul setelah berkas benar-benar dibuat di browser, bukan saat server selesai menjawab.
-- [ ] Verifikasi: typecheck, lint, unit test.
+- [x] Terapkan ketujuh berkas. Confetti tetap hanya saat milestone terlewati.
+- [x] `CreateMonthDialog.tsx`: toast peringatan "Gaji belum menutup semua pos" tetap toast kedua yang terpisah.
+- [x] `DataExportPanel.tsx`: toast sukses baru muncul setelah berkas benar-benar dibuat di browser, bukan saat server selesai menjawab.
+- [x] Verifikasi: typecheck, lint, unit test.
 
 ---
 
@@ -235,13 +235,14 @@ Semua memakai `runWithActionToast`. Teks sukses tetap. Judul gagal memakai pola 
 | Berkas | Aksi → teks loading | Saat gagal |
 |---|---|---|
 | `login/page.tsx` | masuk → "Memeriksa akun…" | toast + alasan, pesan merah per kolom tetap |
-| `register/page.tsx` | daftar → "Mendaftarkan akun…" | toast + alasan, pesan merah per kolom tetap |
+| `register/page.tsx` | daftar → "Mendaftarkan akun…" | toast "Pendaftaran belum selesai" + alasan, pesan merah per kolom tetap |
 | `AppHeader.tsx` | logout → "Keluar dari akun…" | toast + alasan, tombol aktif lagi |
 | `use-onboarding-wizard.ts` | selesai → "Menyimpan konfigurasi…"; lewati → "Melewati setup…" | pesan merah + toast singkat |
 
-- [ ] Terapkan keempat berkas. `broadcastLogout()` tetap hanya dipanggil setelah logout sukses.
-- [ ] Semua `router.push` dan `router.refresh` di berkas ini **tidak diubah**.
-- [ ] Verifikasi: typecheck, lint, unit test.
+- [x] Terapkan keempat berkas. `broadcastLogout()` tetap hanya dipanggil setelah logout sukses.
+- [x] Onboarding memakai pesan K4 (Muat ulang), bukan "coba lagi": bila yang pertama ternyata sudah tersimpan, pengulangan dijawab sukses padahal isian barunya dibuang (temuan Worker C).
+- [x] Semua `router.push` dan `router.refresh` di berkas ini **tidak diubah**.
+- [x] Verifikasi: typecheck, lint, unit test.
 
 ---
 
@@ -264,21 +265,25 @@ Semua memakai `runWithActionToast`. Teks sukses tetap. Judul gagal memakai pola 
 | `use-auth-sync.ts`, `DashboardErrorBoundary.tsx` | Tidak didahului aksi simpan |
 | `login`, `register`, `AppHeader.tsx` (logout), onboarding (2), `CreateMonthDialog.tsx` | Diikuti pindah halaman dan pergantian sesi atau bulan. Jarang dipakai, jadi hematnya kecil dibanding risikonya |
 
-- [ ] Hapus 24 panggilan beserta `useRouter` yang jadi tidak terpakai (11 berkas; `TransactionSubList.tsx` masih memakainya).
-- [ ] Perbarui komentar yang menyebut `router.refresh()` di `AiMonthlyReviewModal.tsx` dan `wishlist-milestone.ts`.
-- [ ] Test pemindai kode: `router.refresh(` hanya boleh ada di berkas pada daftar izin, dan `toast.loading(` hanya di `action-toast.ts` (R5).
-- [ ] Cek biaya query sesuai `rules/query-cost.md`: hitung jumlah query satu kali render Dashboard, lalu catat selisih per simpan (dari 2 render menjadi 1).
-- [ ] Verifikasi: typecheck, lint, unit test, build.
+- [x] Hapus 24 panggilan beserta `useRouter` yang jadi tidak terpakai (11 berkas; `TransactionSubList.tsx` masih memakainya).
+- [x] Koreksi setelah review: panggilan di `TransactionSubList.tsx` saat undo gagal diganti pemulihan lokal, karena `router.refresh()` saat offline bisa memindahkan browser ke halaman error. Sisa panggilan menjadi **11**.
+- [x] Perbarui komentar yang menyebut `router.refresh()` di `AiMonthlyReviewModal.tsx` dan `wishlist-milestone.ts`.
+- [x] Test pemindai kode: `router.refresh(` hanya boleh ada di berkas pada daftar izin, dan `toast.loading(` hanya di `action-toast.ts` (R5).
+- [x] Cek biaya query sesuai `rules/query-cost.md`: hitung jumlah query satu kali render Dashboard, lalu catat selisih per simpan (dari 2 render menjadi 1). Hasil: satu render Dashboard menjalankan sampai 24 query (dihitung dari kode), jadi sebanyak itu yang dihemat per simpan.
+- [x] Verifikasi: typecheck, lint, unit test, build.
 
 ---
 
 ### [ ] Fase 6 — Penutupan
 > Delegasi: review silang
 
-- [ ] Hitung ulang `git diff --shortstat <commit-awal>..HEAD`, lalu jalankan reviewer A dan B paralel. Temuan valid diperbaiki dengan commit `fix:`.
-- [ ] Verifikasi akhir: typecheck, lint, unit test, integration test ke `kenzo_test`, build, audit Tailwind.
-- [ ] Satu entri `.changelog/`, checkpoint baru di `laporan.md`, dan aturan "aksi simpan wajib lewat `action-toast.ts`" di `.agents/rules/frontend-design.md` §4 (satu tempat saja).
-- [ ] Status plan menjadi `IMPLEMENTED — AWAITING APPROVAL`, kirim checklist uji manual gabungan.
+- [x] Hitung ulang `git diff --shortstat <commit-awal>..HEAD`, lalu jalankan reviewer A dan B paralel. Temuan valid diperbaiki dengan commit `fix:`.
+  - Diff 1.820 baris di 23 berkas → 2 reviewer.
+  - Regresi yang diperbaiki: tombol Batal lama masih bisa ditekan saat toast-nya memudar, undo gagal saat offline, judul gagal "belum …" yang bertentangan dengan alasannya (diganti "Tidak bisa …" untuk hapus dan ubah status), pesan koneksi putus saat daftar, kilatan loading saat offline.
+  - Bug lama di luar cakupan dicatat di changelog, menunggu keputusan Ken.
+- [x] Verifikasi akhir: typecheck, lint, unit test, integration test ke `kenzo_test`, build, audit Tailwind.
+- [x] Satu entri `.changelog/`, checkpoint baru di `laporan.md`, dan aturan "aksi simpan wajib lewat `action-toast.ts`" di `.agents/rules/frontend-design.md` §4 (satu tempat saja).
+- [x] Status plan menjadi `IMPLEMENTED — AWAITING APPROVAL`, kirim checklist uji manual gabungan.
 
 ---
 
@@ -299,7 +304,7 @@ Semua memakai `runWithActionToast`. Teks sukses tetap. Judul gagal memakai pola 
 
 - [ ] 35 aksi menampilkan toast loading yang berubah jadi hasil, dan tidak ada spinner yang bisa menempel.
 - [ ] Koneksi putus tidak lagi mengganti halaman dengan layar error dari form mana pun di plan ini.
-- [ ] Tinggal 12 panggilan `router.refresh()`, dijaga test.
+- [ ] Tinggal 11 panggilan `router.refresh()`, dijaga test.
 - [ ] Typecheck, lint, unit, integration, dan build PASS tanpa peringatan baru.
 - [ ] Ken menguji di HP: form transaksi (gate STOP), satu form per halaman, serta angka yang ter-update setelah simpan.
 
@@ -314,3 +319,11 @@ Semua memakai `runWithActionToast`. Teks sukses tetap. Judul gagal memakai pola 
 | Preflight | Lead | basis `cb33795` | typecheck PASS, lint 0 error / 44 warning, unit 308/91/0 |
 | F1 | Lead | `4dee48c` | typecheck PASS, lint 0 error / 44 warning (tanpa warning baru), unit 318/91/0 (10 test baru), build PASS; uji HP menunggu gate STOP |
 | Gate STOP lulus | Ken, 2026-12-25 21:56 WIB ("okee lanjut") | - | Lanjut gelombang 2 |
+| Penyempurnaan helper | Lead | `43ea9e0` | Opsi `isSafeToRetry`; 11 test helper PASS |
+| F2 | Worker Claude `claude-opus-5-6` (effort high), diverifikasi lead | `08ea5dd` | typecheck PASS, lint 44 warning, unit 319/91/0 (di checkout worker) |
+| F3 | Worker Claude `claude-opus-5-6` (effort high), diverifikasi lead | `e546eb4` | sama |
+| F4 | Worker Claude `claude-opus-5-6` (effort high) + lead (judul gagal daftar, pesan koneksi onboarding) | `ab87fbe` | sama |
+| F5 | Lead | `f495814` | typecheck PASS, lint 0 error / 44 warning, unit 321/91/0, build PASS; sisa `router.refresh()` tepat 12 |
+| Review silang | 2 reviewer Codex `gpt-6.2-astra` (effort high), read-only | - | A: 1 blocker (bug lama) / 5 major / 2 nit; B: 0 blocker / 5 major / 3 nit |
+| Perbaikan review | Lead | `2cb126f` | typecheck PASS, lint 0 error / 44 warning, unit 324/91/0, build PASS, Tailwind 0/0 |
+| Verifikasi akhir | Lead, 2026-12-25 | - | integration `kenzo_test` 83 pass / 0 fail (471 detik, pada `f495814`), build PASS |
