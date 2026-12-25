@@ -1,6 +1,6 @@
 # PLANTOASTLOADING — Status "Sedang Menyimpan" di Semua Form & Hapus Refresh Dobel
 
-> **Status:** IN PROGRESS. Plan disetujui Ken 2026-12-25 21:52 WIB; F1 selesai, berhenti di gate STOP menunggu uji HP Ken
+> **Status:** IN PROGRESS. Plan disetujui Ken 2026-12-25 21:52 WIB; F1 lulus gate STOP 21:56 WIB, gelombang 2 berjalan
 > **Goal:** Begitu tombol simpan/hapus/bayar ditekan, toast "Menyimpan…" langsung muncul, lalu toast yang sama berubah jadi berhasil atau gagal, sehingga pengguna selalu tahu datanya masuk atau tidak. Halaman juga berhenti memuat ulang data dua kali setelah setiap simpan.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-25)
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
@@ -158,6 +158,7 @@ function runWithActionToast<T>(options: {
   run: () => Promise<ActionResponse<T>>;
   success: (data: T, actionToast: ActionToast) => ToastContent;
   failure: string | ((res: ActionFailure) => ToastContent | null); // null = tutup tanpa pesan
+  isSafeToRetry?: boolean; // login, logout, ekspor, onboarding: pesan koneksi putus cukup "coba lagi"
 }): Promise<ActionResponse<T>>;
 ```
 
@@ -311,4 +312,5 @@ Semua memakai `runWithActionToast`. Teks sukses tetap. Judul gagal memakai pola 
 | Penyusunan plan | Lead, Claude `claude-opus-5-6`, 2026-12-25 | - | Read-only; aplikasi mini uji waktu sudah dihapus |
 | Approval plan | Ken, 2026-12-25 21:52 WIB ("approve") | - | K3–K7 disetujui sesuai rekomendasi |
 | Preflight | Lead | basis `cb33795` | typecheck PASS, lint 0 error / 44 warning, unit 308/91/0 |
-| F1 | Lead | commit `feat(transactions): show saving status toast` | typecheck PASS, lint 0 error / 44 warning (tanpa warning baru), unit 318/91/0 (10 test baru), build PASS; uji HP menunggu gate STOP |
+| F1 | Lead | `4dee48c` | typecheck PASS, lint 0 error / 44 warning (tanpa warning baru), unit 318/91/0 (10 test baru), build PASS; uji HP menunggu gate STOP |
+| Gate STOP lulus | Ken, 2026-12-25 21:56 WIB ("okee lanjut") | - | Lanjut gelombang 2 |

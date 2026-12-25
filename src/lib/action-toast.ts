@@ -49,8 +49,15 @@ const CONNECTION_LOST_TOAST: ToastContent = {
   action: { label: "Muat ulang", onClick: () => window.location.reload() },
 };
 
+const CONNECTION_LOST_RETRY_TOAST: ToastContent = {
+  type: "error",
+  title: "Koneksi terputus",
+  description: "Periksa internet, lalu coba lagi.",
+};
+
 /** Pesan yang sama untuk ditampilkan di dalam form (di luar toast). */
 export const CONNECTION_LOST_ERROR = `${CONNECTION_LOST_TOAST.title}. ${CONNECTION_LOST_TOAST.description}`;
+export const CONNECTION_LOST_RETRY_ERROR = `${CONNECTION_LOST_RETRY_TOAST.title}. ${CONNECTION_LOST_RETRY_TOAST.description}`;
 
 let toastCounter = 0;
 let activeUndoToastId: string | null = null;
@@ -112,6 +119,11 @@ export interface RunWithActionToastOptions<T> {
    *   sudah menampilkan langkah berikutnya (misal dialog konfirmasi).
    */
   failure: string | ((failure: ActionFailure) => ToastContent | null);
+  /**
+   * Mengulang aksi ini tidak pernah mencatat data dua kali (login, logout, ekspor,
+   * onboarding), jadi saat koneksi putus pengguna cukup diminta mencoba lagi.
+   */
+  isSafeToRetry?: boolean;
 }
 
 /**
@@ -119,7 +131,8 @@ export interface RunWithActionToastOptions<T> {
  *
  * Tidak pernah melempar error. Bila jawaban server tidak pernah tiba, hasilnya
  * `success: false` berisi `CONNECTION_LOST_ERROR`: server bisa saja sudah menyimpan
- * datanya, jadi pengguna diminta mengecek dulu, bukan langsung mengulang.
+ * datanya, jadi pengguna diminta mengecek dulu, bukan langsung mengulang. Aksi yang aman
+ * diulang memakai `isSafeToRetry`.
  */
 export async function runWithActionToast<T>({
   toast: actionToast = createActionToast(),
@@ -128,6 +141,7 @@ export async function runWithActionToast<T>({
   run,
   success,
   failure,
+  isSafeToRetry = false,
 }: RunWithActionToastOptions<T>): Promise<ActionResponse<T>> {
   actionToast.loading(loading, loadingDescription);
 
@@ -136,8 +150,11 @@ export async function runWithActionToast<T>({
     response = await run();
   } catch (err) {
     console.error("Jawaban server tidak diterima:", err);
-    actionToast.settle(CONNECTION_LOST_TOAST);
-    return { success: false, error: CONNECTION_LOST_ERROR };
+    actionToast.settle(isSafeToRetry ? CONNECTION_LOST_RETRY_TOAST : CONNECTION_LOST_TOAST);
+    return {
+      success: false,
+      error: isSafeToRetry ? CONNECTION_LOST_RETRY_ERROR : CONNECTION_LOST_ERROR,
+    };
   }
 
   let content: ToastContent | null = null;

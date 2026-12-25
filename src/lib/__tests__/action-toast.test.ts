@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, spyOn } from "bu
 import { toast } from "sonner";
 import {
   CONNECTION_LOST_ERROR,
+  CONNECTION_LOST_RETRY_ERROR,
   createActionToast,
   runWithActionToast,
 } from "@/lib/action-toast";
@@ -131,6 +132,20 @@ describe("runWithActionToast", () => {
       duration: 10_000,
       action: { label: "Muat ulang" },
     });
+  });
+
+  it("koneksi putus pada aksi yang aman diulang: cukup diminta mencoba lagi", async () => {
+    const res = await runWithActionToast({
+      loading: "Memeriksa akun…",
+      run: () => Promise.reject(new TypeError("Load failed")),
+      success: () => ({ type: "success", title: "Berhasil masuk" }),
+      failure: "Belum berhasil masuk",
+      isSafeToRetry: true,
+    });
+
+    expect(res).toEqual({ success: false, error: CONNECTION_LOST_RETRY_ERROR });
+    expect(only()).toMatchObject({ type: "error", title: "Koneksi terputus" });
+    expect(only().action).toBeUndefined();
   });
 
   it("spinner tetap berhenti dan hasil aksi tetap benar bila penyusun pesan melempar error", async () => {
