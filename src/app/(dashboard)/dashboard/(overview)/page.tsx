@@ -52,6 +52,11 @@ import {
   DashboardMonthShell,
 } from "@/components/features/months";
 import { getAllTimeframeSnapshots } from "@/lib/queries/savings-snapshots";
+import {
+  getMonthFallbackNotice,
+  parseMonthSearchParam,
+  type MonthSearchParam,
+} from "@/lib/month-search-param";
 import { assertLoaded, assertSessionReadable } from "@/lib/queries/assert-loaded";
 import {
   DashboardHubCard,
@@ -71,13 +76,15 @@ import type { AllTimeframeSnapshots } from "@/types/savings-snapshots";
 
 interface DashboardPageProps {
   searchParams?: Promise<{
-    month?: string;
+    // Next.js memberi array bila parameter diulang (`?month=a&month=b`).
+    month?: string | string[];
   }>;
 }
 
 export default async function DashboardPage(props: DashboardPageProps) {
   const searchParams = await props.searchParams;
-  const selectedMonthId = searchParams?.month;
+  // Divalidasi format UUID dulu agar `?month=` asal-asalan tidak sampai ke Postgres (audit UI No 58).
+  const monthParam = parseMonthSearchParam(searchParams?.month);
 
   const sessionRes = await getCachedAuthenticatedSession();
   assertSessionReadable(sessionRes);
@@ -92,7 +99,7 @@ export default async function DashboardPage(props: DashboardPageProps) {
         <DashboardMonthContent
           userId={userId}
           firstName={firstName}
-          selectedMonthId={selectedMonthId}
+          monthParam={monthParam}
         />
       </React.Suspense>
     </MonthNavigationProvider>
@@ -102,13 +109,13 @@ export default async function DashboardPage(props: DashboardPageProps) {
 interface DashboardMonthContentProps {
   userId?: string;
   firstName: string;
-  selectedMonthId?: string;
+  monthParam: MonthSearchParam;
 }
 
 async function DashboardMonthContent({
   userId,
   firstName,
-  selectedMonthId,
+  monthParam,
 }: DashboardMonthContentProps) {
   const [monthsResult, liabilitiesRes, savingsRes, wishlistsRes, setup, snapshotsRes] =
     userId
@@ -147,11 +154,14 @@ async function DashboardMonthContent({
     monthsResult.success && monthsResult.data ? monthsResult.data : [];
 
   let currentMonthDetail = null;
+  let requestedMonthFound = false;
   if (userId) {
-    if (selectedMonthId) {
-      const detailRes = await getMonthDetailById(selectedMonthId, userId);
+    if (monthParam.kind === "candidate") {
+      // Query memfilter `userId`: bulan akun lain sama dengan "tidak ada" (Keputusan K7).
+      const detailRes = await getMonthDetailById(monthParam.monthId, userId);
       if (detailRes.success && detailRes.data) {
         currentMonthDetail = detailRes.data;
+        requestedMonthFound = true;
       }
     }
     if (!currentMonthDetail) {
@@ -162,6 +172,11 @@ async function DashboardMonthContent({
       }
     }
   }
+  const monthFallbackNotice = getMonthFallbackNotice({
+    param: monthParam,
+    requestedMonthFound,
+    hasFallbackMonth: currentMonthDetail !== null,
+  });
 
   const defaultSalary = setup?.defaultBaseSalary ?? 0;
   const isSetupIncomplete =
@@ -270,7 +285,7 @@ async function DashboardMonthContent({
     }));
 
   return (
-    <DashboardMonthShell>
+    <DashboardMonthShell notice={monthFallbackNotice}>
       <div className="space-y-8 animate-in fade-in-50 duration-200">
         {/* 1. Header Ringkasan: Sapaan Personal & 2x2 Desktop Right Action Grid */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 border-b border-border/60 pb-5">

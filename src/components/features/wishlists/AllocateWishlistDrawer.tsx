@@ -13,8 +13,8 @@
  *    `Semua Saldo`).
  * 3. Opsi tarik balik dana dari wishlist ke tabungan bebas (`withdrawFromWishlist`)
  *    menggunakan `SlidingSegmentedControl`.
- * 4. Efek selebrasi Confetti (`canvas-confetti`) saat alokasi mencapai milestone
- *    penting (`50%`, `75%`, `90%`, `95%`, dan `100% Lunas`).
+ * 4. Efek selebrasi Confetti (`canvas-confetti`) hanya saat setoran MELEWATI 50%
+ *    atau mencapai 100% (Keputusan K8, `getWishlistMilestoneCrossing`).
  * 5. Tabel log riwayat mutasi alokasi di dalam detail wishlist.
  */
 
@@ -45,6 +45,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { SlidingSegmentedControl } from "@/components/common/SlidingSegmentedControl";
 import { formatRupiah, parseRupiah } from "@/lib/financial-calculations";
+import { getWishlistMilestoneCrossing } from "@/lib/wishlist-milestone";
 import { allocateSavings, withdrawFromWishlist } from "@/actions/wishlists";
 import { cn } from "@/lib/utils";
 import type { WishlistWithProgress } from "@/types/wishlist";
@@ -169,13 +170,19 @@ export function AllocateWishlistDrawer({
           return;
         }
 
-        const pct = res.data.progress.percentage;
-        if (pct >= 50) {
+        // Saldo sebelum dihitung dari hasil server dikurangi setoran ini, bukan dari props
+        // kartu yang bisa basi bila dua setoran beruntun terjadi sebelum refresh selesai.
+        const milestone = getWishlistMilestoneCrossing({
+          targetAmount: res.data.targetAmount,
+          savedBefore: res.data.savedAmount - numericAmount,
+          savedAfter: res.data.savedAmount,
+        });
+        if (milestone) {
           fireCelebrationConfetti();
           toast.success(
-            pct >= 100
+            milestone === "completed"
               ? `100% Tercapai! "${wishlist.name}" siap dibeli!`
-              : `Milestone ${pct}% tercapai untuk "${wishlist.name}"!`,
+              : `Milestone 50% tercapai untuk "${wishlist.name}"!`,
             {
               description: `Terkumpul: ${formatRupiah(
                 res.data.savedAmount

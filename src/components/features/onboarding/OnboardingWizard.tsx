@@ -48,6 +48,12 @@ import {
   resolveCurrentCycle,
 } from "@/lib/month-cycle";
 import { INDONESIAN_MONTH_NAMES } from "@/lib/month-generator";
+import {
+  parseTenorMonths,
+  sanitizeDigitInput,
+  TENOR_MONTHS_ERROR,
+  TENOR_MONTHS_MAX_DIGITS,
+} from "@/lib/numeric-input";
 import { completeOnboarding, skipOnboarding } from "@/actions/onboarding";
 import { cn } from "@/lib/utils";
 import type { CategoryGroup } from "@/db/schema";
@@ -70,7 +76,8 @@ export interface OnboardingLiabilityItem {
   totalAmount: number;
   paidAmount: number;
   monthlyPayment: number;
-  totalMonths: number;
+  /** Teks tenor selama diketik; baru diubah ke angka saat submit (audit UI No 37). */
+  totalMonths: string;
 }
 
 export interface OnboardingWizardProps {
@@ -243,7 +250,7 @@ export function OnboardingWizard({
         totalAmount: 0,
         paidAmount: 0,
         monthlyPayment: 0,
-        totalMonths: 12,
+        totalMonths: "12",
       },
     ]);
   };
@@ -346,6 +353,10 @@ export function OnboardingWizard({
         );
         return;
       }
+      if (parseTenorMonths(liab.totalMonths) === null) {
+        setErrorMsg(`Cicilan "${liab.name}": ${TENOR_MONTHS_ERROR}.`);
+        return;
+      }
     }
 
     startTransition(async () => {
@@ -362,7 +373,8 @@ export function OnboardingWizard({
           totalAmount: l.totalAmount,
           paidAmount: l.paidAmount,
           monthlyPayment: l.monthlyPayment,
-          totalMonths: Math.max(1, l.totalMonths),
+          // Sudah lolos validasi di atas; `?? 1` hanya penjaga tipe.
+          totalMonths: parseTenorMonths(l.totalMonths) ?? 1,
         })),
         createInitialMonth: true,
       });
@@ -835,15 +847,18 @@ export function OnboardingWizard({
                                             inputMode="numeric"
                                             placeholder="0"
                                             value={percentStr}
+                                            // Lebar dalam `em` (rumus px lama ÷ 12 px) agar ikut membesar
+                                            // saat teks 16 px di HP; di desktop (12 px) hasilnya sama persis.
                                             style={{
                                               width: `${
-                                                Math.max(
+                                                (Math.max(
                                                   1,
                                                   (percentStr || "0").length
                                                 ) *
                                                   8.5 +
-                                                2
-                                              }px`,
+                                                  2) /
+                                                12
+                                              }em`,
                                             }}
                                             onChange={(e) => {
                                               const raw =
@@ -867,9 +882,9 @@ export function OnboardingWizard({
                                                 targetBudget: budget,
                                               });
                                             }}
-                                            className="h-full bg-transparent text-xs font-semibold tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none text-left p-0 m-0"
+                                            className="h-full bg-transparent text-xs max-md:text-base font-semibold tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none text-left p-0 m-0"
                                           />
-                                          <span className="text-xs font-bold text-muted-foreground select-none pl-0.5">
+                                          <span className="text-xs max-md:text-base font-bold text-muted-foreground select-none pl-0.5">
                                             %
                                           </span>
                                         </div>
@@ -913,7 +928,7 @@ export function OnboardingWizard({
                                           targetPercent: pct,
                                         });
                                       }}
-                                      className="h-full flex-1 min-w-0 bg-transparent text-xs font-semibold tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none text-left"
+                                      className="h-full flex-1 min-w-0 bg-transparent text-xs max-md:text-base font-semibold tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none text-left"
                                     />
                                     {baseSalary > 0 && tpl.targetBudget > 0 && (
                                       <span className="ml-auto text-[11px] text-muted-foreground shrink-0 select-none tabular-nums pl-1.5 font-medium">
@@ -1091,15 +1106,16 @@ export function OnboardingWizard({
                         <div className="space-y-1">
                           <Label className="text-[11px]">Tenor (Bulan)</Label>
                           <Input
-                            type="number"
-                            min={1}
-                            max={360}
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            placeholder="12"
                             value={liab.totalMonths}
                             onChange={(e) =>
                               handleUpdateLiabilityRow(liab.id, {
-                                totalMonths: Math.max(
-                                  1,
-                                  Number(e.target.value) || 1
+                                totalMonths: sanitizeDigitInput(
+                                  e.target.value,
+                                  TENOR_MONTHS_MAX_DIGITS
                                 ),
                               })
                             }

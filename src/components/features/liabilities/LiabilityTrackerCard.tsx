@@ -57,6 +57,12 @@ import {
   calculateInstallmentDueThisCycle,
 } from "@/lib/financial-calculations";
 import {
+  parseTenorMonths,
+  sanitizeDigitInput,
+  TENOR_MONTHS_ERROR,
+  TENOR_MONTHS_MAX_DIGITS,
+} from "@/lib/numeric-input";
+import {
   createLiability,
   updateLiability,
   deleteLiability,
@@ -196,7 +202,8 @@ export function LiabilityTrackerCard({
     const trimmedName = name.trim();
     const totalAmount = parseRupiah(totalRaw);
     const monthlyPayment = parseRupiah(monthlyRaw);
-    const totalTenorMonths = Number(tenorMonths) || 1;
+    // Tenor disimpan sebagai teks selama diketik; baru diubah ke angka di sini (audit UI No 37).
+    const totalTenorMonths = parseTenorMonths(tenorMonths);
 
     if (trimmedName.length < 2) {
       setFormError("Nama utang/cicilan minimal 2 karakter");
@@ -208,6 +215,10 @@ export function LiabilityTrackerCard({
     }
     if (monthlyPayment <= 0 || monthlyPayment > totalAmount) {
       setFormError("Cicilan per bulan harus > Rp 0 dan <= total utang");
+      return;
+    }
+    if (totalTenorMonths === null) {
+      setFormError(TENOR_MONTHS_ERROR);
       return;
     }
 
@@ -248,7 +259,7 @@ export function LiabilityTrackerCard({
     const trimmedName = editName.trim();
     const totalAmount = parseRupiah(editTotalRaw);
     const monthlyPayment = parseRupiah(editMonthlyRaw);
-    const totalTenorMonths = Number(editTenorMonths) || 1;
+    const totalTenorMonths = parseTenorMonths(editTenorMonths);
 
     if (trimmedName.length < 2) {
       setEditFormError("Nama utang/cicilan minimal 2 karakter");
@@ -268,6 +279,10 @@ export function LiabilityTrackerCard({
     }
     if (monthlyPayment <= 0 || monthlyPayment > totalAmount) {
       setEditFormError("Cicilan per bulan harus > Rp 0 dan <= total utang");
+      return;
+    }
+    if (totalTenorMonths === null) {
+      setEditFormError(TENOR_MONTHS_ERROR);
       return;
     }
 
@@ -419,13 +434,16 @@ export function LiabilityTrackerCard({
                       </Label>
                       <Input
                         id="liab-tenor"
-                        type="number"
-                        min={1}
-                        max={360}
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
                         placeholder="12"
                         value={tenorMonths}
                         onChange={(e) => {
-                          const newTenorStr = e.target.value;
+                          const newTenorStr = sanitizeDigitInput(
+                            e.target.value,
+                            TENOR_MONTHS_MAX_DIGITS
+                          );
                           setTenorMonths(newTenorStr);
                           setFormError(null);
                           const tenor = Number(newTenorStr);
@@ -885,13 +903,16 @@ export function LiabilityTrackerCard({
                   </Label>
                   <Input
                     id="edit-liab-tenor"
-                    type="number"
-                    min={1}
-                    max={360}
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     placeholder="12"
                     value={editTenorMonths}
                     onChange={(e) => {
-                      const newTenorStr = e.target.value;
+                      const newTenorStr = sanitizeDigitInput(
+                        e.target.value,
+                        TENOR_MONTHS_MAX_DIGITS
+                      );
                       setEditTenorMonths(newTenorStr);
                       setEditFormError(null);
                       const tenor = Number(newTenorStr);

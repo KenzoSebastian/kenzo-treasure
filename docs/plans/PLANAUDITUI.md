@@ -253,17 +253,36 @@ flowchart TD
   - build PASS.
 ---
 
-### [ ] Fase 3 — Input & Wishlist (No 37, 55, 56, 58)
-> Delegasi: worker (Claude)
+### [x] Fase 3 — Input & Wishlist (No 37, 55, 56, 58)
+> Delegasi: worker (Claude `claude-opus-5-5`, effort high), diverifikasi dan dilengkapi lead
 
-- [ ] **No 37:** kolom tenor dan tahun menyimpan nilai sebagai teks selama diketik dan baru diubah ke angka saat validasi. Kolom kosong tetap kosong, bukan 0.
-- [ ] **M8, M9 di Onboarding:** kolom mentah `OnboardingWizard.tsx:833,887` memakai teks 16 px di HP; tombol ikon `OnboardingWizard.tsx:1039` mendapat area sentuh ≥ 44 px di layar sentuh.
-- [ ] **No 55:** form edit wishlist bisa mengganti foto (memakai kompresor yang sudah ada). Foto lama dihapus dari storage setelah yang baru tersimpan.
-- [ ] **No 56:** confetti milestone sesuai Keputusan K8.
-- [ ] **No 58:** `?month=` yang tidak valid atau milik orang lain menampilkan bulan aktif disertai pemberitahuan (Keputusan K7).
-- [ ] Unit test untuk logika milestone dan pembacaan `?month=`.
-- [ ] Jalankan lint, typecheck, unit test, dan audit Tailwind.
+- [x] **No 37:** kolom tenor dan tahun menyimpan nilai sebagai teks selama diketik dan baru diubah ke angka saat validasi. Kolom kosong tetap kosong, bukan 0.
+- [x] **M8, M9 di Onboarding:** kolom mentah `OnboardingWizard.tsx:833,887` memakai teks 16 px di HP; tombol ikon `OnboardingWizard.tsx:1039` mendapat area sentuh ≥ 44 px di layar sentuh.
+- [x] **No 55:** form edit wishlist bisa mengganti foto (memakai kompresor yang sudah ada). Foto lama dihapus dari storage setelah yang baru tersimpan.
+- [x] **No 56:** confetti milestone sesuai Keputusan K8.
+- [x] **No 58:** `?month=` yang tidak valid atau milik orang lain menampilkan bulan aktif disertai pemberitahuan (Keputusan K7).
+- [x] Unit test untuk logika milestone dan pembacaan `?month=`.
+- [x] Jalankan lint, typecheck, unit test, dan audit Tailwind.
 
+
+**Catatan pelaksanaan F3:**
+- **No 37:**
+  - Kolom tenor (form Cicilan tambah/ubah, Onboarding) kini `type="text"` + `inputMode="numeric"`, dibersihkan `sanitizeDigitInput` (`src/lib/numeric-input.ts`). Kolom kosong tetap kosong.
+  - Saat submit, `parseTenorMonths` menampilkan "Tenor pelunasan wajib diisi minimal 1 bulan". Dulu kosong diam-diam dikirim sebagai 1.
+  - Lead juga memperbaiki kolom **Tahun** di `CreateMonthDialog.tsx` dengan pola yang sama. `year` hanya diganti saat teks sudah 4 digit; saat kolom ditinggalkan dengan teks belum sah, kolom kembali ke tahun terakhir yang sah.
+- **No 55 (penyimpangan dari rencana):** foto wishlist ternyata disimpan sebagai DataURL WebP di kolom `wishlists.image_url`, bukan di Supabase Storage. Tidak ada berkas lama yang perlu dihapus, jadi `src/actions/wishlists.ts` tidak diubah; `updateWishlist` sudah memfilter `userId` dan mempertahankan foto bila `imageUrl` tidak dikirim.
+  - Form Ubah kini punya field foto bersama (`useWishlistPhotoCompressor` + `WishlistPhotoField`, dipakai juga form Tambah).
+  - Foto hanya dikirim bila diganti, sehingga ±200 KB tidak terkirim ulang di setiap edit.
+- **No 56:** `getWishlistMilestoneCrossing` (`src/lib/wishlist-milestone.ts`) memakai nominal, bukan persen bulat, sehingga 49,6% tidak terhitung 50%. Saldo sebelum setoran dihitung dari hasil server dikurangi setoran. Lunas mengalahkan 50%.
+- **No 58:** `parseMonthSearchParam` (`src/lib/month-search-param.ts`) menolak format non-UUID sebelum query; sebelumnya kemungkinan berakhir di halaman error Postgres. Bulan tidak ada dan bulan akun lain memakai pesan yang sama.
+  - Banner statis `role="status"` di `DashboardMonthShell`, tidak muncul bila akun belum punya bulan.
+- **Verifikasi lead:**
+  - typecheck PASS.
+  - lint 0 error / 47 warning, tanpa warning baru.
+  - unit 318 / 91 / 0 (19 test baru F3).
+  - Tailwind 6 berkas 0/0.
+  - build PASS.
+  - `sm:w-[360px]` lama di Dashboard `page.tsx` dirapikan di F5.
 ---
 
 ### [x] Fase 4 — Logout Lintas Tab (No 60)
@@ -391,4 +410,5 @@ flowchart TD
 | F1 (perbaikan uji HP kedua) | Lead, 2026-12-25 | `11944c6` | Deteksi keyboard tidak lagi bergantung pada `innerHeight` (Safari iOS), drawer dipadatkan saat keyboard terbuka. typecheck PASS, lint = baseline, unit 292/91/0, build PASS, Tailwind 0/0 |
 | F1 (permintaan uji HP ketiga) | Lead, 2026-12-25 | `ec93aaa` | Kolom aktif digulir otomatis ke area terlihat saat keyboard muncul. typecheck PASS, lint = baseline, unit 295/91/0, build PASS |
 | Gate STOP lulus | Ken, 2026-12-25 13:26 WIB | - | Uji keyboard di Safari iOS lulus; lanjut gelombang 3 |
-| F6 | Worker Claude `claude-opus-5-5` (effort high) + lead (hapus garis bawah header) | (commit F6) | typecheck PASS, lint 0 error / 47 warning, unit 318/91/0, Tailwind 0/0 di 11 berkas |
+| F6 | Worker Claude `claude-opus-5-5` (effort high) + lead (hapus garis bawah header) | `2cfe736` | typecheck PASS, lint 0 error / 47 warning, unit 318/91/0, Tailwind 0/0 di 11 berkas |
+| F3 | Worker Claude `claude-opus-5-5` (effort high) + lead (kolom Tahun Buat Siklus) | (commit F3) | typecheck PASS, lint 0 error / 47 warning, unit 318/91/0, build PASS, Tailwind 0/0 di 6 berkas |

@@ -46,6 +46,7 @@ import {
   resolveMonthCycle,
   validateCycleStartDate,
 } from "@/lib/month-cycle";
+import { sanitizeDigitInput } from "@/lib/numeric-input";
 import { useMonthNavigation } from "./MonthNavigationContext";
 
 export interface CreateMonthDialogProps {
@@ -91,6 +92,10 @@ export function CreateMonthDialog({
   }, [latestMonth, payday]);
 
   const [year, setYear] = React.useState<number>(defaultYear);
+  // Teks kolom Tahun selama diketik (audit UI No 37). `year` hanya diganti saat teksnya
+  // sudah 4 digit, jadi menghapus "2026" lalu mengetik "2027" tidak pernah menjadi 0 atau
+  // "02027", dan pratinjau siklus tidak dihitung dari tahun setengah jadi.
+  const [yearText, setYearText] = React.useState<string>(String(defaultYear));
   const [monthIndex, setMonthIndex] = React.useState<number>(defaultMonthIndex);
   const [baseSalary, setBaseSalary] = React.useState<number>(
     defaultBaseSalary && defaultBaseSalary > 0 ? defaultBaseSalary : 0
@@ -101,6 +106,7 @@ export function CreateMonthDialog({
 
   React.useEffect(() => {
     setYear(defaultYear);
+    setYearText(String(defaultYear));
     setMonthIndex(defaultMonthIndex);
   }, [defaultYear, defaultMonthIndex]);
 
@@ -323,14 +329,21 @@ export function CreateMonthDialog({
                 </Label>
                 <Input
                   id="year-input"
-                  type="number"
-                  min={latestMonth ? latestMonth.year : 2020}
-                  max={2100}
-                  value={year}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={4}
+                  value={yearText}
                   onChange={(e) => {
-                    setYear(Number(e.target.value));
-                    setCustomStartDate(null);
+                    const next = sanitizeDigitInput(e.target.value, 4);
+                    setYearText(next);
+                    if (next.length === 4) {
+                      setYear(Number(next));
+                      setCustomStartDate(null);
+                    }
                   }}
+                  // Teks belum 4 digit saat kolom ditinggalkan: kembali ke tahun terakhir yang sah.
+                  onBlur={() => setYearText(String(year))}
                   disabled={isPending}
                   required
                   className="h-10! w-full rounded-xl tabular-nums"
