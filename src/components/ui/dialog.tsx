@@ -133,8 +133,10 @@ function DialogFooter({
   return (
     <div
       data-slot="dialog-footer"
+      // Sama seperti `DrawerFooter`: tombol footer menyingkir selama keyboard HP terbuka dan
+      // muncul lagi setelah keyboard ditutup.
       className={cn(
-        "w-full border-t border-border/60 bg-background px-6 py-4 flex flex-row items-center justify-end gap-2.5 shrink-0 mt-auto",
+        "w-full border-t border-border/60 bg-background px-6 py-4 flex flex-row items-center justify-end gap-2.5 shrink-0 mt-auto in-data-[keyboard=open]:sr-only",
         className
       )}
       {...props}

@@ -42,7 +42,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 ## 📝 Log Checkpoint Terbaru (Maksimal 5 Checkpoint Aktif)
 
 ### Checkpoint 1: Audit Mobile & Keyboard HP → PLANAUDITUI Diperluas (2026-12-25 12:50 WIB)
-- **Status:** `Plan disetujui Kenzo (2026-12-25 12:52 WIB) — eksekusi IN PROGRESS`
+- **Status:** `Plan disetujui Kenzo (2026-12-25 12:52 WIB) — gelombang 2 selesai, STOP menunggu uji keyboard di HP oleh Kenzo`
 - **Agent:** Claude Code
 - **Capaian Utama:**
   1. **Audit read-only bug keyboard HP:** dugaan penyebab di drawer Catat Pengeluaran:
@@ -57,7 +57,8 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
      - 38/52 kolom isian < 16 px di HP;
      - tombol dasar < 48 px.
   3. **Plan:** M1–M9 masuk `PLANAUDITUI.md`, dengan Fase 1 dipegang lead, keputusan K11–K13, dan gate STOP uji keyboard di HP Ken setelah gelombang 2. Belum ada kode yang diubah.
-- **Berikutnya:** Kenzo me-review dan approve `PLANAUDITUI.md`, lalu eksekusi dimulai dari Fase 0.
+- **Progres eksekusi:** F0 `90c2d6f`, F4 `2c46f43`, F1 `988e5cf`, F2 `deba841`, perbaikan uji HP pertama (footer tidak ikut naik saat keyboard muncul) (commit lokal, belum di-push). typecheck PASS, lint 0 error / 48 warning, unit 286 pass / 0 fail, build PASS.
+- **Berikutnya:** Kenzo menguji checklist keyboard F1 di HP (gate STOP); bila lulus, lanjut gelombang 3 (F3, F6).
 - **File Changelog:** [`2026-12-25_audit_mobile_keyboard.md`](.changelog/2026-12-25_audit_mobile_keyboard.md).
 
 ### Checkpoint 2: PLANAUDITLANDING Selesai — F0–F5, Review Silang & Perbaikan (2026-12-13 18:58 WIB)

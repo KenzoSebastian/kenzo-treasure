@@ -69,7 +69,7 @@ Yang **sudah aman** dan tidak diubah: layout dashboard memakai `min-h-dvh`; navi
 | K10 | No 38: pengelola kata sandi di login dan daftar | **Pertahankan keputusanmu 1 Des 2026** (`autoComplete="off"`, Checkpoint 4 `laporan.md`). Bagian ini hanya diubah bila kamu menulis "aktifkan pengelola kata sandi" saat approve plan | **Disetujui Ken (2026-12-25 12:52 WIB)** |
 | K11 | M2–M4, M6: cara drawer menghadapi keyboard | **Tetap pakai `vaul`** (geser ke bawah untuk menutup tetap ada), tetapi matikan pengatur keyboard bawaannya (`repositionInputs={false}`) dan kunci `body` versi Safari (`noBodyStyles`). Gantinya satu hook kecil yang membaca area layar yang benar-benar terlihat (`window.visualViewport`) setiap kali keyboard berubah dan menuliskannya ke variabel CSS. Drawer dan dialog memakai variabel itu, jadi tidak ada saklar yang bisa basi. **Bila uji HP di gate STOP masih gagal:** drawer form diganti bottom sheet berbasis Radix Dialog tanpa gestur geser (diputuskan ulang bersama Ken) | **Disetujui Ken (2026-12-25 12:52 WIB)** |
 | K12 | M1: fokus otomatis kolom Nominal | Di layar sentuh, kolom Nominal **tidak** difokuskan otomatis; keyboard angka muncul begitu kolom Nominal disentuh (1 ketukan). Di laptop/desktop tetap fokus otomatis, tetapi baru setelah animasi drawer selesai | **Disetujui Ken (2026-12-25 12:52 WIB)** |
-| K13 | M5: posisi dialog di HP | Di layar < 640 px dialog menempel di atas area yang terlihat dan tingginya mengikuti ruang di atas keyboard, sehingga tombol Simpan tetap terjangkau tanpa menutup keyboard. Di layar sentuh, dialog tidak memfokuskan kolom pertama otomatis. Di layar ≥ 640 px tampilan tetap di tengah seperti sekarang | **Disetujui Ken (2026-12-25 12:52 WIB)** |
+| K13 | M5: posisi dialog di HP | Di layar < 640 px dialog menempel di atas area yang terlihat dan tingginya mengikuti ruang di atas keyboard, sehingga kolom isian tetap terlihat di atas keyboard. **Diubah atas permintaan Ken (2026-12-25 13:15 WIB, uji HP):** selama keyboard terbuka, tombol Batal/Simpan di footer drawer dan dialog **tidak ikut naik** (ruangnya dipakai kolom isian) dan muncul lagi setelah keyboard ditutup. Di layar sentuh, dialog tidak memfokuskan kolom pertama otomatis. Di layar ≥ 640 px tampilan tetap di tengah seperti sekarang | **Disetujui Ken (2026-12-25 12:52 WIB)** |
 
 ---
 
@@ -191,8 +191,8 @@ flowchart TD
 - [ ] Checklist HP untuk gate STOP (diuji Ken; di browser dan di aplikasi yang di-install bila keduanya dipakai):
   - [ ] Dashboard → tombol melayang → isi Nominal → pindah ke Keterangan → Simpan. Semua tombol halaman langsung bisa dipencet tanpa refresh. Ulangi 3 kali berturut-turut.
   - [ ] Buka drawer, ketik Nominal, turunkan keyboard, lalu tutup drawer dengan geser ke bawah: halaman tidak bergeser dan tetap bisa di-scroll.
-  - [ ] Selama keyboard terbuka, tombol Simpan drawer terlihat di atas keyboard.
-  - [ ] Dialog form (misal Tambah Pemasukan) di HP: dialog di bagian atas, keyboard tidak muncul sendiri saat dialog dibuka, dan tombol Simpan terlihat saat mengetik.
+  - [ ] Selama keyboard terbuka, tombol Batal/Simpan drawer **tidak** ikut naik; setelah keyboard ditutup tombolnya muncul lagi di bawah. Tombol Enter/Go di keyboard huruf tetap bisa menyimpan.
+  - [ ] Dialog form (misal Tambah Pemasukan) di HP: dialog di bagian atas, keyboard tidak muncul sendiri saat dialog dibuka, tombol footer menyingkir selama mengetik dan muncul lagi setelah keyboard ditutup.
   - [ ] Tombol melayang tidak menimpa navigasi bawah.
   - [ ] Menyentuh kolom isian tidak memperbesar layar sendiri; cubit-zoom berfungsi.
 - [x] Commit: `fix(ui): keep drawers and dialogs usable with the mobile keyboard and restore zoom and focus cues`.
@@ -207,6 +207,7 @@ flowchart TD
 - **No 36:** token semantik baru `--warning-foreground` (terang `#111111`, gelap `#141210`). Kontras teks di atas latar warning 5,9:1 (terang) dan 11,2:1 (gelap). Sebelumnya `text-warning-foreground` dipakai tanpa token, jadi teksnya putih di atas kuning (1,6:1).
 - **No 57:** `.brutal-input` memakai `border` `!important` di `@layer components`. Selektor `.brutal-input[aria-invalid="true"]` di layer yang sama memberi bingkai `--destructive`.
 - **M8:** `Input` menambah `max-md:text-base` hanya bila `className` pemakai mengecilkan teks (`text-xs`, `text-sm`, `text-[≤15px]`), sehingga kolom Nominal `text-lg` tidak ikut mengecil.
+- **Perbaikan setelah uji HP pertama (Ken, 2026-12-25 13:15 WIB):** keluhan "tombol Batal & Simpan ikut naik saat keyboard muncul, jadi sempit". `VisualViewportSync` kini memasang `<html data-keyboard="open">` bila sisipan keyboard ≥ 120 px (fungsi `isKeyboardOpen`, 2 test baru). `DrawerFooter` dan `DialogFooter` memakai `in-data-[keyboard=open]:sr-only`. Dipilih `sr-only`, bukan `hidden`, supaya tombol submit tetap ada untuk Enter/Go dan pembaca layar.
 - **Verifikasi:**
   - typecheck PASS.
   - lint 0 error / 48 warning, dengan himpunan warning sama persis dengan baseline.
@@ -363,4 +364,6 @@ flowchart TD
 | F0 | Lead | `90c2d6f` | typecheck PASS, lint 0 error / 48 warning, unit 272/91/0, build PASS, Tailwind 0 konflik + 42 non-kanonikal lama |
 | F4 | Worker Claude `claude-opus-5-5` (effort high), diverifikasi lead | `2c46f43` | typecheck PASS, lint 0 error / 48 warning, unit 8 test baru PASS; uji manual dua tab menunggu Ken |
 | F1 | Lead | `988e5cf` | typecheck PASS, lint 0 error / 48 warning, unit 286/91/0, build PASS, Tailwind 0/0 di 9 berkas; uji HP menunggu gate STOP |
-| F2 | Worker Claude `claude-opus-5-5` (effort high) + lead (`globals.css` hover, hapus guard lokal) | (commit F2) | typecheck PASS, lint 0 error / 48 warning, unit 286/91/0, build PASS, Tailwind 0/0 di 6 berkas; uji HP menunggu Ken |
+| F2 | Worker Claude `claude-opus-5-5` (effort high) + lead (`globals.css` hover, hapus guard lokal) | `deba841` | typecheck PASS, lint 0 error / 48 warning, unit 286/91/0, build PASS, Tailwind 0/0 di 6 berkas; uji HP menunggu Ken |
+| Gate STOP | Lead, 2026-12-25 | - | Gelombang 2 (F1, F2, F4) selesai; menunggu Ken menguji checklist keyboard F1 di HP sebelum gelombang 3 |
+| F1 (perbaikan uji HP) | Lead, 2026-12-25 13:15 WIB | (commit F1b) | Footer drawer/dialog menyingkir saat keyboard terbuka (permintaan Ken). typecheck PASS, lint = baseline, unit 288/91/0, build PASS, Tailwind 0/0 |

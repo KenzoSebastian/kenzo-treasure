@@ -119,8 +119,11 @@ function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="drawer-footer"
+      // Selama keyboard HP terbuka (`html[data-keyboard=open]` dari `VisualViewportSync`), tombol
+      // footer tidak ikut naik ke atas keyboard: ruangnya dipakai kolom isian. `sr-only`, bukan
+      // `hidden`, agar tombol Simpan tetap ada untuk tombol Enter/Go keyboard dan pembaca layar.
       className={cn(
-        "w-full bg-background border-t border-border/60 px-6 py-4 shrink-0 flex flex-col gap-2",
+        "w-full bg-background border-t border-border/60 px-6 py-4 shrink-0 flex flex-col gap-2 in-data-[keyboard=open]:sr-only",
         className
       )}
       {...props}
