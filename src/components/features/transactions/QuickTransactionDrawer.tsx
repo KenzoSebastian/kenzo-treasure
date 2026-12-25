@@ -62,6 +62,7 @@ import {
   type MonthCycle,
 } from "@/lib/month-cycle";
 import { cn } from "@/lib/utils";
+import { prefersTouchInput } from "@/lib/overlay-guards";
 import type { TransactionMethod } from "@/types";
 
 export interface QuickCategoryOption {
@@ -125,6 +126,12 @@ export function resolveAutoDescriptionForCategory(
   return category.name.trim();
 }
 
+/** Menutup keyboard HP dengan melepas fokus kolom yang sedang diketik. */
+function blurActiveField() {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement) active.blur();
+}
+
 export function QuickTransactionDrawer({
   userId,
   categories,
@@ -140,6 +147,7 @@ export function QuickTransactionDrawer({
   initialDescription,
 }: QuickTransactionDrawerProps) {
   const router = useRouter();
+  const amountInputRef = React.useRef<HTMLInputElement>(null);
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
@@ -258,7 +266,9 @@ export function QuickTransactionDrawer({
   async function onSubmit(values: CreateTransactionInput) {
     if (isClosed || isSubmitting) return;
 
-    // Optimistic close (<50ms) untuk pengalaman sub-second logging
+    // Optimistic close (<50ms) untuk pengalaman sub-second logging. Keyboard ditutup lebih
+    // dulu supaya tidak menutup belakangan setelah drawer hilang (PLANAUDITUI M3).
+    blurActiveField();
     setOpen(false);
     setIsSubmitting(true);
 
@@ -377,8 +387,18 @@ export function QuickTransactionDrawer({
     return null;
   }
 
+  // PLANAUDITUI M1/K12: fokus otomatis saat drawer masih meluncur membuat Safari iOS
+  // menggeser halaman untuk mengejar kolom yang posisinya masih di bawah layar. Di layar
+  // sentuh, keyboard baru muncul saat kolom Nominal disentuh; di laptop Nominal difokuskan
+  // setelah animasi buka selesai.
+  const handleAnimationEnd = (open: boolean) => {
+    if (open && !prefersTouchInput()) {
+      amountInputRef.current?.focus({ preventScroll: true });
+    }
+  };
+
   return (
-    <Drawer open={isOpen} onOpenChange={setOpen}>
+    <Drawer open={isOpen} onOpenChange={setOpen} onAnimationEnd={handleAnimationEnd}>
       <DrawerTrigger asChild>
         {trigger ? (
           trigger
@@ -386,7 +406,9 @@ export function QuickTransactionDrawer({
           <Button
             type="button"
             size="lg"
-            className="fixed bottom-20 right-4 z-40 md:hidden min-h-12 px-4 rounded-full shadow-lg gap-2 font-semibold"
+            // Di atas navigasi bawah (±62 px + safe area), bukan `bottom-20` tetap yang menimpa
+            // navigasi di HP bergaris home (PLANAUDITUI M7).
+            className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+4.75rem)] right-4 z-40 md:hidden min-h-12 px-4 rounded-full shadow-lg gap-2 font-semibold"
           >
             <Plus className="size-5" />
             <span>Catat Pengeluaran</span>
@@ -403,7 +425,7 @@ export function QuickTransactionDrawer({
         )}
       </DrawerTrigger>
 
-      <DrawerContent className="flex flex-col max-h-[92dvh] p-0 sm:max-w-lg sm:mx-auto">
+      <DrawerContent className="flex flex-col p-0 sm:max-w-lg sm:mx-auto">
         <DrawerHeader className="px-6 pt-4 pb-2 text-left shrink-0 space-y-1">
           <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
             <Zap className="size-3.5" />
@@ -434,9 +456,9 @@ export function QuickTransactionDrawer({
                 </span>
                 <Input
                   id="quick-amount"
+                  ref={amountInputRef}
                   type="text"
                   inputMode="numeric"
-                  autoFocus
                   placeholder="0"
                   value={
                     Number(watchedAmount) > 0
@@ -641,7 +663,10 @@ export function QuickTransactionDrawer({
             <Button
               type="button"
               variant="outline"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                blurActiveField();
+                setOpen(false);
+              }}
               className="min-h-11 flex-1 rounded-xl text-xs font-medium cursor-pointer"
             >
               Batal

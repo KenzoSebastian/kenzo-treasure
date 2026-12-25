@@ -126,7 +126,7 @@ export default function RegisterPage() {
               placeholder="Nama Lengkap Anda"
               value={formData.fullName}
               onChange={(e) => handleInputChange("fullName", e.target.value)}
-              className={`w-full rounded-xl bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 transition-all ${
+              className={`w-full rounded-xl bg-background px-3 py-2 text-base md:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 transition-all ${
                 errors.fullName
                   ? "border-2 border-destructive focus:ring-2 focus:ring-destructive/30"
                   : "brutal-input"
@@ -155,7 +155,7 @@ export default function RegisterPage() {
               placeholder="nama@email.com"
               value={formData.email}
               onChange={(e) => handleInputChange("email", e.target.value)}
-              className={`w-full rounded-xl bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 transition-all ${
+              className={`w-full rounded-xl bg-background px-3 py-2 text-base md:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 transition-all ${
                 errors.email
                   ? "border-2 border-destructive focus:ring-2 focus:ring-destructive/30"
                   : "brutal-input"

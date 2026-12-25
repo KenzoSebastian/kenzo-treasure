@@ -42,8 +42,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  // No 38 / K2: zoom tidak lagi diblokir. Kolom isian di HP sudah 16 px (PLANAUDITUI M8),
+  // jadi Safari iOS tidak memperbesar layar sendiri saat kolom disentuh.
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#faf9f6" },

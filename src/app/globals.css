@@ -24,6 +24,8 @@
   --success: #c2410c;
   --success-foreground: #ffffff;
   --warning: #d97706;
+  /* No 36: teks di atas latar warning, kontras 5,9:1 (terang) dan 11,2:1 (gelap). */
+  --warning-foreground: #111111;
   --border: #d4d4d8;
   --input: #c2410c;
   --ring: #c2410c;
@@ -66,6 +68,7 @@
   --success: #fb923c;
   --success-foreground: #141210;
   --warning: #fbbf24;
+  --warning-foreground: #141210;
   --border: rgba(255, 247, 237, 0.14);
   --input: #ea580c;
   --ring: #ea580c;
@@ -107,6 +110,7 @@
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -218,6 +222,12 @@
   .brutal-input:focus,
   .brutal-input:focus-visible {
     box-shadow: 2px 2px 0px 0px var(--brutal-shadow);
+  }
+
+  /* No 57: border `!important` di atas mengalahkan utility `aria-invalid:border-destructive`,
+     sehingga kolom yang salah tetap oranye. Selektor ini lebih spesifik di layer yang sama. */
+  .brutal-input[aria-invalid="true"] {
+    border-color: var(--destructive) !important;
   }
 }
 

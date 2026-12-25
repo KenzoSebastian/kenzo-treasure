@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { cn } from "@/lib/utils"
+import { isFromToast, prefersTouchInput } from "@/lib/overlay-guards"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
@@ -51,6 +52,9 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onPointerDownOutside,
+  onInteractOutside,
+  onOpenAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -60,10 +64,34 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        // Layar < 640 px (M5, K13): dialog menempel di atas area yang terlihat dan tingginya
+        // dibatasi ruang di atas keyboard, sehingga tombol Simpan di footer tetap terjangkau.
+        // `max-sm:max-h-*` memakai varian agar tidak tergusur `max-h-[90dvh]` milik pemakai
+        // (berlaku di layar besar). Variabel CSS diisi `VisualViewportSync`; tanpa itu jatuh
+        // ke `0px`/`100dvh`. Layar ≥ 640 px tetap di tengah seperti sebelumnya.
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 flex flex-col w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-primary bg-popover p-0 gap-0 text-sm text-popover-foreground shadow-xl duration-100 outline-none sm:max-w-md overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-[calc(var(--app-viewport-top,0px)+0.75rem)] left-1/2 z-50 flex flex-col w-full max-w-[calc(100%-2rem)] max-sm:max-h-[calc(var(--app-viewport-height,100dvh)-1.5rem)] -translate-x-1/2 sm:top-1/2 sm:-translate-y-1/2 rounded-2xl border-2 border-primary bg-popover p-0 gap-0 text-sm text-popover-foreground shadow-xl duration-100 outline-none sm:max-w-md overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className
         )}
+        onPointerDownOutside={(event) => {
+          onPointerDownOutside?.(event)
+          if (isFromToast(event)) event.preventDefault()
+        }}
+        onInteractOutside={(event) => {
+          onInteractOutside?.(event)
+          if (isFromToast(event)) event.preventDefault()
+        }}
+        onOpenAutoFocus={(event) => {
+          onOpenAutoFocus?.(event)
+          // Di layar sentuh jangan fokuskan kolom pertama: keyboard akan muncul sendiri di
+          // tengah animasi. Fokus dipindah ke kotak dialog (tabIndex -1 dari Radix) supaya
+          // pembaca layar tetap mulai dari dialog dan Esc/Tab tetap terkunci di dalamnya.
+          if (event.defaultPrevented || !prefersTouchInput()) return
+          event.preventDefault()
+          if (event.currentTarget instanceof HTMLElement) {
+            event.currentTarget.focus({ preventScroll: true })
+          }
+        }}
         {...props}
       >
         {children}

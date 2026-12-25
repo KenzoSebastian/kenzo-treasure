@@ -36,7 +36,7 @@ export function PasswordInput({
         autoCapitalize={autoCapitalize}
         spellCheck={spellCheck}
         className={cn(
-          "w-full rounded-xl bg-background py-2 pl-3 pr-11 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 transition-all",
+          "w-full rounded-xl bg-background py-2 pl-3 pr-11 text-base md:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 transition-all",
           hasError
             ? "border-2 border-destructive focus:ring-2 focus:ring-destructive/30"
             : "brutal-input",
@@ -49,7 +49,7 @@ export function PasswordInput({
         disabled={disabled}
         aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
         title={showPassword ? "Sembunyikan password" : "Tampilkan password"}
-        className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 transition-colors cursor-pointer"
+        className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex size-7 items-center justify-center rounded-lg pointer-coarse:after:absolute pointer-coarse:after:-inset-2 text-muted-foreground hover:text-foreground hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 transition-colors cursor-pointer"
       >
         {showPassword ? (
           <EyeOff className="size-4" aria-hidden="true" />

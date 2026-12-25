@@ -71,7 +71,7 @@ export function FaqAccordion() {
                 value={faq.id}
                 className="rounded-xl border bg-card px-4 sm:px-6 py-1 shadow-xs not-last:border-b-0"
               >
-                <AccordionTrigger className="text-left text-sm sm:text-base font-semibold hover:no-underline py-4 border-none outline-none focus-visible:ring-0">
+                <AccordionTrigger className="text-left text-sm sm:text-base font-semibold hover:no-underline py-4 border-none outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {faq.question}
                 </AccordionTrigger>
                 <AccordionContent className="text-xs sm:text-sm text-muted-foreground leading-relaxed pb-4 pt-1">
