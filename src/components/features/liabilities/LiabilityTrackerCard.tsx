@@ -21,8 +21,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
+import { runWithActionToast } from "@/lib/action-toast";
 import {
   formatRupiah,
   parseRupiah,
@@ -133,38 +133,49 @@ export function LiabilityTrackerCard({
     setPayingId(item.id);
 
     startTransition(async () => {
-      const res = await recordInstallmentPayment({
-        liabilityId: item.id,
-        amount,
-        monthId,
-        method: "transfer",
-        isExtraPayment,
+      const res = await runWithActionToast({
+        loading: "Mencatat pembayaran…",
+        run: () =>
+          recordInstallmentPayment({
+            liabilityId: item.id,
+            amount,
+            monthId,
+            method: "transfer",
+            isExtraPayment,
+          }),
+        success: (data) => {
+          if (data.isSettled) {
+            return {
+              type: "success",
+              title: `Selamat! "${item.name}" 100% LUNAS!`,
+              description:
+                "Pos cicilan ini otomatis pensiun di siklus bulan berikutnya.",
+            };
+          }
+          if (isExtraPayment) {
+            return {
+              type: "success",
+              title: `Pembayaran ekstra "${item.name}" tercatat`,
+              description: `Dipotong dari Uang Bebas. Sisa pokok: ${formatRupiah(
+                data.remainingAmount
+              )}`,
+            };
+          }
+          return {
+            type: "success",
+            title: `Cicilan "${item.name}" tercatat`,
+            description: `Sisa pokok: ${formatRupiah(data.remainingAmount)}`,
+          };
+        },
+        failure: (failed) => ({
+          type: "error",
+          title: "Pembayaran belum tercatat",
+          description: failed.error,
+        }),
       });
       setPayingId(null);
 
-      if (!res.success) {
-        toast.error(res.error);
-        return;
-      }
-
-      if (res.data.isSettled) {
-        toast.success(`Selamat! "${item.name}" 100% LUNAS!`, {
-          description:
-            "Pos cicilan ini otomatis pensiun di siklus bulan berikutnya.",
-        });
-      } else if (isExtraPayment) {
-        toast.success(`Pembayaran ekstra "${item.name}" tercatat`, {
-          description: `Dipotong dari Uang Bebas. Sisa pokok: ${formatRupiah(
-            res.data.remainingAmount
-          )}`,
-        });
-      } else {
-        toast.success(`Cicilan "${item.name}" tercatat`, {
-          description: `Sisa pokok: ${formatRupiah(
-            res.data.remainingAmount
-          )}`,
-        });
-      }
+      if (!res.success) return;
       router.refresh();
     });
   };
@@ -198,15 +209,24 @@ export function LiabilityTrackerCard({
     startTransition(async () => {
       const shouldAllocate =
         Boolean(monthId && !isClosed) && allocateToCurrentMonth;
-      const res = await createLiability({
-        name: trimmedName,
-        icon: icon.trim() || "credit-card",
-        totalAmount,
-        paidAmount: 0,
-        monthlyPayment,
-        totalMonths: totalTenorMonths,
-        addToCurrentMonthBudget: shouldAllocate,
-        monthId: shouldAllocate ? monthId : undefined,
+      const res = await runWithActionToast({
+        loading: "Menyimpan cicilan…",
+        run: () =>
+          createLiability({
+            name: trimmedName,
+            icon: icon.trim() || "credit-card",
+            totalAmount,
+            paidAmount: 0,
+            monthlyPayment,
+            totalMonths: totalTenorMonths,
+            addToCurrentMonthBudget: shouldAllocate,
+            monthId: shouldAllocate ? monthId : undefined,
+          }),
+        success: (data) => ({
+          type: "success",
+          title: `Cicilan "${data.name}" ditambahkan`,
+        }),
+        failure: "Cicilan belum tersimpan",
       });
 
       if (!res.success) {
@@ -214,7 +234,6 @@ export function LiabilityTrackerCard({
         return;
       }
 
-      toast.success(`Cicilan "${res.data.name}" ditambahkan`);
       setName("");
       setIcon("credit-card");
       setTotalRaw("");
@@ -260,14 +279,26 @@ export function LiabilityTrackerCard({
 
     setEditFormError(null);
     startTransition(async () => {
-      const res = await updateLiability({
-        liabilityId: editingItem.id,
-        name: trimmedName,
-        icon: editIcon.trim() || "credit-card",
-        totalAmount,
-        monthlyPayment,
-        totalMonths: totalTenorMonths,
-        isSettled: editIsSettled,
+      const res = await runWithActionToast({
+        loading: "Menyimpan perubahan cicilan…",
+        run: () =>
+          updateLiability({
+            liabilityId: editingItem.id,
+            name: trimmedName,
+            icon: editIcon.trim() || "credit-card",
+            totalAmount,
+            monthlyPayment,
+            totalMonths: totalTenorMonths,
+            isSettled: editIsSettled,
+          }),
+        success: (data) => ({
+          type: "success",
+          title: `Cicilan "${data.name}" berhasil diperbarui`,
+          description: `Tagihan per bulan: ${formatRupiah(
+            data.monthlyPayment
+          )} (Tenor: ${totalTenorMonths} bulan)`,
+        }),
+        failure: "Perubahan cicilan belum tersimpan",
       });
 
       if (!res.success) {
@@ -275,11 +306,6 @@ export function LiabilityTrackerCard({
         return;
       }
 
-      toast.success(`Cicilan "${res.data.name}" berhasil diperbarui`, {
-        description: `Tagihan per bulan: ${formatRupiah(
-          res.data.monthlyPayment
-        )} (Tenor: ${totalTenorMonths} bulan)`,
-      });
       setEditingItem(null);
       router.refresh();
     });
@@ -290,20 +316,26 @@ export function LiabilityTrackerCard({
     setDeleteError(null);
 
     startTransition(async () => {
-      const res = await deleteLiability(deletingItem.id);
+      const res = await runWithActionToast({
+        loading: "Menghapus cicilan…",
+        run: () => deleteLiability(deletingItem.id),
+        success: (data) => ({
+          type: "success",
+          title: `Cicilan "${data.name}" berhasil dihapus`,
+          description:
+            data.reallocatedAmount > 0
+              ? `Alokasi ${formatRupiah(
+                  data.reallocatedAmount
+                )} dikembalikan ke Uang Bebas`
+              : undefined,
+        }),
+        failure: "Cicilan belum terhapus",
+      });
       if (!res.success) {
         setDeleteError(res.error);
         return;
       }
 
-      toast.success(`Cicilan "${res.data.name}" berhasil dihapus`, {
-        description:
-          res.data.reallocatedAmount > 0
-            ? `Alokasi ${formatRupiah(
-                res.data.reallocatedAmount
-              )} dikembalikan ke Uang Bebas`
-            : undefined,
-      });
       setDeletingItem(null);
       router.refresh();
     });

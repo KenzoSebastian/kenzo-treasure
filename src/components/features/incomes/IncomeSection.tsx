@@ -27,7 +27,6 @@ import {
   ShieldCheck,
   AlertTriangle,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,6 +42,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { DatePicker } from "@/components/common/DatePicker";
+import { runWithActionToast } from "@/lib/action-toast";
 import {
   formatRupiah,
   parseRupiah,
@@ -145,12 +145,22 @@ export function IncomeSection({
 
     setFieldErrors({});
     startTransition(async () => {
-      const res = await addIncome({
-        monthId,
-        source: trimmedSource,
-        amount: numericAmount,
-        date,
-        isBaseSalary: false,
+      const res = await runWithActionToast({
+        loading: "Menyimpan pemasukan…",
+        run: () =>
+          addIncome({
+            monthId,
+            source: trimmedSource,
+            amount: numericAmount,
+            date,
+            isBaseSalary: false,
+          }),
+        success: () => ({
+          type: "success",
+          title: `+${formatRupiah(numericAmount)} ditambahkan!`,
+          description: `Otomatis memperbesar kuota Uang Bebas / Tabungan dari "${trimmedSource}".`,
+        }),
+        failure: "Pemasukan belum tersimpan",
       });
 
       if (!res.success) {
@@ -161,9 +171,6 @@ export function IncomeSection({
         return;
       }
 
-      toast.success(`+${formatRupiah(numericAmount)} ditambahkan!`, {
-        description: `Otomatis memperbesar kuota Uang Bebas / Tabungan dari "${trimmedSource}".`,
-      });
       setSource("");
       setAmountRaw("");
       setOpenModal(false);
@@ -179,7 +186,23 @@ export function IncomeSection({
   ) => {
     setDeletingId(id);
     startTransition(async () => {
-      const res = await deleteIncome({ incomeId: id, allowDeficit });
+      const res = await runWithActionToast({
+        loading: "Menghapus pemasukan…",
+        run: () => deleteIncome({ incomeId: id, allowDeficit }),
+        success: () => ({
+          type: "success",
+          title: `Pemasukan "${label}" dihapus`,
+        }),
+        // Defisit bukan kegagalan akhir: dialog peringatan di bawah yang melanjutkan.
+        failure: (failed) =>
+          failed.fieldErrors?.allowDeficit
+            ? null
+            : {
+                type: "error",
+                title: "Pemasukan belum terhapus",
+                description: failed.error,
+              },
+      });
       setDeletingId(null);
       if (!res.success) {
         if (res.fieldErrors?.allowDeficit) {
@@ -193,13 +216,10 @@ export function IncomeSection({
             shockDeficit,
             errorMessage: res.error,
           });
-          return;
         }
-        toast.error(res.error);
         return;
       }
       setDeficitWarning(null);
-      toast.success(`Pemasukan "${label}" dihapus`);
       router.refresh();
     });
   };

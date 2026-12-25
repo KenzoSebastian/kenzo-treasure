@@ -27,7 +27,6 @@ import {
   Plus,
   Loader2,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,6 +42,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { SlidingSegmentedControl } from "@/components/common/SlidingSegmentedControl";
+import { runWithActionToast } from "@/lib/action-toast";
 import { formatRupiah, parseRupiah } from "@/lib/financial-calculations";
 import {
   transferToEmergencyFund,
@@ -125,43 +125,56 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
     setErrorMsg(null);
     startTransition(async () => {
       if (mode === "deposit_emergency") {
-        const res = await transferToEmergencyFund({
-          amount: numericAmount,
-          allowOverTarget,
+        const res = await runWithActionToast({
+          loading: "Memindahkan ke Dana Darurat…",
+          run: () =>
+            transferToEmergencyFund({
+              amount: numericAmount,
+              allowOverTarget,
+            }),
+          success: () => ({
+            type: "success",
+            title: `${formatRupiah(numericAmount)} diamankan ke Brankas Dana Darurat!`,
+          }),
+          failure: "Dana Darurat belum bertambah",
         });
         if (!res.success) {
           setErrorMsg(res.error);
           return;
         }
-        toast.success(
-          `${formatRupiah(numericAmount)} diamankan ke Brankas Dana Darurat!`
-        );
       } else if (mode === "withdraw_emergency") {
-        const res = await withdrawFromEmergencyFund(numericAmount);
+        const res = await runWithActionToast({
+          loading: "Menarik Dana Darurat…",
+          run: () => withdrawFromEmergencyFund(numericAmount),
+          success: () => ({
+            type: "success",
+            title: `${formatRupiah(numericAmount)} ditarik dari Dana Darurat ke Tabungan Bebas`,
+          }),
+          failure: "Dana Darurat belum ditarik",
+        });
         if (!res.success) {
           setErrorMsg(res.error);
           return;
         }
-        toast.success(
-          `${formatRupiah(numericAmount)} ditarik dari Dana Darurat ke Tabungan Bebas`
-        );
       } else {
         // ID dipertahankan selama setoran belum terkonfirmasi, jadi kirim ulang setelah error
         // koneksi tidak menambah saldo dua kali (audit No 27).
-        topUpRequestIdRef.current ??= createClientTransactionId();
-        const res = await topUpFreeSavings(
-          numericAmount,
-          undefined,
-          topUpRequestIdRef.current
-        );
+        const requestId = (topUpRequestIdRef.current ??=
+          createClientTransactionId());
+        const res = await runWithActionToast({
+          loading: "Menambah Tabungan Bebas…",
+          run: () => topUpFreeSavings(numericAmount, undefined, requestId),
+          success: () => ({
+            type: "success",
+            title: `+${formatRupiah(numericAmount)} ditambahkan ke Saldo Tabungan Bebas`,
+          }),
+          failure: "Tabungan Bebas belum bertambah",
+        });
         if (!res.success) {
           setErrorMsg(res.error);
           return;
         }
         topUpRequestIdRef.current = null;
-        toast.success(
-          `+${formatRupiah(numericAmount)} ditambahkan ke Saldo Tabungan Bebas`
-        );
       }
 
       setAmountRaw("");

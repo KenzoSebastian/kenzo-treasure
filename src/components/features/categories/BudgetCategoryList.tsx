@@ -15,7 +15,6 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Loader2, FolderPlus } from "lucide-react";
-import { toast } from "sonner";
 import {
   BudgetCategoryCard,
   type BudgetCategoryItem,
@@ -34,6 +33,7 @@ import {
 } from "@/components/ui/dialog";
 import { IconPicker } from "@/components/common/IconPicker";
 import { SlidingSegmentedControl } from "@/components/common/SlidingSegmentedControl";
+import { runWithActionToast } from "@/lib/action-toast";
 import { formatRupiah, parseRupiah } from "@/lib/financial-calculations";
 import { addCustomCategory } from "@/actions/categories";
 import { cn } from "@/lib/utils";
@@ -131,14 +131,24 @@ export function BudgetCategoryList({
 
     setFormError(null);
     startTransition(async () => {
-      const res = await addCustomCategory({
-        monthId,
-        name: trimmedName,
-        icon: icon.trim() || "package",
-        group,
-        targetBudget: numericTarget,
-        isTemporary: true,
-        sortOrder: categories.length + 1,
+      const res = await runWithActionToast({
+        loading: "Menambahkan pos…",
+        run: () =>
+          addCustomCategory({
+            monthId,
+            name: trimmedName,
+            icon: icon.trim() || "package",
+            group,
+            targetBudget: numericTarget,
+            isTemporary: true,
+            sortOrder: categories.length + 1,
+          }),
+        success: (data) => ({
+          type: "success",
+          title: `Pos "${data.name}" ditambahkan`,
+          description: `Alokasi: ${formatRupiah(data.targetBudget)}`,
+        }),
+        failure: "Pos belum ditambahkan",
       });
 
       if (!res.success) {
@@ -146,9 +156,6 @@ export function BudgetCategoryList({
         return;
       }
 
-      toast.success(`Pos "${res.data.name}" ditambahkan`, {
-        description: `Alokasi: ${formatRupiah(res.data.targetBudget)}`,
-      });
       setName("");
       setIcon("package");
       setGroup("kebutuhan");

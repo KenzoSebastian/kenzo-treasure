@@ -30,7 +30,6 @@ import {
   Loader2,
   AlertTriangle,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button, touchHitAreaClassName } from "@/components/ui/button";
@@ -49,6 +48,7 @@ import {
 } from "@/components/ui/dialog";
 import { AppCategoryIcon } from "@/components/common/AppCategoryIcon";
 import { cn } from "@/lib/utils";
+import { runWithActionToast } from "@/lib/action-toast";
 import {
   BUDGET_WARNING_PERCENT,
   formatRupiah,
@@ -215,9 +215,19 @@ export function BudgetCategoryCard({
 
     setTargetError(null);
     startTransition(async () => {
-      const res = await updateCategoryTarget({
-        categoryId: category.id!,
-        targetBudget: numericTarget,
+      const res = await runWithActionToast({
+        loading: "Menyimpan target pos…",
+        run: () =>
+          updateCategoryTarget({
+            categoryId: category.id!,
+            targetBudget: numericTarget,
+          }),
+        success: () => ({
+          type: "success",
+          title: `Target pos "${category.name}" diperbarui`,
+          description: `Alokasi baru: ${formatRupiah(numericTarget)}`,
+        }),
+        failure: "Target pos belum tersimpan",
       });
 
       if (!res.success) {
@@ -225,9 +235,6 @@ export function BudgetCategoryCard({
         return;
       }
 
-      toast.success(`Target pos "${category.name}" diperbarui`, {
-        description: `Alokasi baru: ${formatRupiah(numericTarget)}`,
-      });
       setIsEditingTarget(false);
       router.refresh();
     });
@@ -240,13 +247,29 @@ export function BudgetCategoryCard({
     startTransition(async () => {
       const effectiveMode =
         txList.length === 0 ? "permanent_delete" : deleteMode;
-      const res = await deleteCategory({
-        categoryId: category.id!,
-        mode: effectiveMode,
-        reassignToCategoryId:
-          txList.length > 0 && effectiveMode === "permanent_delete"
-            ? reassignTargetId
+      const isDeactivating = effectiveMode === "deactivate_next_month";
+      const res = await runWithActionToast({
+        loading: isDeactivating ? "Menghentikan pos…" : "Menghapus pos…",
+        run: () =>
+          deleteCategory({
+            categoryId: category.id!,
+            mode: effectiveMode,
+            reassignToCategoryId:
+              txList.length > 0 && effectiveMode === "permanent_delete"
+                ? reassignTargetId
+                : undefined,
+          }),
+        success: (data) => ({
+          type: "success",
+          title:
+            data.modeUsed === "deactivate_next_month"
+              ? `Pos "${category.name}" dihentikan mulai bulan depan`
+              : `Pos "${category.name}" dihapus`,
+          description: data.reallocatedBudget
+            ? `Sisa alokasi dikembalikan ke Uang Bebas (${formatRupiah(data.reallocatedBudget)})`
             : undefined,
+        }),
+        failure: isDeactivating ? "Pos belum dihentikan" : "Pos belum terhapus",
       });
 
       if (!res.success) {
@@ -254,16 +277,6 @@ export function BudgetCategoryCard({
         return;
       }
 
-      toast.success(
-        res.data.modeUsed === "deactivate_next_month"
-          ? `Pos "${category.name}" dihentikan mulai bulan depan`
-          : `Pos "${category.name}" dihapus`,
-        {
-          description: res.data.reallocatedBudget
-            ? `Sisa alokasi dikembalikan ke Uang Bebas (${formatRupiah(res.data.reallocatedBudget)})`
-            : undefined,
-        }
-      );
       setIsDeleteOpen(false);
       router.refresh();
     });
