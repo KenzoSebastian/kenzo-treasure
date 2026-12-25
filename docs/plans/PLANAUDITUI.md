@@ -1,10 +1,10 @@
 # PLANAUDITUI — Tampilan, Aksesibilitas & Bersih-Bersih Kode (Audit 11 Des 2026)
 
-> **Status:** PROPOSED
-> **Goal:** Form tidak tertutup tak sengaja, tombol mudah dipencet di HP, teks terbaca di mode gelap, aplikasi ramah aksesibilitas, kode mati dan library tak terpakai hilang, dan file raksasa dipecah tanpa mengubah perilaku.
+> **Status:** IN PROGRESS (plan disetujui Ken 2026-12-25 12:52 WIB)
+> **Goal:** Form transaksi dan dialog tetap rapi dan bisa dipencet saat keyboard HP muncul maupun setelah ditutup (tanpa perlu refresh), form tidak tertutup tak sengaja, tombol mudah dipencet di HP, teks terbaca di mode gelap, aplikasi ramah aksesibilitas, kode mati dan library tak terpakai hilang, dan file raksasa dipecah tanpa mengubah perilaku.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-12)
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
-> **Sumber temuan:** [`docs/review/AUDIT_CODEBASE.md`](../review/AUDIT_CODEBASE.md), nomor 34–42, 55–64.
+> **Sumber temuan:** [`docs/review/AUDIT_CODEBASE.md`](../review/AUDIT_CODEBASE.md), nomor 34–42, 55–64; ditambah **audit mobile 25 Des 2026** (M1–M9) atas laporan Ken: saat mengisi transaksi di HP dan keyboard muncul, tampilan rusak dan tidak bisa dipencet sampai halaman di-refresh.
 > **Urutan antar-plan:** plan terakhir, dimulai setelah [`PLANAUDITLANDING.md`](PLANAUDITLANDING.md) di-review Ken. Pemecahan file besar (No 40) sengaja paling akhir supaya tidak bentrok dengan perbaikan bug di tiga plan sebelumnya.
 
 ---
@@ -33,22 +33,43 @@
 | 63 | 7 tipe `any`, 2 `console.log`, folder `landing` dan `auth` tanpa `index.ts` | Dibaca | lihat Fase 5 |
 | 64 | Singkatan Agustus "Ags" dan "Agu"; label "Tahunan (All)" hanya 3 tahun | Dibaca | komponen Analitik dan utilitas tanggal |
 
+### 0.1 Audit Mobile & Keyboard HP (25 Des 2026)
+
+Keluhan Ken: membuka form transaksi di HP → keyboard muncul → tampilan aneh/rusak, tombol tidak bisa dipencet, baru normal setelah refresh. Drawer transaksi memakai `vaul` 1.1.2 (di atas Radix Dialog). Semua temuan di bawah dibaca langsung dari kode aplikasi dan kode `vaul` di `node_modules`; efeknya di HP asli belum bisa diuji otomatis (uji UI manual oleh Ken).
+
+| No | Temuan | Bukti | Lokasi utama |
+|---|---|---|---|
+| M1 | Kolom Nominal difokuskan otomatis (`autoFocus`) saat drawer masih meluncur naik. iPhone lalu menggeser halaman untuk "mengejar" kolom yang posisinya masih di bawah layar. Setelah drawer ditutup, geseran ini bisa tertinggal sehingga sentuhan meleset dari tombol yang terlihat | Dibaca; mekanisme iOS, perlu uji HP | `QuickTransactionDrawer.tsx:439` |
+| M2 | `vaul` mengatur sendiri tinggi dan posisi drawer saat keyboard muncul, memakai saklar "keyboard terbuka/tertutup" yang **dibalik** setiap tinggi layar berubah > 60 px. Pindah dari keyboard angka (Nominal) ke keyboard huruf (Keterangan) mengubah tinggi keyboard dan bisa membalik saklar ini ke posisi salah. Nilai saklar disimpan di komponen induk drawer yang tidak pernah dilepas, jadi salahnya terbawa ke pembukaan berikutnya sampai halaman di-refresh | Dibaca di kode library | `node_modules/vaul/dist/index.mjs:916–922`, `1113–1160` |
+| M3 | Tombol Simpan langsung menutup drawer saat keyboard masih terbuka, lalu memanggil `router.refresh()`. Keyboard baru menutup setelah drawer hilang, padahal pendengar `vaul` berhenti bila drawer sudah tidak ada (`!drawerRef.current`), sehingga status keyboardnya basi | Dibaca | `QuickTransactionDrawer.tsx:262`, `:373`; `vaul/dist/index.mjs:1115` |
+| M4 | Di Safari iPhone (bukan aplikasi yang di-install), `vaul` mengunci `body` dengan `position: fixed` lalu memulihkan posisi scroll lewat `window.scrollTo`. `html` memakai `scroll-behavior: smooth` global, jadi pemulihan ini beranimasi dan bisa terpotong saat keyboard menutup. Dua drawer transaksi di Dashboard (tombol "Transaksi" dan tombol melayang) berbagi satu variabel global `vaul` untuk posisi `body` | Dibaca | `vaul/dist/index.mjs:770–878`; `globals.css:145`; `layout.tsx:64`; `dashboard/(overview)/page.tsx:383`, `:631` |
+| M5 | 22 dialog form diletakkan di tengah layar (`top-1/2 -translate-y-1/2`) dengan tinggi maksimal `90dvh`. Keyboard HP tidak mengecilkan `dvh` (iPhone dan Chrome Android bawaan sama-sama hanya mengecilkan *visual viewport*), jadi bagian bawah dialog, termasuk tombol Simpan, tertutup keyboard. Radix juga langsung memfokuskan kolom pertama saat dialog dibuka, sehingga keyboard muncul sendiri di tengah animasi | Dibaca | `src/components/ui/dialog.tsx:63–64`, 22 pemakaian `DialogContent` |
+| M6 | Batas tinggi drawer transaksi `max-h-[92dvh]` tidak pernah berlaku: aturan dasar `max-h-[80vh]` di `drawer.tsx` memakai selektor atribut yang lebih spesifik dan selalu menang | Dicek di CSS hasil build | `drawer.tsx:58`, `QuickTransactionDrawer.tsx:406` |
+| M7 | Tombol melayang "Catat Pengeluaran" (`bottom-20` = 80 px) menimpa navigasi bawah di iPhone yang punya garis home: tinggi navigasi ±97 px (isi 52 px + padding + safe area 34 px) | Dihitung dari kelas | `QuickTransactionDrawer.tsx:389`, `MobileBottomNav.tsx:68` |
+| M8 | 38 dari 52 kolom isian memakai teks 12–14 px di HP (`text-xs`/`text-sm` menimpa `text-base` bawaan `Input`). Sekarang tertutup oleh blok zoom (`maximumScale: 1`); begitu zoom diizinkan (K2), iPhone memperbesar layar setiap kali kolom disentuh dan tampilan melompat | Dipindai | daftar dicatat ulang di Fase 0 |
+| M9 | Ukuran tombol dasar di bawah standar 48 px proyek (`.agents/rules/frontend-design.md:12`): `default` 32 px, `sm` 28 px, `icon-sm` 28 px, `icon-xs` 24 px. Tombol kecil lain di luar No 35: mata kata sandi 28 px, dua tombol peringatan di Buat Siklus 28 px, tombol ikon di Template Pos dan Onboarding 32 px, tombol simpan cepat dan target di kartu pos 28 px, tombol di kartu kekayaan 32 px | Dibaca | `button.tsx:24–34`, `PasswordInput.tsx:52`, `CreateMonthDialog.tsx:258,267`, `BudgetTemplateManager.tsx:274,285`, `OnboardingWizard.tsx:1039`, `BudgetCategoryCard.tsx:502,593`, `WealthHeroCard.tsx:91` |
+
+Yang **sudah aman** dan tidak diubah: layout dashboard memakai `min-h-dvh`; navigasi bawah sudah memberi ruang safe area; isi drawer dan dialog sudah satu area scroll dengan footer tetap; tidak ada tombol yang hanya muncul saat hover; tidak ada tabel lebar di dashboard.
+
 ---
 
 ## 1. Keputusan Kunci yang Memerlukan Persetujuan
 
 | # | Topik | Rekomendasi | Status |
 |---|---|---|---|
-| K1 | No 62: header blur atau solid | **Ikuti aturan desain:** header dan navigasi bawah memakai latar solid `bg-background`. Aturannya tidak diubah | Menunggu approval plan |
-| K2 | No 38: zoom di HP | Izinkan zoom (hapus `maximumScale` dan `userScalable: false`). Agar iPhone tidak memperbesar otomatis saat mengetik, input di HP memakai ukuran teks minimal 16 px | Menunggu approval plan |
-| K3 | No 60: logout lintas tab | Saat logout, kirim pesan lewat `BroadcastChannel`; tab lain langsung pindah ke `/login`. Saat tab kembali aktif, sesi dicek ulang. `lib/supabase/client.ts` tetap dihapus sebagai kode mati | Menunggu approval plan |
-| K4 | No 41: batas status anggaran | Satu sumber: **80% hampir habis, 100% lewat**, mengikuti kartu pos yang paling sering dilihat. Kartu Arus Kas dan Analitik ikut | Menunggu approval plan |
+| K1 | No 62: header blur atau solid | **Ikuti aturan desain:** header dan navigasi bawah memakai latar solid `bg-background`. Aturannya tidak diubah | **Disetujui Ken (2026-12-25 12:52 WIB)** |
+| K2 | No 38: zoom di HP | Izinkan zoom (hapus `maximumScale` dan `userScalable: false`). Agar iPhone tidak memperbesar otomatis saat mengetik, input di HP memakai ukuran teks minimal 16 px | **Disetujui Ken (2026-12-25 12:52 WIB)** |
+| K3 | No 60: logout lintas tab | Saat logout, kirim pesan lewat `BroadcastChannel`; tab lain langsung pindah ke `/login`. Saat tab kembali aktif, sesi dicek ulang. `lib/supabase/client.ts` tetap dihapus sebagai kode mati | **Disetujui Ken (2026-12-25 12:52 WIB)** |
+| K4 | No 41: batas status anggaran | Satu sumber: **80% hampir habis, 100% lewat**, mengikuti kartu pos yang paling sering dilihat. Kartu Arus Kas dan Analitik ikut | **Disetujui Ken (2026-12-25 12:52 WIB)** |
 | K5 | No 42: library | Hapus paket `cn`, `@tanstack/react-query` beserta `query-client.ts` dan provider-nya, dan font Inter. Pola data tetap Server Components + Server Actions, tanpa `useOptimistic` dulu. PRD, `laporan.md` (stack), dan `AGENTS.md` disesuaikan | **Disetujui Ken (2026-12-12)** |
-| K6 | No 39: `CashflowSummaryCard` | Dihapus. Rujukan di `AGENTS.md` §6 diganti ke primitive yang benar-benar dipakai (`DashboardHubCard`) | Menunggu approval plan |
-| K7 | No 58: `?month=` tidak valid | Tampilkan bulan aktif disertai pemberitahuan "Bulan tidak ditemukan, menampilkan bulan aktif" | Menunggu approval plan |
-| K8 | No 56: confetti milestone | Confetti hanya muncul saat setoran **melewati** 50% (sebelumnya di bawah, sesudahnya di atas), dan saat lunas | Menunggu approval plan |
-| K9 | No 40: pecah file besar | Hanya memindahkan kode ke file baru (subkomponen, hook, helper). Tidak mengubah perilaku, tampilan, atau API | Menunggu approval plan |
-| K10 | No 38: pengelola kata sandi di login dan daftar | **Pertahankan keputusanmu 1 Des 2026** (`autoComplete="off"`, Checkpoint 4 `laporan.md`). Bagian ini hanya diubah bila kamu menulis "aktifkan pengelola kata sandi" saat approve plan | Menunggu approval plan |
+| K6 | No 39: `CashflowSummaryCard` | Dihapus. Rujukan di `AGENTS.md` §6 diganti ke primitive yang benar-benar dipakai (`DashboardHubCard`) | **Disetujui Ken (2026-12-25 12:52 WIB)** |
+| K7 | No 58: `?month=` tidak valid | Tampilkan bulan aktif disertai pemberitahuan "Bulan tidak ditemukan, menampilkan bulan aktif" | **Disetujui Ken (2026-12-25 12:52 WIB)** |
+| K8 | No 56: confetti milestone | Confetti hanya muncul saat setoran **melewati** 50% (sebelumnya di bawah, sesudahnya di atas), dan saat lunas | **Disetujui Ken (2026-12-25 12:52 WIB)** |
+| K9 | No 40: pecah file besar | Hanya memindahkan kode ke file baru (subkomponen, hook, helper). Tidak mengubah perilaku, tampilan, atau API | **Disetujui Ken (2026-12-25 12:52 WIB)** |
+| K10 | No 38: pengelola kata sandi di login dan daftar | **Pertahankan keputusanmu 1 Des 2026** (`autoComplete="off"`, Checkpoint 4 `laporan.md`). Bagian ini hanya diubah bila kamu menulis "aktifkan pengelola kata sandi" saat approve plan | **Disetujui Ken (2026-12-25 12:52 WIB)** |
+| K11 | M2–M4, M6: cara drawer menghadapi keyboard | **Tetap pakai `vaul`** (geser ke bawah untuk menutup tetap ada), tetapi matikan pengatur keyboard bawaannya (`repositionInputs={false}`) dan kunci `body` versi Safari (`noBodyStyles`). Gantinya satu hook kecil yang membaca area layar yang benar-benar terlihat (`window.visualViewport`) setiap kali keyboard berubah dan menuliskannya ke variabel CSS. Drawer dan dialog memakai variabel itu, jadi tidak ada saklar yang bisa basi. **Bila uji HP di gate STOP masih gagal:** drawer form diganti bottom sheet berbasis Radix Dialog tanpa gestur geser (diputuskan ulang bersama Ken) | **Disetujui Ken (2026-12-25 12:52 WIB)** |
+| K12 | M1: fokus otomatis kolom Nominal | Di layar sentuh, kolom Nominal **tidak** difokuskan otomatis; keyboard angka muncul begitu kolom Nominal disentuh (1 ketukan). Di laptop/desktop tetap fokus otomatis, tetapi baru setelah animasi drawer selesai | **Disetujui Ken (2026-12-25 12:52 WIB)** |
+| K13 | M5: posisi dialog di HP | Di layar < 640 px dialog menempel di atas area yang terlihat dan tingginya mengikuti ruang di atas keyboard, sehingga tombol Simpan tetap terjangkau tanpa menutup keyboard. Di layar sentuh, dialog tidak memfokuskan kolom pertama otomatis. Di layar ≥ 640 px tampilan tetap di tengah seperti sekarang | **Disetujui Ken (2026-12-25 12:52 WIB)** |
 
 ---
 
@@ -56,12 +77,14 @@
 
 ```mermaid
 flowchart TD
-    F0["F0: Baseline & inventaris"] --> F1["F1: Komponen dasar & aksesibilitas (34, 36, 38, 57)"]
-    F0 --> F2["F2: Tombol kartu & gerak (35, 59)"]
+    F0["F0: Baseline & inventaris"] --> F1["F1: Keyboard HP, komponen dasar & aksesibilitas (M1–M8, 34, 36, 38, 57)"]
+    F0 --> F2["F2: Tombol & gerak (35, 59, M9)"]
     F0 --> F4["F4: Logout lintas tab (60)"]
-    F2 --> F3["F3: Input & wishlist (37, 55, 56, 58)"]
-    F1 --> F6["F6: Konsistensi tampilan (41, 62, 64)"]
-    F2 --> F6
+    F1 --> G{{"STOP: uji keyboard di HP Ken"}}
+    F2 --> G
+    F4 --> G
+    G --> F3["F3: Input & wishlist (37, 55, 56, 58)"]
+    G --> F6["F6: Konsistensi tampilan (41, 62, 64)"]
     F3 --> F5["F5: Kode mati, library & struktur (39, 42, 61, 63)"]
     F4 --> F5
     F6 --> F5
@@ -72,15 +95,18 @@ flowchart TD
 | Gelombang | Fase | Pelaksana | File yang Dipegang | Bergantung pada | Gate |
 |---|---|---|---|---|---|
 | 1 | F0 Baseline & inventaris | Lead — Claude Code `claude-opus-5-5` | bagian inventaris di plan ini | - | Lanjut |
-| 2 | F1 Komponen dasar & aksesibilitas | Worker — Claude `claude-opus-5-5` | `src/components/ui/dialog.tsx`, `src/components/ui/drawer.tsx`, `src/components/ui/alert-dialog.tsx`, `src/app/globals.css`, `src/app/layout.tsx` (viewport), `src/components/features/landing/FaqAccordion.tsx`, `src/components/features/months/CreateMonthDialog.tsx`, form login dan daftar, `src/components/features/auth/PasswordInput.tsx` | F0 | Lanjut |
-| 2 | F2 Tombol kartu & gerak | Worker — Claude `claude-opus-5-5` | `src/components/features/categories/BudgetCategoryCard.tsx`, `src/components/features/liabilities/LiabilityTrackerCard.tsx`, `src/components/features/wishlists/WishlistCard.tsx` | F0 | Lanjut |
-| 2 | F4 Logout lintas tab | Lead — Claude Code | `src/components/layout/DashboardLayout.tsx`, hook baru `src/hooks/use-auth-sync.ts`, `src/actions/auth.ts` (logout) | F0 | Lanjut |
-| 3 | F3 Input & wishlist | Worker — Claude `claude-opus-5-5` | `LiabilityTrackerCard.tsx`, `OnboardingWizard.tsx`, `WishlistCard.tsx`, `src/actions/wishlists.ts` (ganti foto), `DashboardMonthShell.tsx` | F2 | Lanjut |
-| 3 | F6 Konsistensi tampilan | Worker — Claude `claude-opus-5-5` | `src/components/layout/AppHeader.tsx`, `src/components/layout/MobileBottomNav.tsx`, `src/lib/financial-calculations.ts` (konstanta batas), `BudgetCategoryCard.tsx`, `CashflowCockpitCard.tsx`, `src/components/features/analytics/**`, utilitas format tanggal | F1, F2 | Lanjut |
+| 2 | F1 Keyboard HP, komponen dasar & aksesibilitas | Lead — Claude Code `claude-opus-5-5` | `src/components/ui/dialog.tsx`, `src/components/ui/drawer.tsx`, `src/components/ui/alert-dialog.tsx`, `src/components/ui/input.tsx`, `src/components/ui/select.tsx`, hook baru `src/hooks/use-visual-viewport.ts` (+ `src/hooks/index.ts`), `src/app/providers.tsx`, `src/app/globals.css`, `src/app/layout.tsx` (viewport), `src/components/features/transactions/QuickTransactionDrawer.tsx`, `src/components/features/landing/FaqAccordion.tsx`, `src/components/features/months/CreateMonthDialog.tsx`, form login dan daftar, `src/components/features/auth/PasswordInput.tsx` | F0 | Lanjut |
+| 2 | F2 Tombol & gerak | Worker — Claude `claude-opus-5-5` | `src/components/ui/button.tsx`, `src/components/features/categories/BudgetCategoryCard.tsx`, `src/components/features/liabilities/LiabilityTrackerCard.tsx`, `src/components/features/wishlists/WishlistCard.tsx`, `src/components/features/settings/BudgetTemplateManager.tsx`, `src/components/features/dashboard/WealthHeroCard.tsx` | F0 | Lanjut |
+| 2 | F4 Logout lintas tab | Worker — Claude `claude-opus-5-5` | `src/components/layout/DashboardLayout.tsx`, hook baru `src/hooks/use-auth-sync.ts`, `src/actions/auth.ts` (logout) | F0 | **STOP** setelah gelombang ini: Ken menguji keyboard di HP |
+| 3 | F3 Input & wishlist | Worker — Claude `claude-opus-5-5` | `LiabilityTrackerCard.tsx`, `OnboardingWizard.tsx`, `WishlistCard.tsx`, `src/actions/wishlists.ts` (ganti foto), `DashboardMonthShell.tsx` | F2, gate STOP | Lanjut |
+| 3 | F6 Konsistensi tampilan | Worker — Claude `claude-opus-5-5` | `src/components/layout/AppHeader.tsx`, `src/components/layout/MobileBottomNav.tsx`, `src/components/layout/DashboardLayout.tsx` (ruang bawah konten), `src/lib/financial-calculations.ts` (konstanta batas), `BudgetCategoryCard.tsx`, `CashflowCockpitCard.tsx`, `src/components/features/analytics/**`, utilitas format tanggal | F1, F2, F4, gate STOP | Lanjut |
 | 4 | F5 Kode mati, library & struktur | Lead — Claude Code | file kode mati, `package.json`, `bun.lock`, `src/app/layout.tsx` (font), `src/lib/query-client.ts`, `src/actions/*.ts` (pindah fungsi baca), `src/lib/queries/**`, `AGENTS.md`, `index.ts` baru | F3, F4, F6 | Lanjut |
 | 5 | F7 Pecah file besar | Worker — Claude `claude-opus-5-5` | 6 file besar di Fase 7 beserta file pecahannya | F5 | Lanjut |
 
 - **F3 dan F6 sama-sama tidak menyentuh file milik yang lain** di gelombang 3: F6 hanya mengubah konstanta batas di `BudgetCategoryCard.tsx`, F3 tidak menyentuh file itu.
+- **Kenapa F1 dipegang lead, bukan worker:** F1 mengubah komponen dasar yang dipakai semua form (drawer, dialog, input) dan bergantung pada analisis kode `vaul` di §0.1. F2 dan F4 tetap jalan paralel sebagai worker di gelombang yang sama karena filenya terpisah. Kolom isian mentah di file milik fase lain ikut fasenya: `BudgetTemplateManager.tsx` di F2, `OnboardingWizard.tsx` di F3.
+- **Gate STOP setelah gelombang 2:** perbaikan keyboard hanya bisa dibuktikan di HP asli, sedangkan uji UI otomatis tidak dipakai. Lead berhenti, Ken menguji checklist keyboard di F1, lalu gelombang 3 dimulai. Bila masih rusak, lead menyiapkan alternatif K11 (bottom sheet tanpa `vaul`) dan meminta keputusan Ken sebelum lanjut.
+- **F0 dan F5 tetap dikerjakan lead secara berurutan:** F0 adalah baseline untuk semua fase, F5 menghapus file dan dependensi yang disentuh banyak fase sehingga harus menunggu semuanya.
 - **Effort agent:** `high` untuk semua lead, worker, dan reviewer, sesuai permintaan Ken (2026-12-12).
 - **Reviewer akhir:** 2 subagent Claude `claude-opus-5-5` baru, read-only:
   - Reviewer A: F1, F2, F6 (komponen dasar, tombol, tampilan), dengan playbook `edge-case-hunter`: `web-ui-hydration-css-and-forms.md` dan `mobile-os-media-and-gestures.md`.
@@ -91,32 +117,94 @@ flowchart TD
 
 ## 3. Rincian Fase & Checklist Eksekusi
 
-### [ ] Fase 0 — Baseline & Inventaris
+### [x] Fase 0 — Baseline & Inventaris
 > Delegasi: tidak
 
-- [ ] `git status --short` bersih, catat commit awal.
-- [ ] Baseline lint, typecheck, unit, build, dan audit Tailwind kanonikal (`canonicalizeCandidates` + deteksi `cssConflict`).
-- [ ] Inventaris ulang dengan grep: daftar kode mati (pastikan 0 import), lokasi 7 `any`, 2 `console.log`, semua warna tertulis langsung (hex), dan semua pemakaian `backdrop-blur`. Tulis di bawah fase ini sebagai acuan F5 dan F6.
-- [ ] Cek ulang kepemilikan file per fase terhadap kode setelah tiga plan sebelumnya.
-- [ ] Commit: `docs: record ui audit inventory`.
+- [x] `git status --short` bersih, catat commit awal.
+- [x] Baseline lint, typecheck, unit, build, dan audit Tailwind kanonikal (`canonicalizeCandidates` + deteksi `cssConflict`).
+- [x] Inventaris ulang dengan grep: daftar kode mati (pastikan 0 import), lokasi 7 `any`, 2 `console.log`, semua warna tertulis langsung (hex), dan semua pemakaian `backdrop-blur`. Tulis di bawah fase ini sebagai acuan F5 dan F6.
+- [x] Inventaris mobile (acuan F1–F3): daftar kolom isian teks yang di layar < 768 px memakai teks < 16 px (per 25 Des: 38 dari 52), tombol dengan area sentuh < 44 px, dan 22 pemakaian `DialogContent`. Skrip pemindai disimpan di luar repo; hasilnya ditulis di bawah fase ini.
+- [x] Catat versi `vaul` (1.1.2) dan perilaku yang diandalkan dari §0.1, sebagai bahan cek ulang bila `vaul` kelak di-upgrade.
+- [x] Cek ulang kepemilikan file per fase terhadap kode setelah tiga plan sebelumnya.
+- [x] Commit: `docs: record ui audit inventory`.
+
+**Hasil Fase 0 (2026-12-25, commit awal `d31b934`):**
+- **Baseline:** typecheck PASS; lint 0 error / 48 warning; unit 272 pass / 91 skip / 0 fail; build PASS. Audit Tailwind seluruh `src/**/*.tsx` (106 berkas): **0 konflik**, **42 kelas lama non-kanonikal**. Kelas itu tersebar di `analytics/*` (11, F6), `WealthHeroCard.tsx` (1, F2), `drawer.tsx` (1, F1), `ui/table` dan `ui/tabs` (4, ikut terhapus di F5), serta `WealthTrajectoryChart.tsx`, `MobileShowcase.tsx`, `TransactionSubList.tsx`, `dropdown-menu.tsx`, skeleton, dan Dashboard `page.tsx` (25, dirapikan lead di F5). Target akhir: 0 di seluruh `src/`.
+- **Kode mati (acuan F5):**
+  - Tanpa pemakai: `ui/progress`, `ui/table`, `ui/tabs`, `lib/supabase/client`, `actions/analytics`, `updateEmergencyFundTarget`, `backfillInitialSnapshots`, `hardDeleteExpiredTransactions`.
+  - Hanya diekspor ulang dari `index.ts`: `ExecutiveSummaryCard`, `ExecutiveWealthBento`, `CashflowSummaryCard`, `use-countdown`, `use-mobile`.
+  - **Masih dipanggil test:** `PageSectionSkeleton` (`frontend-phases-f7-f18.test.tsx`); `reorderCategories` (`locking`, `liability-budget` integration); `updateIncome` (`locking`, `ownership`, `money-integrity` integration). Sesuai aturan F5 (0 pemanggil termasuk test), ketiganya **tidak dihapus**; dicatat di laporan.
+- **`any` (7):** `WealthTrajectoryChart.tsx:95,437`, `MonthlyCashflowChart.tsx:140`, `BudgetDisciplineSection.tsx:250`, `ExpenseDonutSection.tsx:272`, `query-client.ts:15,26`. **`console.log` (2):** `query-client.ts:17,27` (hilang bersama berkasnya).
+- **Warna hex di `.tsx`:** `layout.tsx` (2, `themeColor` meta, wajib hex), `AuthBackground.tsx` (1), `MobileShowcase.tsx` (1), `dot-grid.tsx` (2, canvas). **`backdrop-blur`:** `AppHeader`, `MobileBottomNav` (F6, K1), overlay `dialog`/`alert-dialog`/`drawer`, tooltip Analitik dan grafik, `LandingNavbar`, `WishlistCard` (3).
+- **Inventaris mobile:**
+  - Kolom isian teks < 16 px di HP: 38 dari 52, yaitu login (1), daftar (2), `PaydayField` (1), `PasswordInput` (1), `BudgetCategoryCard` (1), `BudgetCategoryList` (2), `IncomeSection` (2), `LiabilityTrackerCard` (8), `OnboardingWizard` (8), `EmergencyVaultCard` (1), `BudgetTemplateManager` (3), `FinanceDefaultsPanel` (2), `QuickTransactionDrawer` (1), `AllocateWishlistDrawer` (1), `WishlistCard` (4). Semua yang memakai `Input`/`SelectTrigger` tertangani di primitive F1; kolom mentah tersisa: login/daftar/`PasswordInput` (F1), `BudgetTemplateManager.tsx:393` (F2), `OnboardingWizard.tsx:833,887` (F3).
+  - Tombol < 44 px dan 22 pemakaian `DialogContent` sesuai §0.1 (M5, M9).
+  - `vaul` 1.1.2: perilaku yang diandalkan adalah prop `repositionInputs`, `noBodyStyles`, dan `onAnimationEnd` (ada di `index.d.ts`). Bila `vaul` di-upgrade, cek ulang ketiganya.
+- **Kepemilikan file:** semua berkas di tabel gelombang ada. Ukuran berkas F7 sekarang: `LiabilityTrackerCard` 1.201, `OnboardingWizard` 1.171, `actions/liabilities` 1.311, `actions/categories` 1.025, `WishlistCard` 904, Dashboard `page.tsx` 643 baris. Pencegah tutup toast yang sudah ada (No 34) ada di `BudgetCategoryCard.tsx:603`.
 
 ---
 
-### [ ] Fase 1 — Komponen Dasar & Aksesibilitas (No 34, 36, 38, 57)
-> Delegasi: worker (Claude)
+### [ ] Fase 1 — Keyboard HP, Komponen Dasar & Aksesibilitas (M1–M8, No 34, 36, 38, 57)
+> Delegasi: tidak (lead)
 
+**A. Ukuran layar yang benar-benar terlihat (dasar K11–K13)**
+- [ ] Buat `src/hooks/use-visual-viewport.ts`, ekspor dari `src/hooks/index.ts`:
+  - [ ] Fungsi murni `computeViewportInsets({ layoutHeight, visualHeight, visualOffsetTop })` menghasilkan `{ height, top, keyboardInset }` dengan `keyboardInset = max(0, layoutHeight − visualHeight − visualOffsetTop)`. Dipisah dari hook agar bisa di-unit-test tanpa browser.
+  - [ ] Hook mendengarkan event `resize` dan `scroll` milik `window.visualViewport`, lalu menulis `--app-viewport-height`, `--app-viewport-top`, dan `--app-keyboard-inset` ke `document.documentElement` di dalam `requestAnimationFrame`. Listener dilepas saat unmount. Tanpa `visualViewport` (browser lama), variabel tidak diisi sehingga CSS memakai nilai cadangan (`100dvh`, `0px`).
+  - [ ] Dipasang sekali lewat komponen klien kecil tanpa tampilan di `src/app/providers.tsx`.
+
+**B. Drawer (M2, M4, M6, Keputusan K11)**
+- [ ] `drawer.tsx`: komponen `Drawer` memberi nilai bawaan `repositionInputs={false}` dan `noBodyStyles` (tetap bisa ditimpa lewat props). Dengan ini `vaul` tidak lagi menulis tinggi/posisi drawer sendiri dan tidak lagi mengunci `body` dengan `position: fixed` + `window.scrollTo`, sehingga saklar keyboard yang bisa basi (M2) dan variabel global posisi `body` (M4) tidak terpakai lagi.
+- [ ] Konten drawer arah bawah: `bottom` mengikuti `--app-keyboard-inset` dan tinggi maksimal `calc(var(--app-viewport-height,100dvh)-3rem)` menggantikan `max-h-[80vh]`. Hanya ada satu aturan tinggi, jadi tidak ada aturan yang saling menimpa (M6).
+- [ ] Pastikan halaman di belakang drawer tetap tidak ikut ter-scroll (kunci scroll Radix Dialog di dalam `vaul` tetap aktif); masuk checklist HP.
+
+**C. Drawer Catat Pengeluaran (M1, M3, M6, M7, Keputusan K12)**
+- [ ] Hapus `autoFocus` di kolom Nominal. Lewat `onAnimationEnd` drawer, Nominal difokuskan dengan `focus({ preventScroll: true })` hanya bila perangkat ber-pointer halus (`(pointer: fine)`, laptop/desktop).
+- [ ] Tombol Simpan dan Batal melepas fokus kolom yang aktif (`blur`) sebelum menutup drawer, supaya keyboard menutup selagi drawer masih ada (M3).
+- [ ] Hapus `max-h-[92dvh]` lokal; tinggi mengikuti `drawer.tsx` (M6).
+- [ ] Tombol melayang: jarak bawah = tinggi navigasi bawah + safe area, misalnya `bottom-[calc(env(safe-area-inset-bottom,0px)+4.75rem)]`, sehingga tidak menimpa navigasi di iPhone (M7).
+- [ ] Kolom Keterangan memakai teks 16 px di HP (M8).
+- [ ] Dua drawer transaksi di Dashboard tetap dua; setelah `noBodyStyles`, keduanya tidak lagi berbagi status `body`. Tidak perlu menyentuh `page.tsx`.
+
+**D. Dialog di HP (M5, Keputusan K13)**
+- [ ] `dialog.tsx`: di layar < 640 px dialog menempel di atas area terlihat (`top` = `--app-viewport-top` + 0,75 rem, tanpa `-translate-y-1/2`) dengan tinggi maksimal `calc(var(--app-viewport-height,100dvh)-1.5rem)`. Di layar ≥ 640 px tetap di tengah (`sm:top-1/2 sm:-translate-y-1/2`). Kelas `max-h-[90dvh]` di 22 pemakaian tidak diubah: aturan layar kecil di komponen dasar memakai varian sehingga tetap berlaku di HP.
+- [ ] Di layar sentuh (`(pointer: coarse)`), `onOpenAutoFocus` memindahkan fokus ke kotak dialog itu sendiri, bukan ke kolom pertama, supaya keyboard tidak muncul sendiri. Handler `onOpenAutoFocus` milik pemakai tetap dipanggil.
+- [ ] Baca ulang 22 pemakaian: tidak ada dialog yang rusak bila tidak lagi di tengah layar HP.
+
+**E. Teks kolom isian 16 px & zoom (M8, No 38, Keputusan K2)**
+- [ ] `input.tsx` dan pemicu `select.tsx`: tambahkan `max-md:text-base` **setelah** `className` pemakai, sehingga teks kolom di HP selalu 16 px walau pemakai menulis `text-xs`/`text-sm`. Tampilan ≥ 768 px tidak berubah.
+- [ ] Kolom mentah di file milik F1 (`PasswordInput.tsx`, halaman login dan daftar) ikut 16 px di HP. Kolom mentah di file milik fase lain dikerjakan di fasenya (`BudgetTemplateManager.tsx` di F2, `OnboardingWizard.tsx` di F3).
+- [ ] Jalankan ulang pemindai Fase 0: 0 kolom isian teks < 16 px di file milik F1.
+- [ ] Baru setelah itu izinkan zoom (K2): hapus `maximumScale` dan `userScalable` di `layout.tsx`.
+
+**F. Item lama F1**
 - [ ] **No 34:** pindahkan pencegah tutup saat menyentuh toast (dari satu dialog yang sudah punya) ke `dialog.tsx`, `drawer.tsx`, dan `alert-dialog.tsx`, lalu hapus salinan lokalnya.
 - [ ] **No 36:** beri warna teks berbasis token semantik pada tombol "Tetap Buat (Lompati Tutup Buku)" dengan kontras minimal 4,5:1 di mode terang dan gelap.
-- [ ] **No 38:** izinkan zoom (Keputusan K2); kembalikan penanda fokus FAQ (`focus-visible:ring-2`). Pengelola kata sandi mengikuti Keputusan K10 (default: tidak diubah).
+- [ ] **No 38:** kembalikan penanda fokus FAQ (`focus-visible:ring-2`). Pengelola kata sandi mengikuti Keputusan K10 (default: tidak diubah).
 - [ ] **No 57:** input dengan `aria-invalid` memakai bingkai merah (`aria-invalid:border-destructive`), tanpa konflik kelas.
-- [ ] Jalankan lint, typecheck, unit test, dan audit Tailwind.
+- [ ] **M9 di file F1:** tombol mata kata sandi (`PasswordInput.tsx:52`) dan dua tombol peringatan di Buat Siklus (`CreateMonthDialog.tsx:258,267`) mendapat area sentuh ≥ 44 px di layar sentuh.
+
+**G. Verifikasi & gate**
+- [ ] Unit test `computeViewportInsets`: keyboard tertutup, keyboard terbuka, layar digeser iPhone (`visualOffsetTop` > 0), dan nilai negatif dijepit ke 0.
+- [ ] Jalankan lint, typecheck, unit test, build, dan audit Tailwind (0 non-kanonikal, 0 `cssConflict`).
+- [ ] Checklist HP untuk gate STOP (diuji Ken; di browser dan di aplikasi yang di-install bila keduanya dipakai):
+  - [ ] Dashboard → tombol melayang → isi Nominal → pindah ke Keterangan → Simpan. Semua tombol halaman langsung bisa dipencet tanpa refresh. Ulangi 3 kali berturut-turut.
+  - [ ] Buka drawer, ketik Nominal, turunkan keyboard, lalu tutup drawer dengan geser ke bawah: halaman tidak bergeser dan tetap bisa di-scroll.
+  - [ ] Selama keyboard terbuka, tombol Simpan drawer terlihat di atas keyboard.
+  - [ ] Dialog form (misal Tambah Pemasukan) di HP: dialog di bagian atas, keyboard tidak muncul sendiri saat dialog dibuka, dan tombol Simpan terlihat saat mengetik.
+  - [ ] Tombol melayang tidak menimpa navigasi bawah.
+  - [ ] Menyentuh kolom isian tidak memperbesar layar sendiri; cubit-zoom berfungsi.
+- [ ] Commit: `fix(ui): keep drawers and dialogs usable with the mobile keyboard and restore zoom and focus cues`.
 
 ---
 
-### [ ] Fase 2 — Tombol Kartu & Gerak (No 35, 59)
+### [ ] Fase 2 — Tombol & Gerak (No 35, 59, M9)
 > Delegasi: worker (Claude)
 
 - [ ] **No 35:** area sentuh tombol edit dan hapus di tiga kartu minimal 44 px (`min-h-11 min-w-11`), ikon tetap kecil. Beri jarak cukup antara edit dan hapus.
+- [ ] **M9:** `button.tsx` ukuran `default`, `sm`, `xs`, `icon`, `icon-sm`, dan `icon-xs` mendapat area sentuh ≥ 44 px di layar sentuh (`pointer-coarse:`) tanpa mengubah tampilan di laptop. Pilih satu teknik (tinggi minimal di layar sentuh, atau area sentuh tak terlihat lewat pseudo-element `after:`), terapkan konsisten, lalu cek tidak ada area sentuh yang menumpuk tombol tetangga.
+- [ ] **M9:** tombol kecil di `BudgetTemplateManager.tsx:274,285`, `BudgetCategoryCard.tsx:502,593`, dan `WealthHeroCard.tsx:91` mengikuti aturan yang sama.
+- [ ] **M8:** kolom mentah `BudgetTemplateManager.tsx:393` memakai teks 16 px di HP.
 - [ ] **No 59:** animasi kartu memakai `motion-safe:` atau `motion-reduce:` sesuai kebutuhan; efek hover kustom (CSS atau JS di luar varian `hover:` Tailwind v4, yang sudah hanya aktif di perangkat ber-hover) diperiksa agar tidak tertinggal di layar sentuh.
 - [ ] Jalankan lint, typecheck, unit test, dan audit Tailwind.
 
@@ -126,6 +214,7 @@ flowchart TD
 > Delegasi: worker (Claude)
 
 - [ ] **No 37:** kolom tenor dan tahun menyimpan nilai sebagai teks selama diketik dan baru diubah ke angka saat validasi. Kolom kosong tetap kosong, bukan 0.
+- [ ] **M8, M9 di Onboarding:** kolom mentah `OnboardingWizard.tsx:833,887` memakai teks 16 px di HP; tombol ikon `OnboardingWizard.tsx:1039` mendapat area sentuh ≥ 44 px di layar sentuh.
 - [ ] **No 55:** form edit wishlist bisa mengganti foto (memakai kompresor yang sudah ada). Foto lama dihapus dari storage setelah yang baru tersimpan.
 - [ ] **No 56:** confetti milestone sesuai Keputusan K8.
 - [ ] **No 58:** `?month=` yang tidak valid atau milik orang lain menampilkan bulan aktif disertai pemberitahuan (Keputusan K7).
@@ -135,7 +224,7 @@ flowchart TD
 ---
 
 ### [ ] Fase 4 — Logout Lintas Tab (No 60)
-> Delegasi: tidak
+> Delegasi: worker (Claude)
 
 - [ ] Buat `src/hooks/use-auth-sync.ts`: mendengarkan `BroadcastChannel("auth")` dan `visibilitychange` (Keputusan K3).
 - [ ] Logout mengirim pesan ke channel sebelum pindah ke `/login`.
@@ -164,6 +253,7 @@ flowchart TD
 - [ ] **No 41:** konstanta batas status anggaran di `lib/financial-calculations.ts`, dipakai `BudgetCategoryCard`, `CashflowCockpitCard`, dan Analitik (Keputusan K4).
 - [ ] **No 41:** periksa baris per baris klaim "form persen/rupiah dan form utang kembar". Bila memang kembar ≥ 80%, satukan; bila tidak, catat di laporan.
 - [ ] **No 62:** header dan navigasi bawah memakai latar solid `bg-background` (Keputusan K1). Warna yang tertulis langsung diganti token tema.
+- [ ] **M7 lanjutan:** ruang bawah konten dashboard di HP (`DashboardLayout.tsx`, sekarang `pb-24`) = tinggi navigasi bawah + tombol melayang + safe area, sehingga baris terakhir tidak tertutup tombol melayang. Tinggi navigasi tidak berubah oleh latar solid; bila berubah, jarak tombol melayang di F1 ikut dicek.
 - [ ] **No 64:** satu daftar singkatan bulan Indonesia ("Agu"); label "Tahunan (All)" diganti sesuai isi (misalnya "3 Tahun Terakhir") atau datanya diperluas ke semua tahun.
 - [ ] Jalankan lint, typecheck, unit test, dan audit Tailwind.
 
@@ -191,7 +281,7 @@ flowchart TD
 - [ ] Lead memverifikasi temuan `blocker`/`major`, lalu memperbaiki yang valid dengan commit `fix:`.
 - [ ] Verifikasi akhir: lint, typecheck, unit, integration lokal, build, audit Tailwind 0 temuan, `font-mono` pada angka = 0.
 - [ ] 1 entri changelog, perbarui `laporan.md` (termasuk stack), perbarui `docs/PROJECT-STRUCTURE.md` bila ada, commit `docs:` terpisah.
-- [ ] Laporan ke Ken beserta checklist uji manual gabungan: dialog dan toast, tombol di HP, mode gelap, zoom, pengelola kata sandi, ketik tenor, ganti foto wishlist, confetti, `?month=` salah, logout dua tab, header solid.
+- [ ] Laporan ke Ken beserta checklist uji manual gabungan: keyboard HP di drawer dan dialog (checklist F1), tombol melayang, dialog dan toast, tombol di HP, mode gelap, zoom, pengelola kata sandi, ketik tenor, ganti foto wishlist, confetti, `?month=` salah, logout dua tab, header solid.
 - [ ] Hapus `docs/review/` setelah keempat plan disetujui Ken.
 - [ ] Status plan → `IMPLEMENTED — AWAITING APPROVAL`.
 
@@ -206,15 +296,29 @@ flowchart TD
 | Menghapus `@tanstack/react-query` menyalahi rencana pemakaian di masa depan | Perlu dipasang ulang | Mudah dipasang ulang; dicatat di laporan |
 | Pemecahan file mengubah perilaku tanpa sengaja | Bug baru | Test lama tidak boleh diubah; reviewer fokus pada perilaku |
 | Header solid tidak sesuai selera Ken | Perlu diubah lagi | Keputusan K1 bisa diganti saat approve plan |
-| Izin zoom memicu zoom otomatis iPhone saat fokus input | Tampilan melompat | Input di HP minimal 16 px |
+| Izin zoom memicu zoom otomatis iPhone saat fokus input | Tampilan melompat | Input di HP minimal 16 px (F1 bagian E), zoom baru diizinkan setelah pemindai menunjukkan 0 kolom < 16 px |
+| Hook ukuran layar terlihat tidak jalan di browser tertentu | Drawer dan dialog kembali tertutup keyboard seperti sekarang | Nilai cadangan `100dvh`/`0px` sama dengan perilaku tanpa keyboard; diuji di gate STOP; alternatif K11 (bottom sheet tanpa `vaul`) |
+| `noBodyStyles` membuat halaman di belakang drawer ikut ter-scroll di Safari iPhone | Halaman bergeser di belakang drawer | Kunci scroll Radix tetap aktif; masuk checklist HP; bila gagal, kunci `body` milik `vaul` diaktifkan lagi khusus Safari browser (aplikasi yang di-install tidak terdampak karena `vaul` memang melewatinya di sana) |
+| Perilaku keyboard berbeda antara iPhone, Android, browser, dan aplikasi yang di-install | Lulus di satu HP, gagal di HP lain | Rumus jarak keyboard memakai data `visualViewport` yang sama di semua platform; Ken menguji di HP yang dipakai sehari-hari, hasil per platform dicatat di laporan |
+| Area sentuh tak terlihat menumpuk tombol tetangga | Ketukan mengenai tombol sebelah | Cek jarak antartombol di F2; reviewer A memakai playbook mobile |
 
 ---
 
 ## 5. Definition of Done
 
-- [ ] 19 temuan di plan ini selesai.
+- [ ] 28 temuan di plan ini selesai (19 dari audit 11 Des + M1–M9).
+- [ ] Checklist keyboard HP di F1 lulus di HP Ken (gate STOP).
 - [ ] Tidak ada import ke file yang sudah dihapus; dependensi yang dihapus tidak dipakai di mana pun.
 - [ ] Tidak ada file fitur > 600 baris di daftar No 40.
 - [ ] Lint, typecheck, unit, integration lokal, build lulus; audit Tailwind 0 temuan dan 0 `cssConflict`.
 - [ ] Review silang selesai, changelog, `laporan.md`, dan `AGENTS.md` diperbarui.
 - [ ] `docs/review/` dihapus setelah keempat plan disetujui.
+
+---
+
+## 6. Log Eksekusi
+
+| Fase | Pelaksana | Commit | Verifikasi |
+|---|---|---|---|
+| Approval plan | Ken, 2026-12-25 12:52 WIB | - | K1–K4, K6–K13 disetujui; K10 tetap default (pengelola kata sandi tidak diaktifkan) |
+| F0 | Lead | (commit F0) | typecheck PASS, lint 0 error / 48 warning, unit 272/91/0, build PASS, Tailwind 0 konflik + 42 non-kanonikal lama |
