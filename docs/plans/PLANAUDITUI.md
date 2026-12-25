@@ -1,6 +1,6 @@
 # PLANAUDITUI — Tampilan, Aksesibilitas & Bersih-Bersih Kode (Audit 11 Des 2026)
 
-> **Status:** IN PROGRESS (plan disetujui Ken 2026-12-25 12:52 WIB)
+> **Status:** IMPLEMENTED — AWAITING APPROVAL (plan disetujui Ken 2026-12-25 12:52 WIB; semua fase & penutupan selesai 2026-12-25 14:24 WIB)
 > **Goal:** Form transaksi dan dialog tetap rapi dan bisa dipencet saat keyboard HP muncul maupun setelah ditutup (tanpa perlu refresh), form tidak tertutup tak sengaja, tombol mudah dipencet di HP, teks terbaca di mode gelap, aplikasi ramah aksesibilitas, kode mati dan library tak terpakai hilang, dan file raksasa dipecah tanpa mengubah perilaku.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-12)
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
@@ -411,16 +411,27 @@ flowchart TD
   - Lead: typecheck PASS, lint 0 error / 44 warning, unit 308 / 91 / 0, Tailwind seluruh `src/` (115 berkas) 0 / 0.
 ---
 
-### [ ] Penutupan
+### [x] Penutupan
 > Delegasi: review silang
 
-- [ ] Review silang `git diff <commit-awal>..HEAD` oleh reviewer di §2, termasuk perburuan edge case.
-- [ ] Lead memverifikasi temuan `blocker`/`major`, lalu memperbaiki yang valid dengan commit `fix:`.
-- [ ] Verifikasi akhir: lint, typecheck, unit, integration lokal, build, audit Tailwind 0 temuan, `font-mono` pada angka = 0.
-- [ ] 1 entri changelog, perbarui `laporan.md` (termasuk stack), perbarui `docs/PROJECT-STRUCTURE.md` bila ada, commit `docs:` terpisah.
-- [ ] Laporan ke Ken beserta checklist uji manual gabungan: keyboard HP di drawer dan dialog (checklist F1), tombol melayang, dialog dan toast, tombol di HP, mode gelap, zoom, pengelola kata sandi, ketik tenor, ganti foto wishlist, confetti, `?month=` salah, logout dua tab, header solid.
+- [x] Review silang `git diff d31b934..HEAD` oleh reviewer di §2, termasuk perburuan edge case.
+  - Reviewer A (F1, F2, F6): 0 blocker, 3 major, 3 nit.
+  - Reviewer B (F3, F4, F5, F7): 0 blocker, 1 major, 4 nit. F7 terbukti identik secara mekanis.
+- [x] Lead memverifikasi temuan `blocker`/`major`, lalu memperbaiki yang valid dengan commit `fix:` (`421bff5`):
+  - **A2/A3 (CONFIRMED, bug lama):** badge pos membandingkan status server huruf kecil dengan "Overbudget"/"Waspada", sehingga teks mentah bocor. Target 0 yang sudah terpakai kini dihitung lewat batas di kartu dan Analitik.
+  - **A4–A6:** auto-scroll dibatasi area terlihat; acuan tinggi per lebar layar (rotasi); `pageshow` (bfcache).
+  - **B1 (major, baru F4):** refresh saat tab kembali aktif dilewati bila offline.
+  - **B2–B5:**
+    - Kolom Tahun < 4 digit ditolak saat submit.
+    - Tenor maksimal 4 digit.
+    - Kompresi foto lama yang selesai setelah `reset()` diabaikan.
+    - `/onboarding` memasang `AuthSync`.
+  - **A1 (toast menutupi header dialog di HP, PLAUSIBLE):** tidak diubah, karena memindah posisi toast adalah keputusan desain. Opsinya diajukan ke Ken.
+- [x] Verifikasi akhir: lint 0 error / 44 warning, typecheck PASS, unit 308/91/0, integration `kenzo_test` 83 pass / 0 fail, build PASS, audit Tailwind seluruh `src/` 0/0, `font-mono` baru = 0.
+- [x] 1 entri changelog (`.changelog/2026-12-25_audit_ui.md`), `laporan.md` (termasuk stack), commit `docs:` terpisah. `docs/PROJECT-STRUCTURE.md` disinkronkan saat Ken approve, mengikuti aturan dokumentasi perubahan.
+- [x] Laporan ke Ken beserta checklist uji manual gabungan: keyboard HP di drawer dan dialog (checklist F1), tombol melayang, dialog dan toast, tombol di HP, mode gelap, zoom, pengelola kata sandi, ketik tenor, ganti foto wishlist, confetti, `?month=` salah, logout dua tab, header solid.
 - [ ] Hapus `docs/review/` setelah keempat plan disetujui Ken.
-- [ ] Status plan → `IMPLEMENTED — AWAITING APPROVAL`.
+- [x] Status plan → `IMPLEMENTED — AWAITING APPROVAL`.
 
 ---
 
@@ -443,12 +454,12 @@ flowchart TD
 
 ## 5. Definition of Done
 
-- [ ] 28 temuan di plan ini selesai (19 dari audit 11 Des + M1–M9).
-- [ ] Checklist keyboard HP di F1 lulus di HP Ken (gate STOP).
-- [ ] Tidak ada import ke file yang sudah dihapus; dependensi yang dihapus tidak dipakai di mana pun.
-- [ ] Tidak ada file fitur > 600 baris di daftar No 40.
-- [ ] Lint, typecheck, unit, integration lokal, build lulus; audit Tailwind 0 temuan dan 0 `cssConflict`.
-- [ ] Review silang selesai, changelog, `laporan.md`, dan `AGENTS.md` diperbarui.
+- [x] 28 temuan di plan ini selesai (19 dari audit 11 Des + M1–M9), dengan catatan penyimpangan di catatan tiap fase.
+- [x] Checklist keyboard HP di F1 lulus di HP Ken (gate STOP, 13:26 WIB).
+- [x] Tidak ada import ke file yang sudah dihapus; dependensi yang dihapus tidak dipakai di mana pun.
+- [x] Tidak ada file fitur > 600 baris di daftar No 40.
+- [x] Lint, typecheck, unit, integration lokal, build lulus; audit Tailwind 0 temuan dan 0 `cssConflict`.
+- [x] Review silang selesai, changelog, `laporan.md`, dan `AGENTS.md` diperbarui.
 - [ ] `docs/review/` dihapus setelah keempat plan disetujui.
 
 ---
@@ -470,4 +481,7 @@ flowchart TD
 | F6 | Worker Claude `claude-opus-5-5` (effort high) + lead (hapus garis bawah header) | `2cfe736` | typecheck PASS, lint 0 error / 47 warning, unit 318/91/0, Tailwind 0/0 di 11 berkas |
 | F3 | Worker Claude `claude-opus-5-5` (effort high) + lead (kolom Tahun Buat Siklus) | `abb9cf2` | typecheck PASS, lint 0 error / 47 warning, unit 318/91/0, build PASS, Tailwind 0/0 di 6 berkas |
 | F5 | Lead | `0f7dfcd` | typecheck PASS, lint 0 error / 44 warning, unit 308/91/0, integration `kenzo_test` 83/0, build PASS, Tailwind seluruh src 0/0 |
-| F7 | Worker Claude `claude-opus-5-5` (effort high), diverifikasi lead | (commit F7) | typecheck PASS, lint 0 error / 44 warning, unit 308/91/0, integration `kenzo_test` 83/0 (worker), build PASS (worker), Tailwind seluruh src 0/0 |
+| F7 | Worker Claude `claude-opus-5-5` (effort high), diverifikasi lead | `998ab73` | typecheck PASS, lint 0 error / 44 warning, unit 308/91/0, integration `kenzo_test` 83/0 (worker), build PASS (worker), Tailwind seluruh src 0/0 |
+| Review silang | 2 reviewer Claude `claude-opus-5-5` (effort high), read-only | - | A: 0 blocker / 3 major / 3 nit; B: 0 blocker / 1 major / 4 nit |
+| Perbaikan review | Lead | `421bff5` | typecheck PASS, lint 0 error / 44 warning, unit 308/91/0, Tailwind 0/0, build PASS |
+| Verifikasi akhir | Lead, 2026-12-25 14:24 WIB | (commit docs) | integration `kenzo_test` 83 pass / 0 fail (482 detik), build PASS, typecheck PASS, lint 0 error / 44 warning, unit 308/91/0, Tailwind seluruh `src/` 0/0 |
