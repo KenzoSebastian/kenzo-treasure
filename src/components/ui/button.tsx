@@ -3,8 +3,32 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
 
+/**
+ * Area sentuh tak terlihat minimal 44 × 44 px, HANYA di layar sentuh (`pointer: coarse`).
+ *
+ * Kenapa pseudo-element, bukan `min-h-11`: tombol kecil (24–36 px) tetap terlihat sama
+ * di HP maupun laptop, tidak ada baris yang ikut membesar. `::after` diletakkan di tengah
+ * tombol dengan ukuran `max(100%, 44px)`, jadi tombol yang sudah ≥ 44 px tidak melebar
+ * sama sekali, dan tombol yang ukurannya ditimpa lewat `className` (misal `size-7`, `h-9`)
+ * tetap mendapat area yang pas tanpa perlu inset per ukuran.
+ *
+ * Syarat pemakaian:
+ * - Elemen wajib `relative` (atau `absolute`/`fixed`) agar `::after` menempel ke tombol.
+ * - Elemen tidak boleh `overflow-hidden`, karena area sentuhnya ikut terpotong.
+ * - Beri jarak antar-tombol bertetangga minimal (44 px − ukuran tombol) / 2 di layar sentuh,
+ *   karena pada area yang menumpuk, tombol yang ditulis belakangan yang menang.
+ */
+const touchHitAreaClassName =
+  "pointer-coarse:after:absolute pointer-coarse:after:top-1/2 pointer-coarse:after:left-1/2 pointer-coarse:after:size-full pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 pointer-coarse:after:-translate-1/2"
+
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  // `relative` untuk area sentuh; `className` berisi `absolute`/`fixed` tetap menang lewat tailwind-merge.
+  // Di dalam kalender, sel tanggal berdempetan tanpa jarak sehingga area sentuh dimatikan
+  // (kalau tidak, ketukan di tepi kanan sebuah tanggal memilih tanggal sebelahnya).
+  [
+    touchHitAreaClassName,
+    "group/button relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 in-data-[slot=calendar]:after:hidden",
+  ],
   {
     variants: {
       variant: {
@@ -64,4 +88,4 @@ function Button({
   )
 }
 
-export { Button, buttonVariants }
+export { Button, buttonVariants, touchHitAreaClassName }

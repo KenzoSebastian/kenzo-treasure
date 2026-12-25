@@ -192,9 +192,13 @@
       border-color 150ms ease;
   }
 
-  .brutal-card-interactive:hover {
-    transform: translate(4px, 4px);
-    box-shadow: 0px 0px 0px 0px var(--brutal-shadow) !important;
+  /* No 59: tanpa `@media (hover: hover)`, satu sentuhan di HP membuat `:hover` tertinggal dan
+     kartu tetap bergeser 4 px sampai layar disentuh di tempat lain. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .brutal-card-interactive:hover {
+      transform: translate(4px, 4px);
+      box-shadow: 0px 0px 0px 0px var(--brutal-shadow) !important;
+    }
   }
 
   .brutal-btn {
@@ -237,6 +241,7 @@
     animation: none !important;
   }
   .brutal-card,
+  .brutal-card-interactive,
   .brutal-btn {
     transition: none !important;
   }

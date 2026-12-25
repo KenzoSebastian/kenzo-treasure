@@ -217,16 +217,37 @@ flowchart TD
 
 ---
 
-### [ ] Fase 2 — Tombol & Gerak (No 35, 59, M9)
-> Delegasi: worker (Claude)
+### [x] Fase 2 — Tombol & Gerak (No 35, 59, M9)
+> Delegasi: worker (Claude `claude-opus-5-5`, effort high), diverifikasi dan dilengkapi lead
 
-- [ ] **No 35:** area sentuh tombol edit dan hapus di tiga kartu minimal 44 px (`min-h-11 min-w-11`), ikon tetap kecil. Beri jarak cukup antara edit dan hapus.
-- [ ] **M9:** `button.tsx` ukuran `default`, `sm`, `xs`, `icon`, `icon-sm`, dan `icon-xs` mendapat area sentuh ≥ 44 px di layar sentuh (`pointer-coarse:`) tanpa mengubah tampilan di laptop. Pilih satu teknik (tinggi minimal di layar sentuh, atau area sentuh tak terlihat lewat pseudo-element `after:`), terapkan konsisten, lalu cek tidak ada area sentuh yang menumpuk tombol tetangga.
-- [ ] **M9:** tombol kecil di `BudgetTemplateManager.tsx:274,285`, `BudgetCategoryCard.tsx:502,593`, dan `WealthHeroCard.tsx:91` mengikuti aturan yang sama.
-- [ ] **M8:** kolom mentah `BudgetTemplateManager.tsx:393` memakai teks 16 px di HP.
-- [ ] **No 59:** animasi kartu memakai `motion-safe:` atau `motion-reduce:` sesuai kebutuhan; efek hover kustom (CSS atau JS di luar varian `hover:` Tailwind v4, yang sudah hanya aktif di perangkat ber-hover) diperiksa agar tidak tertinggal di layar sentuh.
-- [ ] Jalankan lint, typecheck, unit test, dan audit Tailwind.
+- [x] **No 35:** area sentuh tombol edit dan hapus di tiga kartu minimal 44 px (`min-h-11 min-w-11`), ikon tetap kecil. Beri jarak cukup antara edit dan hapus.
+- [x] **M9:** `button.tsx` ukuran `default`, `sm`, `xs`, `icon`, `icon-sm`, dan `icon-xs` mendapat area sentuh ≥ 44 px di layar sentuh (`pointer-coarse:`) tanpa mengubah tampilan di laptop. Pilih satu teknik (tinggi minimal di layar sentuh, atau area sentuh tak terlihat lewat pseudo-element `after:`), terapkan konsisten, lalu cek tidak ada area sentuh yang menumpuk tombol tetangga.
+- [x] **M9:** tombol kecil di `BudgetTemplateManager.tsx:274,285`, `BudgetCategoryCard.tsx:502,593`, dan `WealthHeroCard.tsx:91` mengikuti aturan yang sama.
+- [x] **M8:** kolom mentah `BudgetTemplateManager.tsx:393` memakai teks 16 px di HP.
+- [x] **No 59:** animasi kartu memakai `motion-safe:` atau `motion-reduce:` sesuai kebutuhan; efek hover kustom (CSS atau JS di luar varian `hover:` Tailwind v4, yang sudah hanya aktif di perangkat ber-hover) diperiksa agar tidak tertinggal di layar sentuh.
+- [x] Jalankan lint, typecheck, unit test, dan audit Tailwind.
 
+
+**Catatan pelaksanaan F2:**
+- **Teknik area sentuh:** konstanta `touchHitAreaClassName` di `button.tsx` membuat `::after` tak terlihat di tengah tombol berukuran `max(ukuran tombol, 44 px)`, hanya di `pointer-coarse`.
+  - Dipasang di base `Button` (semua ukuran) dan di tombol mentah ketiga kartu.
+  - Tampilan di laptop tidak berubah, dan tombol yang ukurannya ditimpa lewat `className` tetap mendapat area 44 px.
+  - Area sentuh dimatikan di dalam kalender (`in-data-[slot=calendar]:after:hidden`) karena sel tanggal berdempetan.
+  - Jarak antar-tombol di layar sentuh: `pointer-coarse:gap-6` (tombol 20 px) atau `pointer-coarse:gap-4` (tombol 28 px), supaya area sentuh tidak menumpuk.
+- **No 59:** progress bar dan slider memakai `motion-reduce:transition-none`, dan zoom foto wishlist memakai `motion-safe:`.
+  - Lead menambah perbaikan di `globals.css`: hover `.brutal-card-interactive` (kartu bergeser 4 px) dibungkus `@media (hover: hover) and (prefers-reduced-motion: no-preference)`. Sebelumnya hover ini tertinggal setelah kartu disentuh di HP. Kartu juga ikut blok "kurangi animasi".
+- **No 34:** lead menghapus salinan pencegah tutup toast di `BudgetCategoryCard.tsx`, karena sudah ditangani `DialogContent` (F1).
+- **M8:** kolom persen `BudgetTemplateManager.tsx` memakai `max-md:text-base`; lebarnya dihitung dalam `em` sehingga di desktop sama persis.
+- **Sengaja tidak dikerjakan (masuk laporan):**
+  - `ThemeToggle.tsx` (`overflow-hidden` memotong area sentuh, tetap 36 px).
+  - Toggle Rp/% di Template Pos (±32×19 px, perlu desain ulang).
+  - Kolom target `h-7 text-xs` di `BudgetCategoryCard`: sudah 16 px lewat `Input` F1. Tingginya tetap 28 px.
+- **Verifikasi lead:**
+  - typecheck PASS.
+  - lint 0 error / 48 warning, himpunan sama dengan baseline.
+  - unit 286 / 91 / 0.
+  - Tailwind 6 berkas 0/0.
+  - build PASS.
 ---
 
 ### [ ] Fase 3 — Input & Wishlist (No 37, 55, 56, 58)
@@ -341,4 +362,5 @@ flowchart TD
 | Approval plan | Ken, 2026-12-25 12:52 WIB | - | K1–K4, K6–K13 disetujui; K10 tetap default (pengelola kata sandi tidak diaktifkan) |
 | F0 | Lead | `90c2d6f` | typecheck PASS, lint 0 error / 48 warning, unit 272/91/0, build PASS, Tailwind 0 konflik + 42 non-kanonikal lama |
 | F4 | Worker Claude `claude-opus-5-5` (effort high), diverifikasi lead | `2c46f43` | typecheck PASS, lint 0 error / 48 warning, unit 8 test baru PASS; uji manual dua tab menunggu Ken |
-| F1 | Lead | (commit F1) | typecheck PASS, lint 0 error / 48 warning, unit 286/91/0, build PASS, Tailwind 0/0 di 9 berkas; uji HP menunggu gate STOP |
+| F1 | Lead | `988e5cf` | typecheck PASS, lint 0 error / 48 warning, unit 286/91/0, build PASS, Tailwind 0/0 di 9 berkas; uji HP menunggu gate STOP |
+| F2 | Worker Claude `claude-opus-5-5` (effort high) + lead (`globals.css` hover, hapus guard lokal) | (commit F2) | typecheck PASS, lint 0 error / 48 warning, unit 286/91/0, build PASS, Tailwind 0/0 di 6 berkas; uji HP menunggu Ken |

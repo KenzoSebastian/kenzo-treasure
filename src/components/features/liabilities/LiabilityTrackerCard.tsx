@@ -35,7 +35,7 @@ import {
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, touchHitAreaClassName } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -594,7 +594,8 @@ export function LiabilityTrackerCard({
                       />
                     )}
                     <div>
-                      <div className="flex items-center gap-1.5">
+                      {/* Layar sentuh: jarak 24 px agar area sentuh 44 px tombol ubah & hapus tidak menumpuk. */}
+                      <div className="flex items-center gap-1.5 pointer-coarse:gap-6">
                         <h3 className="text-sm font-bold text-foreground">
                           {item.name}
                         </h3>
@@ -603,7 +604,10 @@ export function LiabilityTrackerCard({
                             <button
                               type="button"
                               onClick={() => handleOpenEditModal(item)}
-                              className="inline-flex items-center justify-center size-5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                              className={cn(
+                                "relative inline-flex items-center justify-center size-5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer",
+                                touchHitAreaClassName
+                              )}
                               title={`Ubah cicilan ${item.name}`}
                               aria-label={`Ubah cicilan ${item.name}`}
                             >
@@ -615,7 +619,10 @@ export function LiabilityTrackerCard({
                                 setDeletingItem(item);
                                 setDeleteError(null);
                               }}
-                              className="inline-flex items-center justify-center size-5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                              className={cn(
+                                "relative inline-flex items-center justify-center size-5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer",
+                                touchHitAreaClassName
+                              )}
                               title={`Hapus cicilan ${item.name}`}
                               aria-label={`Hapus cicilan ${item.name}`}
                             >
@@ -670,7 +677,7 @@ export function LiabilityTrackerCard({
                   <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
                     <div
                       className={cn(
-                        "h-full rounded-full transition-all duration-500",
+                        "h-full rounded-full transition-all duration-500 motion-reduce:transition-none",
                         item.isSettled ? "bg-success" : "bg-warning"
                       )}
                       style={{

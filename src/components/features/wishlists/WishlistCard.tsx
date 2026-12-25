@@ -33,7 +33,7 @@ import {
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, touchHitAreaClassName } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -216,7 +216,7 @@ export function WishlistCard({
               src={wishlist.imageUrl}
               alt={wishlist.name}
               loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+              className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:scale-105"
             />
           ) : (
             <div className="flex flex-col items-center gap-2 text-muted-foreground">
@@ -228,13 +228,17 @@ export function WishlistCard({
             </div>
           )}
 
-          {/* Action buttons (Edit & Delete - SC-11) */}
+          {/* Action buttons (Edit & Delete - SC-11).
+              Layar sentuh: jarak 16 px agar area sentuh 44 px kedua tombol 28 px tidak menumpuk. */}
           {!wishlist.isPurchased && !wishlist.id.startsWith("preview-") && (
-            <div className="absolute top-3 left-3 flex items-center gap-1.5 z-10">
+            <div className="absolute top-3 left-3 flex items-center gap-1.5 pointer-coarse:gap-4 z-10">
               <button
                 type="button"
                 onClick={handleOpenEdit}
-                className="inline-flex items-center justify-center size-7 rounded-full bg-background/85 backdrop-blur-md text-muted-foreground hover:text-foreground hover:bg-background transition-colors cursor-pointer border border-border/60 shadow-xs"
+                className={cn(
+                  "relative inline-flex items-center justify-center size-7 rounded-full bg-background/85 backdrop-blur-md text-muted-foreground hover:text-foreground hover:bg-background transition-colors cursor-pointer border border-border/60 shadow-xs",
+                  touchHitAreaClassName
+                )}
                 title={`Ubah ${wishlist.name}`}
                 aria-label={`Ubah ${wishlist.name}`}
               >
@@ -246,7 +250,10 @@ export function WishlistCard({
                   setDeleteError(null);
                   setShowDeleteConfirm(true);
                 }}
-                className="inline-flex items-center justify-center size-7 rounded-full bg-background/85 backdrop-blur-md text-muted-foreground hover:text-destructive hover:bg-background transition-colors cursor-pointer border border-border/60 shadow-xs"
+                className={cn(
+                  "relative inline-flex items-center justify-center size-7 rounded-full bg-background/85 backdrop-blur-md text-muted-foreground hover:text-destructive hover:bg-background transition-colors cursor-pointer border border-border/60 shadow-xs",
+                  touchHitAreaClassName
+                )}
                 title={`Hapus ${wishlist.name}`}
                 aria-label={`Hapus ${wishlist.name}`}
               >
@@ -288,7 +295,7 @@ export function WishlistCard({
             <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
               <div
                 className={cn(
-                  "h-full rounded-full transition-all duration-500",
+                  "h-full rounded-full transition-all duration-500 motion-reduce:transition-none",
                   progressPct >= 100 ? "bg-success" : "bg-warning"
                 )}
                 style={{

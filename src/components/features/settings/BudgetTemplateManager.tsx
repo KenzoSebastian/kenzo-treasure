@@ -265,7 +265,8 @@ export function BudgetTemplateManager({
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              {/* Layar sentuh: jarak 12 px agar area sentuh 44 px kedua tombol 32 px tidak menumpuk. */}
+              <div className="flex items-center gap-1 pointer-coarse:gap-3 shrink-0">
                 <Button
                   type="button"
                   variant="ghost"
@@ -343,7 +344,7 @@ export function BudgetTemplateManager({
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "pointer-events-none absolute top-1 bottom-1 left-1 w-8 rounded-md bg-background shadow-2xs transition-transform duration-200 ease-out",
+                          "pointer-events-none absolute top-1 bottom-1 left-1 w-8 rounded-md bg-background shadow-2xs transition-transform duration-200 ease-out motion-reduce:transition-none",
                           targetMode === "percent"
                             ? "translate-x-8"
                             : "translate-x-0"
@@ -396,16 +397,19 @@ export function BudgetTemplateManager({
                           inputMode="numeric"
                           placeholder="0"
                           value={targetPercent > 0 ? String(targetPercent) : ""}
+                          // Lebar dihitung dalam `em` (rumus px lama ÷ 12 px) agar ikut membesar
+                          // saat teks 16 px di HP; di desktop (12 px) hasilnya sama persis.
                           style={{
                             width: `${
-                              Math.max(
+                              (Math.max(
                                 1,
                                 (targetPercent > 0 ? String(targetPercent) : "0")
                                   .length
                               ) *
                                 8.5 +
-                              2
-                            }px`,
+                                2) /
+                              12
+                            }em`,
                           }}
                           onChange={(e) => {
                             const raw = e.target.value.replace(/[^0-9]/g, "");
@@ -419,9 +423,9 @@ export function BudgetTemplateManager({
                             setTargetPercent(raw === "" ? 0 : pct);
                             setTargetRaw(String(nominal));
                           }}
-                          className="h-full bg-transparent text-xs font-semibold tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none text-left p-0 m-0"
+                          className="h-full bg-transparent text-xs max-md:text-base font-semibold tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none text-left p-0 m-0"
                         />
-                        <span className="text-xs font-bold text-muted-foreground select-none pl-0.5">
+                        <span className="text-xs max-md:text-base font-bold text-muted-foreground select-none pl-0.5">
                           %
                         </span>
                       </div>

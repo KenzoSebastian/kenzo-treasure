@@ -48,7 +48,7 @@ export function WealthHeroCard({
   return (
     <Card
       className={cn(
-        "w-full rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-xs relative overflow-hidden flex flex-col justify-between space-y-4 lg:min-h-[480px]",
+        "w-full rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-xs relative overflow-hidden flex flex-col justify-between space-y-4 lg:min-h-120",
         className
       )}
     >

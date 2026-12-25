@@ -33,7 +33,7 @@ import {
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, touchHitAreaClassName } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -296,7 +296,8 @@ export function BudgetCategoryCard({
             </div>
 
             {!isEditingTarget ? (
-              <div className="flex items-center gap-1.5 mt-0.5">
+              // Layar sentuh: jarak 24 px agar area sentuh 44 px tombol ubah & hapus tidak menumpuk.
+              <div className="flex items-center gap-1.5 pointer-coarse:gap-6 mt-0.5">
                 <span className="text-[11px] text-muted-foreground tabular-nums">
                   Target: {formatRupiah(category.target)}
                 </span>
@@ -304,7 +305,10 @@ export function BudgetCategoryCard({
                   <button
                     type="button"
                     onClick={() => setIsEditingTarget(true)}
-                    className="inline-flex items-center justify-center size-5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                    className={cn(
+                      "relative inline-flex items-center justify-center size-5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer",
+                      touchHitAreaClassName
+                    )}
                     title="Ubah target alokasi"
                     aria-label={`Ubah target alokasi ${category.name}`}
                   >
@@ -317,7 +321,10 @@ export function BudgetCategoryCard({
                       <button
                         type="button"
                         onClick={() => setDeleteError(null)}
-                        className="inline-flex items-center justify-center size-5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                        className={cn(
+                          "relative inline-flex items-center justify-center size-5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors",
+                          touchHitAreaClassName
+                        )}
                         title="Hapus atau hentikan pos anggaran"
                         aria-label={`Hapus pos anggaran ${category.name}`}
                       >
@@ -475,7 +482,8 @@ export function BudgetCategoryCard({
                 onSubmit={handleSaveTarget}
                 className="mt-1.5 space-y-1"
               >
-                <div className="flex items-center gap-1">
+                {/* Layar sentuh: jarak 16 px agar area sentuh tombol 28 px tidak menumpuk kolom & tombol sebelahnya. */}
+                <div className="flex items-center gap-1 pointer-coarse:gap-4">
                   <Input
                     type="text"
                     inputMode="numeric"
@@ -576,7 +584,7 @@ export function BudgetCategoryCard({
           <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
             <div
               className={cn(
-                "h-full rounded-full transition-all duration-300",
+                "h-full rounded-full transition-all duration-300 motion-reduce:transition-none",
                 barClassName
               )}
               style={{ width: `${Math.min(usageRatio, 100)}%` }}
@@ -598,21 +606,8 @@ export function BudgetCategoryCard({
                 </Button>
               </DialogTrigger>
 
-              <DialogContent
-                className="sm:max-w-lg max-h-[90dvh]"
-                onPointerDownOutside={(event) => {
-                  const target = event.target as HTMLElement | null;
-                  if (target?.closest("[data-sonner-toaster]")) {
-                    event.preventDefault();
-                  }
-                }}
-                onInteractOutside={(event) => {
-                  const target = event.target as HTMLElement | null;
-                  if (target?.closest("[data-sonner-toaster]")) {
-                    event.preventDefault();
-                  }
-                }}
-              >
+              {/* Menyentuh toast Undo tidak menutup dialog: sudah ditangani `DialogContent` (No 34). */}
+              <DialogContent className="sm:max-w-lg max-h-[90dvh]">
                 <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2.5">
