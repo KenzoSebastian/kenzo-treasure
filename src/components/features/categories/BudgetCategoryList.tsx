@@ -13,7 +13,6 @@
  */
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { Plus, Loader2, FolderPlus } from "lucide-react";
 import {
   BudgetCategoryCard,
@@ -78,7 +77,6 @@ export function BudgetCategoryList({
   monthId,
   isClosed = false,
 }: BudgetCategoryListProps) {
-  const router = useRouter();
   const [openAddDialog, setOpenAddDialog] = React.useState(false);
   const [name, setName] = React.useState("");
   const [icon, setIcon] = React.useState("package");
@@ -161,7 +159,6 @@ export function BudgetCategoryList({
       setGroup("kebutuhan");
       setTargetRaw("150000");
       setOpenAddDialog(false);
-      router.refresh();
     });
   };
 

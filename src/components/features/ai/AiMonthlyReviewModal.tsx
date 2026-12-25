@@ -17,7 +17,6 @@
  */
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import {
   Sparkles,
   Trophy,
@@ -89,7 +88,6 @@ export function AiMonthlyReviewModal({
   categories,
   trigger,
 }: AiMonthlyReviewModalProps) {
-  const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [hasConsent, setHasConsent] = React.useState(false);
   const [showDisclosureDetails, setShowDisclosureDetails] =
@@ -220,7 +218,7 @@ export function AiMonthlyReviewModal({
 
     startCloseTransition(async () => {
       if (!isClosed) {
-        const res = await runWithActionToast({
+        await runWithActionToast({
           loading: "Menutup buku…",
           run: () =>
             closeMonth({
@@ -240,9 +238,8 @@ export function AiMonthlyReviewModal({
             description: failed.error,
           }),
         });
-        if (!res.success) return;
       } else {
-        const res = await runWithActionToast({
+        await runWithActionToast({
           loading: "Membuka kembali siklus…",
           run: () => reopenMonth({ monthId }),
           success: (data) => ({
@@ -261,9 +258,7 @@ export function AiMonthlyReviewModal({
             description: failed.error,
           }),
         });
-        if (!res.success) return;
       }
-      router.refresh();
     });
   };
 
@@ -620,7 +615,7 @@ export function AiMonthlyReviewModal({
                 <span className="text-muted-foreground">Siklus Bulan</span>
                 <span className="font-bold text-foreground">{monthName}</span>
               </div>
-              {/* Angka sapuan dihitung dari props halaman terbaru (ikut `router.refresh()`),
+              {/* Angka sapuan dihitung dari props halaman terbaru (diperbarui setelah setiap aksi simpan),
                   bukan dari hasil AI yang ter-cache, dengan rumus yang sama dengan server
                   `closeMonth` (Audit No 18). */}
               {!isClosed && (

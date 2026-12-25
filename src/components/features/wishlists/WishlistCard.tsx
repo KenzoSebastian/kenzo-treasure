@@ -20,7 +20,6 @@
  */
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import {
   Sparkles,
   CheckCircle2,
@@ -61,7 +60,6 @@ export function WishlistCard({
   wishlist,
   freeSavingsBalance,
 }: WishlistCardProps) {
-  const router = useRouter();
   const [isMarking, startTransition] = React.useTransition();
   const [showPurchaseConfirm, setShowPurchaseConfirm] = React.useState(false);
 
@@ -84,7 +82,7 @@ export function WishlistCard({
   const handleMarkPurchased = () => {
     if (wishlist.id.startsWith("preview-")) return;
     startTransition(async () => {
-      const res = await runWithActionToast({
+      await runWithActionToast({
         loading: "Menandai terbeli…",
         run: () => markWishlistAsPurchased(wishlist.id),
         success: () => ({
@@ -97,8 +95,6 @@ export function WishlistCard({
           description: failed.error,
         }),
       });
-      if (!res.success) return;
-      router.refresh();
     });
   };
 
@@ -163,7 +159,6 @@ export function WishlistCard({
       }
 
       setShowEditModal(false);
-      router.refresh();
     });
   };
 
@@ -190,7 +185,6 @@ export function WishlistCard({
       }
 
       setShowDeleteConfirm(false);
-      router.refresh();
     });
   };
 
@@ -425,7 +419,6 @@ export function WishlistGrid({
   wishlists,
   freeSavingsBalance,
 }: WishlistGridProps) {
-  const router = useRouter();
   const [openAddModal, setOpenAddModal] = React.useState(false);
   const [itemName, setItemName] = React.useState("");
   const [icon, setIcon] = React.useState("target");
@@ -476,7 +469,6 @@ export function WishlistGrid({
       setTargetRaw("");
       photo.reset(null);
       setOpenAddModal(false);
-      router.refresh();
     });
   };
 

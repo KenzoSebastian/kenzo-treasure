@@ -19,7 +19,6 @@
  */
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import confetti from "canvas-confetti";
 import {
   PiggyBank,
@@ -78,7 +77,6 @@ export function AllocateWishlistDrawer({
   freeSavingsBalance,
   trigger,
 }: AllocateWishlistDrawerProps) {
-  const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [mode, setMode] = React.useState<"allocate" | "withdraw">("allocate");
   const [amountRaw, setAmountRaw] = React.useState("");
@@ -232,7 +230,6 @@ export function AllocateWishlistDrawer({
       setAmountRaw("");
       setNote("");
       setOpen(false);
-      router.refresh();
     });
   };
 

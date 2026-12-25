@@ -14,7 +14,6 @@
  */
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import {
   Layers,
   Plus,
@@ -73,7 +72,6 @@ export function BudgetTemplateManager({
   templates,
   defaultBaseSalary,
 }: BudgetTemplateManagerProps) {
-  const router = useRouter();
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | undefined>(
     undefined
@@ -171,14 +169,13 @@ export function BudgetTemplateManager({
       }
 
       setDialogOpen(false);
-      router.refresh();
     });
   };
 
   const handleDelete = (tpl: BudgetTemplateRow) => {
     setDeletingId(tpl.id);
     startTransition(async () => {
-      const res = await runWithActionToast({
+      await runWithActionToast({
         loading: "Menghapus template…",
         run: () => deleteBudgetTemplate({ templateId: tpl.id }),
         success: () => ({
@@ -192,10 +189,6 @@ export function BudgetTemplateManager({
         }),
       });
       setDeletingId(null);
-
-      if (!res.success) return;
-
-      router.refresh();
     });
   };
 

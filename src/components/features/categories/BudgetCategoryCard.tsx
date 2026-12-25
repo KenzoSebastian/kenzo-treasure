@@ -19,7 +19,6 @@
  */
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import {
   Pencil,
   Check,
@@ -92,7 +91,6 @@ export function BudgetCategoryCard({
   otherCategories = [],
   isClosed = false,
 }: BudgetCategoryCardProps) {
-  const router = useRouter();
   const [isDetailsOpen, setIsDetailsOpen] = React.useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
   const [deleteMode, setDeleteMode] = React.useState<
@@ -236,7 +234,6 @@ export function BudgetCategoryCard({
       }
 
       setIsEditingTarget(false);
-      router.refresh();
     });
   };
 
@@ -278,7 +275,6 @@ export function BudgetCategoryCard({
       }
 
       setIsDeleteOpen(false);
-      router.refresh();
     });
   };
 

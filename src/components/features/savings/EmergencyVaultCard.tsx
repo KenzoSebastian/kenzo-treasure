@@ -16,7 +16,6 @@
  */
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import {
   ShieldCheck,
   Lock,
@@ -72,7 +71,6 @@ const VAULT_MODE_OPTIONS: Array<{
 ];
 
 export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
-  const router = useRouter();
   const [openModal, setOpenModal] = React.useState(false);
   const [mode, setMode] =
     React.useState<VaultMutationMode>("deposit_emergency");
@@ -180,7 +178,6 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
       setAmountRaw("");
       setDoubleConfirmed(false);
       setOpenModal(false);
-      router.refresh();
     });
   };
 

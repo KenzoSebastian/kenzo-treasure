@@ -16,7 +16,7 @@
  *
  * Pemanggil sebaiknya menghitung `savedBefore` dari hasil server dikurangi nominal
  * setoran (bukan dari props kartu), agar dua setoran beruntun sebelum
- * `router.refresh()` selesai tidak memicu milestone yang sama dua kali.
+ * halaman selesai diperbarui tidak memicu milestone yang sama dua kali.
  */
 
 export type WishlistMilestoneCrossing = "halfway" | "completed";

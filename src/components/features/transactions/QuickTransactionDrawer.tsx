@@ -21,7 +21,6 @@
  */
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Zap, Loader2, Check } from "lucide-react";
@@ -158,7 +157,6 @@ export function QuickTransactionDrawer({
   initialAmount = 0,
   initialDescription,
 }: QuickTransactionDrawerProps) {
-  const router = useRouter();
   const amountInputRef = React.useRef<HTMLInputElement>(null);
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -335,10 +333,7 @@ export function QuickTransactionDrawer({
           message: res.error || "Gagal mencatat pengeluaran.",
         });
       }
-      return;
     }
-
-    if (!res.data.isQueued) router.refresh();
   }
 
   /**
@@ -403,7 +398,7 @@ export function QuickTransactionDrawer({
         event.preventDefault();
         if (isCancelling) return;
         isCancelling = true;
-        const res = await runWithActionToast({
+        await runWithActionToast({
           toast: actionToast,
           loading: "Membatalkan pengeluaran…",
           loadingDescription: summaryText,
@@ -423,7 +418,6 @@ export function QuickTransactionDrawer({
             description: failed.error,
           }),
         });
-        if (res.success && res.data === "deleted_from_server") router.refresh();
       },
     };
   }

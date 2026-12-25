@@ -14,7 +14,6 @@
  */
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { Wallet, ShieldCheck, Check, Loader2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -51,7 +50,6 @@ export function FinanceDefaultsPanel({
   emergencyFundTarget,
   payday = DEFAULT_PAYDAY,
 }: FinanceDefaultsPanelProps) {
-  const router = useRouter();
   const [salaryRaw, setSalaryRaw] = React.useState(
     String(Math.max(0, defaultBaseSalary ?? 0))
   );
@@ -107,12 +105,7 @@ export function FinanceDefaultsPanel({
         failure: "Pengaturan belum tersimpan",
       });
 
-      if (!res.success) {
-        setErrorMsg(res.error);
-        return;
-      }
-
-      router.refresh();
+      if (!res.success) setErrorMsg(res.error);
     });
   };
 

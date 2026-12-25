@@ -20,7 +20,6 @@
  */
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { runWithActionToast } from "@/lib/action-toast";
 import {
@@ -69,7 +68,6 @@ export function LiabilityTrackerCard({
   paidThisCycleByLiabilityId,
   isClosed = false,
 }: LiabilityTrackerCardProps) {
-  const router = useRouter();
   const [openAddModal, setOpenAddModal] = React.useState(false);
   const [name, setName] = React.useState("");
   const [icon, setIcon] = React.useState("credit-card");
@@ -133,7 +131,7 @@ export function LiabilityTrackerCard({
     setPayingId(item.id);
 
     startTransition(async () => {
-      const res = await runWithActionToast({
+      await runWithActionToast({
         loading: "Mencatat pembayaran…",
         run: () =>
           recordInstallmentPayment({
@@ -174,9 +172,6 @@ export function LiabilityTrackerCard({
         }),
       });
       setPayingId(null);
-
-      if (!res.success) return;
-      router.refresh();
     });
   };
 
@@ -239,7 +234,6 @@ export function LiabilityTrackerCard({
       setTotalRaw("");
       setMonthlyRaw("");
       setOpenAddModal(false);
-      router.refresh();
     });
   };
 
@@ -307,7 +301,6 @@ export function LiabilityTrackerCard({
       }
 
       setEditingItem(null);
-      router.refresh();
     });
   };
 
@@ -337,7 +330,6 @@ export function LiabilityTrackerCard({
       }
 
       setDeletingItem(null);
-      router.refresh();
     });
   };
 

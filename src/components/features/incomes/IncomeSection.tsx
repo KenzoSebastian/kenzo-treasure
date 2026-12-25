@@ -16,7 +16,6 @@
  */
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import {
   Briefcase,
   Sparkles,
@@ -79,7 +78,6 @@ export function IncomeSection({
   incomes = [],
   cycle,
 }: IncomeSectionProps) {
-  const router = useRouter();
   const [openModal, setOpenModal] = React.useState(false);
   const [source, setSource] = React.useState("");
   const [amountRaw, setAmountRaw] = React.useState("");
@@ -174,7 +172,6 @@ export function IncomeSection({
       setSource("");
       setAmountRaw("");
       setOpenModal(false);
-      router.refresh();
     });
   };
 
@@ -220,7 +217,6 @@ export function IncomeSection({
         return;
       }
       setDeficitWarning(null);
-      router.refresh();
     });
   };
 

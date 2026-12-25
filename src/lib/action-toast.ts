@@ -11,6 +11,11 @@
  *   Satu jalur yang lupa menyelesaikannya membuat spinner menempel sampai halaman dimuat ulang.
  * - Update dengan ID yang sama mewarisi isi lama, termasuk durasi `Infinity`, sehingga toast
  *   sukses pun tidak pernah hilang bila isinya tidak ditulis ulang secara eksplisit.
+ *
+ * Setelah aksi sukses, JANGAN panggil `router.refresh()`. Aksi memanggil
+ * `revalidateDashboardRoutes()`, dan Next mengirim data halaman terbaru di respons yang sama,
+ * termasuk bila pengguna pindah halaman saat menunggu. Refresh tambahan hanya menyusun
+ * halaman dan membaca database dua kali. Penjaganya: `action-feedback-guard.test.ts`.
  */
 
 import type { ReactNode } from "react";

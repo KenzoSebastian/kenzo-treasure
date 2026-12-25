@@ -103,9 +103,7 @@ export function TransactionSubList({
     if (!res.success) {
       // Rollback jika gagal
       setItems(previousItems);
-      return;
     }
-    router.refresh();
   }
 
   function buildUndoAction(
@@ -122,7 +120,7 @@ export function TransactionSubList({
         isRestoring = true;
         // Pulihkan secara instan di layar
         setItems((prev) => [item, ...prev]);
-        await runWithActionToast({
+        const res = await runWithActionToast({
           toast: actionToast,
           loading: "Memulihkan transaksi…",
           run: () => restoreTransaction(item.id),
@@ -137,8 +135,8 @@ export function TransactionSubList({
             description: failed.error,
           }),
         });
-        // Bila gagal, refresh menarik lagi baris yang sempat ditampilkan di atas.
-        router.refresh();
+        // Aksi yang gagal tidak memperbarui halaman, jadi tarik lagi baris yang sempat ditampilkan.
+        if (!res.success) router.refresh();
       },
     };
   }
