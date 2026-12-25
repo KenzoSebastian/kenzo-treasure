@@ -266,7 +266,9 @@ export function BudgetCategoryCard({
             ? `Sisa alokasi dikembalikan ke Uang Bebas (${formatRupiah(data.reallocatedBudget)})`
             : undefined,
         }),
-        failure: isDeactivating ? "Pos belum dihentikan" : "Pos belum terhapus",
+        failure: isDeactivating
+          ? "Tidak bisa menghentikan pos"
+          : "Tidak bisa menghapus pos",
       });
 
       if (!res.success) {

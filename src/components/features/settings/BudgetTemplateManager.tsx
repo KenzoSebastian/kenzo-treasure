@@ -184,7 +184,7 @@ export function BudgetTemplateManager({
         }),
         failure: (failed) => ({
           type: "error",
-          title: "Template belum terhapus",
+          title: "Tidak bisa menghapus template",
           description: failed.error,
         }),
       });

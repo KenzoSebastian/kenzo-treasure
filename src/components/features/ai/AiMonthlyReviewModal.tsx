@@ -234,7 +234,7 @@ export function AiMonthlyReviewModal({
           }),
           failure: (failed) => ({
             type: "error",
-            title: "Buku belum ditutup",
+            title: "Tidak bisa menutup buku",
             description: failed.error,
           }),
         });
@@ -254,7 +254,7 @@ export function AiMonthlyReviewModal({
           }),
           failure: (failed) => ({
             type: "error",
-            title: "Siklus belum dibuka kembali",
+            title: "Tidak bisa membuka kembali siklus",
             description: failed.error,
           }),
         });

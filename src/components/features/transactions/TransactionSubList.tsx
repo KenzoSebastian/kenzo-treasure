@@ -14,7 +14,6 @@
  */
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { Trash2, RotateCcw, ReceiptText, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,7 +32,7 @@ import {
 import {
   runWithActionToast,
   type ActionToast,
-  type ToastContent,
+  type ToastAction,
 } from "@/lib/action-toast";
 import { formatRupiah } from "@/lib/financial-calculations";
 import type { TransactionItem, TransactionMethod } from "@/types";
@@ -58,7 +57,6 @@ export function TransactionSubList({
   transactions: initialTransactions,
   isClosed = false,
 }: TransactionSubListProps) {
-  const router = useRouter();
   const [items, setItems] = React.useState<TransactionItem[]>(
     initialTransactions
   );
@@ -94,7 +92,7 @@ export function TransactionSubList({
       }),
       failure: (failed) => ({
         type: "error",
-        title: "Transaksi belum terhapus",
+        title: "Tidak bisa menghapus transaksi",
         description: failed.error,
       }),
     });
@@ -109,15 +107,10 @@ export function TransactionSubList({
   function buildUndoAction(
     item: TransactionItem,
     actionToast: ActionToast
-  ): ToastContent["action"] {
-    let isRestoring = false;
+  ): ToastAction {
     return {
       label: "Batalkan (Undo)",
-      onClick: async (event) => {
-        // Tahan sonner agar tidak menutup toast yang akan dipakai untuk status pemulihan.
-        event.preventDefault();
-        if (isRestoring) return;
-        isRestoring = true;
+      onClick: async () => {
         // Pulihkan secara instan di layar
         setItems((prev) => [item, ...prev]);
         const res = await runWithActionToast({
@@ -131,12 +124,15 @@ export function TransactionSubList({
           }),
           failure: (failed) => ({
             type: "error",
-            title: "Transaksi belum dipulihkan",
+            title: "Tidak bisa memulihkan transaksi",
             description: failed.error,
           }),
         });
-        // Aksi yang gagal tidak memperbarui halaman, jadi tarik lagi baris yang sempat ditampilkan.
-        if (!res.success) router.refresh();
+        // Tarik lagi baris yang sempat ditampilkan. Tidak memakai `router.refresh()`: saat
+        // offline, Next gagal mengambil data lalu memindahkan browser ke halaman error.
+        if (!res.success) {
+          setItems((prev) => prev.filter((t) => t.id !== item.id));
+        }
       },
     };
   }

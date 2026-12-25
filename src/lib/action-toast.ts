@@ -18,9 +18,14 @@
  * halaman dan membaca database dua kali. Penjaganya: `action-feedback-guard.test.ts`.
  */
 
-import type { ReactNode } from "react";
-import { toast, type ExternalToast } from "sonner";
+import type { MouseEvent, ReactNode } from "react";
+import { toast } from "sonner";
 import type { ActionResponse } from "@/types";
+
+export interface ToastAction {
+  label: string;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+}
 
 export interface ToastContent {
   type: "success" | "info" | "warning" | "error" | "message";
@@ -28,11 +33,12 @@ export interface ToastContent {
   description?: string;
   /** Milidetik. Tanpa nilai ini, durasi bawaan `<Toaster>` yang dipakai. */
   duration?: number;
-  action?: ExternalToast["action"];
+  action?: ToastAction;
   icon?: ReactNode;
   /**
    * Toast ini menawarkan Batal/Undo. Hanya satu yang aktif: hasil baru menutup tawaran
-   * lama, supaya pengguna tidak salah membatalkan transaksi sebelumnya.
+   * lama, supaya pengguna tidak salah membatalkan transaksi sebelumnya. Tombolnya hanya
+   * jalan sekali, dan toast-nya tetap terbuka untuk menampilkan status pembatalan.
    */
   isUndo?: boolean;
 }
@@ -93,16 +99,27 @@ export function createActionToast(): ActionToast {
       });
     },
     settle({ type, title, description, duration, action, icon, isUndo }) {
+      let guardedAction = action;
       if (isUndo) {
         if (activeUndoToastId && activeUndoToastId !== id) {
           toast.dismiss(activeUndoToastId);
         }
         activeUndoToastId = id;
+        guardedAction = action && {
+          ...action,
+          onClick: (event) => {
+            // Tahan sonner agar tidak menutup toast yang dipakai untuk status pembatalan.
+            event.preventDefault();
+            // Tombol lama masih bisa ditekan selama toast-nya memudar, dan ketukan ganda bisa
+            // tiba sebelum tombolnya hilang. `loading()` langsung melepas tawaran ini.
+            if (activeUndoToastId === id) action.onClick(event);
+          },
+        };
       } else {
         releaseUndo();
       }
       // Semua field ditulis walau kosong, agar isi toast loading tidak terbawa.
-      toast[type](title, { id, description, duration, action, icon });
+      toast[type](title, { id, description, duration, action: guardedAction, icon });
     },
     dismiss() {
       releaseUndo();
@@ -114,7 +131,8 @@ export function createActionToast(): ActionToast {
 export interface RunWithActionToastOptions<T> {
   /** Lanjutkan toast yang sudah ada (misal tombol Batal). Tanpa nilai ini, dibuat toast baru. */
   toast?: ActionToast;
-  loading: string;
+  /** `null` bila hasilnya sudah pasti seketika (misal perangkat jelas offline). */
+  loading: string | null;
   loadingDescription?: string;
   run: () => Promise<ActionResponse<T>>;
   success: (data: T, actionToast: ActionToast) => ToastContent;
@@ -125,9 +143,9 @@ export interface RunWithActionToastOptions<T> {
    */
   failure: string | ((failure: ActionFailure) => ToastContent | null);
   /**
-   * Mengulang aksi ini aman (login, daftar, logout, ekspor), jadi saat koneksi putus
-   * pengguna cukup diminta mencoba lagi. Onboarding sengaja tidak termasuk: bila yang pertama
-   * sudah tersimpan, pengulangan dijawab sukses padahal isian barunya dibuang.
+   * Mengulang aksi ini aman (login, logout, ekspor), jadi saat koneksi putus pengguna cukup
+   * diminta mencoba lagi. Onboarding dan daftar sengaja tidak termasuk: bila yang pertama
+   * sudah tersimpan, isian baru pada pengulangan tidak dipakai.
    */
   isSafeToRetry?: boolean;
 }
@@ -149,7 +167,7 @@ export async function runWithActionToast<T>({
   failure,
   isSafeToRetry = false,
 }: RunWithActionToastOptions<T>): Promise<ActionResponse<T>> {
-  actionToast.loading(loading, loadingDescription);
+  if (loading) actionToast.loading(loading, loadingDescription);
 
   let response: ActionResponse<T>;
   try {

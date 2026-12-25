@@ -196,7 +196,7 @@ export function IncomeSection({
             ? null
             : {
                 type: "error",
-                title: "Pemasukan belum terhapus",
+                title: "Tidak bisa menghapus pemasukan",
                 description: failed.error,
               },
       });

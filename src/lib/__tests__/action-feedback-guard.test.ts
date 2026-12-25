@@ -13,8 +13,6 @@ const ALLOWED_REFRESH: Record<string, number> = {
   "components/layout/DashboardErrorBoundary.tsx": 1,
   "components/features/months/CreateMonthDialog.tsx": 1,
   "components/features/onboarding/use-onboarding-wizard.ts": 2,
-  // Hanya saat Undo gagal: menarik lagi baris yang sempat ditampilkan.
-  "components/features/transactions/TransactionSubList.tsx": 1,
   "hooks/use-auth-sync.ts": 1,
   "hooks/use-offline-sync.ts": 3,
 };

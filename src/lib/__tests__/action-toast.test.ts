@@ -14,7 +14,7 @@ type VisibleToast = {
   title?: string;
   description?: string;
   duration?: number;
-  action?: { label: string };
+  action?: { label: string; onClick: (event: never) => void };
   icon?: unknown;
 };
 
@@ -92,6 +92,20 @@ describe("runWithActionToast", () => {
 
     expect(only().description).toBeUndefined();
     expect(only().duration).toBeUndefined();
+  });
+
+  it("langsung ke hasil tanpa loading bila `loading` null", async () => {
+    const action = deferredAction<null>();
+    const pending = runWithActionToast({
+      loading: null,
+      run: action.run,
+      success: () => ({ type: "info", title: "Tersimpan di perangkat" }),
+      failure: "Belum tersimpan",
+    });
+    expect(visible()).toHaveLength(0);
+    action.resolve({ success: true, data: null });
+    await pending;
+    expect(only().title).toBe("Tersimpan di perangkat");
   });
 
   it("gagal dengan judul singkat bila rinciannya sudah ada di form", async () => {
@@ -191,13 +205,20 @@ describe("runWithActionToast", () => {
 });
 
 describe("createActionToast: hanya satu tawaran Batal/Undo", () => {
-  const undo = (title: string) =>
+  const undo = (title: string, onClick = () => {}) =>
     ({
       type: "success",
       title,
       isUndo: true,
-      action: { label: "Batal", onClick: () => {} },
+      action: { label: "Batal", onClick },
     }) as const;
+  const press = (target: VisibleToast) => {
+    let isDefaultPrevented = false;
+    target.action?.onClick({
+      preventDefault: () => (isDefaultPrevented = true),
+    } as never);
+    return isDefaultPrevented;
+  };
 
   it("hasil baru menutup tawaran Batal yang lama", () => {
     createActionToast().settle(undo("A tersimpan"));
@@ -216,6 +237,34 @@ describe("createActionToast: hanya satu tawaran Batal/Undo", () => {
       "B tersimpan",
       "Membatalkan A…",
     ]);
+  });
+
+  it("tombol Batal yang sudah digantikan tidak lagi membatalkan apa pun", () => {
+    const pressed: string[] = [];
+    createActionToast().settle(undo("A tersimpan", () => pressed.push("A")));
+    const staleA = only();
+    createActionToast().settle(undo("B tersimpan", () => pressed.push("B")));
+
+    expect(press(staleA)).toBe(true);
+    expect(pressed).toEqual([]);
+    press(only());
+    expect(pressed).toEqual(["B"]);
+  });
+
+  it("ketukan ganda hanya membatalkan sekali dan toast statusnya tidak tertutup", () => {
+    let count = 0;
+    const a = createActionToast();
+    a.settle(
+      undo("A tersimpan", () => {
+        count++;
+        a.loading("Membatalkan A…");
+      })
+    );
+    const button = only();
+    expect(press(button)).toBe(true);
+    expect(press(button)).toBe(true);
+    expect(count).toBe(1);
+    expect(only().title).toBe("Membatalkan A…");
   });
 
   it("hasil biasa tidak menutup tawaran Batal milik aksi lain", () => {

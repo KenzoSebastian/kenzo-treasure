@@ -194,7 +194,7 @@ export function CreateMonthDialog({
             ? null
             : {
                 type: "error",
-                title: "Siklus bulan belum dibuat",
+                title: "Tidak bisa membuat siklus bulan",
                 description: failed.error,
               },
       });

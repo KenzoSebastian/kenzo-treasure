@@ -54,7 +54,7 @@ import {
 import {
   runWithActionToast,
   type ActionToast,
-  type ToastContent,
+  type ToastAction,
 } from "@/lib/action-toast";
 import {
   formatRupiah,
@@ -288,7 +288,7 @@ export function QuickTransactionDrawer({
     const summaryText = `${values.description} • ${formatRupiah(values.amount)}`;
 
     const res = await runWithActionToast({
-      loading: "Menyimpan pengeluaran…",
+      loading: navigator.onLine ? "Menyimpan pengeluaran…" : null,
       loadingDescription: summaryText,
       run: () => saveOrQueue(payload),
       success: (outcome, actionToast) =>
@@ -389,15 +389,10 @@ export function QuickTransactionDrawer({
     actionToast: ActionToast,
     summaryText: string,
     cancel: () => Promise<ActionResponse<CancelledFrom>>
-  ): ToastContent["action"] {
-    let isCancelling = false;
+  ): ToastAction {
     return {
       label: "Batal",
-      onClick: async (event) => {
-        // Tahan sonner agar tidak menutup toast yang akan dipakai untuk status pembatalan.
-        event.preventDefault();
-        if (isCancelling) return;
-        isCancelling = true;
+      onClick: async () => {
         await runWithActionToast({
           toast: actionToast,
           loading: "Membatalkan pengeluaran…",
@@ -414,7 +409,7 @@ export function QuickTransactionDrawer({
           }),
           failure: (failed) => ({
             type: "error",
-            title: "Pengeluaran belum dibatalkan",
+            title: "Tidak bisa membatalkan pengeluaran",
             description: failed.error,
           }),
         });

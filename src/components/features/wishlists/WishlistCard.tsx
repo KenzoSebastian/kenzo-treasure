@@ -91,7 +91,7 @@ export function WishlistCard({
         }),
         failure: (failed) => ({
           type: "error",
-          title: "Barang impian belum ditandai",
+          title: "Tidak bisa menandai terbeli",
           description: failed.error,
         }),
       });
@@ -177,7 +177,7 @@ export function WishlistCard({
                 )} otomatis dikembalikan ke Tabungan Bebas!`
               : `Barang impian "${wishlist.name}" berhasil dihapus`,
         }),
-        failure: "Barang impian belum terhapus",
+        failure: "Tidak bisa menghapus barang impian",
       });
       if (!res.success) {
         setDeleteError(res.error);

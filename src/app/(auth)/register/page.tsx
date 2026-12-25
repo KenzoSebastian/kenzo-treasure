@@ -63,7 +63,14 @@ export default function RegisterPage() {
       const { fullName, email, password } = validation.data;
       const result = await runWithActionToast({
         loading: "Mendaftarkan akun…",
-        run: () => register({ fullName, email, password }),
+        // Bila jawabannya hilang di jalan, akunnya bisa sudah jadi dengan kata sandi ini. Mendaftar
+        // ulang dengan kata sandi lain akan ditolak dan yang berlaku tetap yang pertama.
+        run: () =>
+          register({ fullName, email, password }).catch(() => ({
+            success: false,
+            error:
+              "Koneksi terputus. Akun Anda mungkin sudah dibuat, jadi coba masuk dulu dengan email dan kata sandi tadi.",
+          })),
         success: () => ({
           type: "success",
           title:
@@ -74,8 +81,8 @@ export default function RegisterPage() {
           // Bukan "akun belum terdaftar": server bisa sudah membuat akunnya lalu gagal di profil.
           title: "Pendaftaran belum selesai",
           description: failed.error || "Gagal mendaftarkan akun",
+          duration: 10_000,
         }),
-        isSafeToRetry: true,
       });
 
       if (!result.success) {

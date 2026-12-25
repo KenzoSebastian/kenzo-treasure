@@ -322,7 +322,7 @@ export function LiabilityTrackerCard({
                 )} dikembalikan ke Uang Bebas`
               : undefined,
         }),
-        failure: "Cicilan belum terhapus",
+        failure: "Tidak bisa menghapus cicilan",
       });
       if (!res.success) {
         setDeleteError(res.error);
