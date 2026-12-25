@@ -33,7 +33,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - 🛠️ **Backend Roadmap:** [`docs/plans/PLANBACKEND.md`](docs/plans/PLANBACKEND.md) (13 Fase Granular: B1–B13 Disetujui ✅)
 - 🎨 **Frontend Roadmap:** [`docs/plans/PLANFRONTEND.md`](docs/plans/PLANFRONTEND.md) (18 Fase Granular: F1–F18 Disetujui ✅)
 - 🔄 **Revisi Roadmap:** [`docs/plans/PLANREVISI.md`](docs/plans/PLANREVISI.md) (10 Fase Granular: R1–R10 Disetujui ✅)
-- 🛡️ **Perbaikan Audit 11 Des 2026 (mode ORKESTRASI; PLANAUDITUANG & PLANAUDITKEAMANAN selesai & disetujui ✅; PLANAUDITLANDING menunggu approval):** [`PLANAUDITUANG.md`](docs/plans/PLANAUDITUANG.md) → [`PLANAUDITKEAMANAN.md`](docs/plans/PLANAUDITKEAMANAN.md) → [`PLANAUDITLANDING.md`](docs/plans/PLANAUDITLANDING.md) → [`PLANAUDITUI.md`](docs/plans/PLANAUDITUI.md)
+- 🛡️ **Perbaikan Audit 11 Des 2026 (mode ORKESTRASI; PLANAUDITUANG, PLANAUDITKEAMANAN & PLANAUDITLANDING selesai & disetujui ✅):** [`PLANAUDITUANG.md`](docs/plans/PLANAUDITUANG.md) → [`PLANAUDITKEAMANAN.md`](docs/plans/PLANAUDITKEAMANAN.md) → [`PLANAUDITLANDING.md`](docs/plans/PLANAUDITLANDING.md) → [`PLANAUDITUI.md`](docs/plans/PLANAUDITUI.md)
 
 > **Status Roadmap:** Seluruh item checklist Fase B1–B13, F1–F18, dan R1–R10 telah dicentang (`- [x]`) setelah persetujuan eksplisit dari Kenzo.
 
@@ -42,13 +42,13 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 ## 📝 Log Checkpoint Terbaru (Maksimal 5 Checkpoint Aktif)
 
 ### Checkpoint 1: PLANAUDITLANDING Selesai — F0–F5, Review Silang & Perbaikan (2026-12-13 18:58 WIB)
-- **Status:** `IMPLEMENTED — AWAITING APPROVAL`
+- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-13 19:23 WIB)`
 - **Agent:** Antigravity (pelaksana + 2 subagent `research` read-only atas persetujuan Kenzo)
 - **Capaian Utama:**
   1. **8 commit lokal implementasi di `main` pasca `4976b54` (belum di-push):** F0 `f42cb06` (track `public/sw.js` & inventaris), F1 `40ccd0d` (hapus `rolloverSavings` & `isActive` palsu), F2 `2ff49a3` (Batal 5 detik online & antrean offline), F3 `9fece0c` & `a4c4bc9` (layar izin eksplisit sebelum kirim Google Gemini), F4 `f455e63` (`Unduh CSV` + `Cadangan Data (JSON)` dengan `savingsSnapshots` & transaksi `isDeleted`), F5 `74775db` (salin teks landing jujur berbasis siklus gajian, pindahkan `#cara-kerja`, `layout.tsx`, `manifest.json`, SVG, & PNG 192/512/180 via `qlmanage` + `sips` tanpa dependensi baru), perbaikan Review A & B `0bcf103`.
   2. **Perbaikan Review A & B:** perbaikan rentang tanggal gajian `(1–31)` & narasi sweep kas riil (`BentoFeatures`, `WorkflowSection`), `event.preventDefault()` di tombol `Batal`/`Undo` Sonner agar konfirmasi tidak langsung hilang `<200ms`, pre-send queue check & laporan gagal cancel mid-flight (`offline-transaction-queue.ts`, `use-offline-sync.ts`), pemisahan `TRANSACTION_UNDO_TOAST_ID` + `TRANSACTION_UNDO_TOAST_RESET`, serta reset `reviewState` saat mencabut izin AI (`AiMonthlyReviewModal.tsx`).
   3. **Verifikasi Akhir (`0bcf103`):** `typecheck` PASS (0 error), `lint` 0 error (48 warning), unit test `272 pass / 91 skip / 0 fail`, `kenzo_test` berurutan (`ownership`, `client-safety`, `money-integrity`, `liability-budget`) **51/51 PASS**, `bun run build` PASS (11/11 rute), Tailwind v4 `0` non-kanonikal pada 21 `.tsx` berubah, `font-mono` baru `0`.
-- **Berikutnya:** Uji UI manual & persetujuan Kenzo sebelum commit final centang checklist & lanjut ke [`PLANAUDITUI.md`](docs/plans/PLANAUDITUI.md).
+- **Berikutnya:** Commit dokumen approval (`docs: mark landing audit plan as approved`) + push ke remote oleh Kenzo sendiri, lalu lanjut ke [`PLANAUDITUI.md`](docs/plans/PLANAUDITUI.md) bila siap.
 - **File Changelog:** [`2026-12-13_audit_landing.md`](.changelog/2026-12-13_audit_landing.md).
 
 ### Checkpoint 2: PLANAUDITKEAMANAN Selesai — F0–F7, Review Silang & Perbaikan (2026-12-13 18:15 WIB)

@@ -1,6 +1,6 @@
 # PLANAUDITLANDING — Landing Page Jujur & Fitur yang Dijanjikan (Audit 11 Des 2026)
 
-> **Status:** IMPLEMENTED — AWAITING APPROVAL
+> **Status:** COMPLETED ✅ — Approved by Kenzo (2026-12-13 19:23 WIB)
 > **Goal:** Setiap klaim di landing page benar untuk aplikasi saat ini, fitur yang memang layak dijanjikan dibuat sungguhan, dan pilihan form yang tidak berfungsi dihapus.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-12)
 > **Persetujuan & Baseline:** K1 disetujui Kenzo (2026-12-12); K2–K8 serta pelaksanaan & 2 reviewer oleh Antigravity disetujui Kenzo pada 2026-12-13 18:33 WIB (baseline `4976b54`).
@@ -76,7 +76,7 @@ flowchart TD
 
 ## 3. Rincian Fase & Checklist Eksekusi
 
-### [ ] Fase 0 — Inventaris Klaim & sw.js
+### [x] Fase 0 — Inventaris Klaim & sw.js
 > Delegasi: tidak (Baseline `4976b54`, 2026-12-13 18:37 WIB: typecheck PASS, lint 0 error / 49 warning lama, unit test 263 pass / 90 skip / 0 fail, Tailwind v4 106 file `.tsx`: 0 non-kanonikal / 0 konflik)
 
 - [x] `git status --short` bersih, catat commit awal (`4976b54`).
@@ -106,7 +106,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 1 — Hapus Pilihan Palsu (No 9)
+### [x] Fase 1 — Hapus Pilihan Palsu (No 9)
 > Delegasi: tidak (dikerjakan Antigravity sesuai persetujuan; commit `40ccd0d`)
 
 - [x] Hapus checkbox "Aktifkan pos ini pada pembuatan siklus bulan baru" di `BudgetTemplateManager.tsx` beserta state dan field `isActive` di `settings.schema.ts` dan `onboarding.schema.ts` (serta filter/prop di `OnboardingWizard.tsx`; `isActive` internal di `src/lib/month-generator.ts` tetap dipertahankan).
@@ -116,7 +116,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 2 — Batal Setelah Simpan (No 13)
+### [x] Fase 2 — Batal Setelah Simpan (No 13)
 > Delegasi: tidak (commit `2ff49a3` + perbaikan review `0bcf103`)
 
 - [x] Setelah `createTransaction` sukses, toast "Pengeluaran tersimpan" menampilkan aksi "Batal" selama 5 detik (Keputusan K2).
@@ -128,7 +128,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 3 — Persetujuan Sebelum ke AI (No 14)
+### [x] Fase 3 — Persetujuan Sebelum ke AI (No 14)
 > Delegasi: tidak (commit `9fece0c`, cleanup `a4c4bc9`, perbaikan review `0bcf103`)
 
 - [x] `AiMonthlyReviewModal.tsx` tidak memanggil `ai-review` saat dibuka. Tampilkan layar penjelasan: data yang dikirim (nama siklus, total pemasukan, pengeluaran, selisih kas, skor disiplin lokal, rincian pos) dan tujuannya (Google Gemini), lalu tombol "Kirim ke AI".
@@ -139,7 +139,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 4 — Ekspor & Cadangan (No 16, 29)
+### [x] Fase 4 — Ekspor & Cadangan (No 16, 29)
 > Delegasi: tidak (commit `f455e63`)
 
 - [x] **No 16:** label tombol dan nama file di `DataExportPanel.tsx` jujur: "Unduh CSV" menghasilkan `.csv` (`kenzo-treasury-rekap-<tanggal>.csv`).
@@ -150,7 +150,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 5 — Teks Landing, Metadata & Ikon (No 13–16, 31–33, 53, 54)
+### [x] Fase 5 — Teks Landing, Metadata & Ikon (No 13–16, 31–33, 53, 54)
 > Delegasi: tidak (commit `74775db` + perbaikan review `0bcf103`)
 
 - [x] Ganti setiap kalimat sesuai tabel inventaris Fase 0:
@@ -170,7 +170,7 @@ flowchart TD
 
 ---
 
-### [ ] Penutupan
+### [x] Penutupan
 > Delegasi: 2 subagent `research` read-only independen
 
 - [x] Review silang `git diff 4976b54..HEAD` oleh 2 reviewer independen (`Landing & Forms Reviewer` dan `State, AI & Export Reviewer`), seluruh 7 temuan valid (2 LOW landing, 2 MEDIUM & 3 LOW state/toast/AI) diverifikasi dan diperbaiki di commit `0bcf103`.
@@ -209,4 +209,4 @@ flowchart TD
 
 - **Commit lokal di `main` (belum di-push):** `f42cb06` (F0), `40ccd0d` (F1), `2ff49a3` (F2), `9fece0c` (F3), `a4c4bc9` (F3 lint cleanup), `f455e63` (F4), `74775db` (F5), `0bcf103` (perbaikan temuan Review A & Review B).
 - **Verifikasi akhir pasca `0bcf103` (18:58 WIB):** `bun run typecheck` PASS (0 error); `bun run lint` PASS (0 error, 48 warning < 49 baseline); `bun test` unit PASS (`272 pass / 91 skip / 0 fail`, 3284 `expect()`); `kenzo_test` berurutan (`ownership`, `client-safety`, `money-integrity`, `liability-budget`) PASS (`51 pass / 0 fail`, 210 `expect()`); `bun run build` PASS (11/11 rute); audit Tailwind v4 pada 21 berkas `.tsx` berubah PASS (`0 nonCanon`); `git diff 4976b54..HEAD` `font-mono` PASS (`0` temuan).
-- **Uji UI manual Ken:** Menunggu pengujian langsung dan persetujuan Kenzo (judul fase `### [ ]` dibiarkan belum dicentang hingga approve eksplisit).
+- **Persetujuan Kenzo:** Disetujui eksplisit oleh Kenzo pada `2026-12-13 19:23 WIB`. Seluruh fase F0–F5 dan Penutupan dicentang selesai (`COMPLETED ✅`); siap di-commit manual dan di-push oleh Kenzo.
