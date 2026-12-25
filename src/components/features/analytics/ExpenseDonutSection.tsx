@@ -166,7 +166,7 @@ export function ExpenseDonutSection({
       </div>
 
       {donutSlices.length === 0 ? (
-        <div className="h-[220px] w-full rounded-xl border border-dashed border-border/70 bg-muted/15 flex flex-col items-center justify-center text-center px-4 gap-2">
+        <div className="h-55 w-full rounded-xl border border-dashed border-border/70 bg-muted/15 flex flex-col items-center justify-center text-center px-4 gap-2">
           <div className="size-10 rounded-full bg-muted/40 border border-border/60 flex items-center justify-center text-muted-foreground">
             <PieChartIcon className="size-4" />
           </div>
@@ -182,7 +182,7 @@ export function ExpenseDonutSection({
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           {/* Kiri: Donut Chart dengan Total Belanja di tengah */}
-          <div className="lg:col-span-5 relative h-[230px] w-full flex items-center justify-center">
+          <div className="lg:col-span-5 relative h-57.5 w-full flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -274,7 +274,7 @@ function DonutTooltip({ active, payload }: any) {
   const slice = payload[0].payload as DonutSlice;
 
   return (
-    <div className="rounded-xl border border-border/80 bg-popover/95 p-2.5 shadow-md backdrop-blur-md text-xs space-y-0.5 min-w-[170px]">
+    <div className="rounded-xl border border-border/80 bg-popover/95 p-2.5 shadow-md backdrop-blur-md text-xs space-y-0.5 min-w-42.5">
       <div className="flex items-center gap-1.5 font-semibold text-foreground">
         <span
           className="size-2 rounded-full shrink-0"

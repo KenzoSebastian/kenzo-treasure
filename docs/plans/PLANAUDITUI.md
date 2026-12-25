@@ -98,8 +98,8 @@ flowchart TD
 | 2 | F1 Keyboard HP, komponen dasar & aksesibilitas | Lead — Claude Code `claude-opus-5-5` | `src/components/ui/dialog.tsx`, `src/components/ui/drawer.tsx`, `src/components/ui/alert-dialog.tsx`, `src/components/ui/input.tsx`, `src/components/ui/select.tsx`, hook baru `src/hooks/use-visual-viewport.ts` (+ `src/hooks/index.ts`), `src/app/providers.tsx`, `src/app/globals.css`, `src/app/layout.tsx` (viewport), `src/components/features/transactions/QuickTransactionDrawer.tsx`, `src/components/features/landing/FaqAccordion.tsx`, `src/components/features/months/CreateMonthDialog.tsx`, form login dan daftar, `src/components/features/auth/PasswordInput.tsx` | F0 | Lanjut |
 | 2 | F2 Tombol & gerak | Worker — Claude `claude-opus-5-5` | `src/components/ui/button.tsx`, `src/components/features/categories/BudgetCategoryCard.tsx`, `src/components/features/liabilities/LiabilityTrackerCard.tsx`, `src/components/features/wishlists/WishlistCard.tsx`, `src/components/features/settings/BudgetTemplateManager.tsx`, `src/components/features/dashboard/WealthHeroCard.tsx` | F0 | Lanjut |
 | 2 | F4 Logout lintas tab | Worker — Claude `claude-opus-5-5` | `src/components/layout/DashboardLayout.tsx`, hook baru `src/hooks/use-auth-sync.ts`, komponen klien baru `src/components/layout/AuthSync.tsx`, `src/actions/auth.ts` (logout), `src/components/layout/AppHeader.tsx` (hanya handler logout; latar header tetap milik F6 di gelombang 3) | F0 | **STOP** setelah gelombang ini: Ken menguji keyboard di HP |
-| 3 | F3 Input & wishlist | Worker — Claude `claude-opus-5-5` | `LiabilityTrackerCard.tsx`, `OnboardingWizard.tsx`, `WishlistCard.tsx`, `src/actions/wishlists.ts` (ganti foto), `DashboardMonthShell.tsx` | F2, gate STOP | Lanjut |
-| 3 | F6 Konsistensi tampilan | Worker — Claude `claude-opus-5-5` | `src/components/layout/AppHeader.tsx`, `src/components/layout/MobileBottomNav.tsx`, `src/components/layout/DashboardLayout.tsx` (ruang bawah konten), `src/lib/financial-calculations.ts` (konstanta batas), `BudgetCategoryCard.tsx`, `CashflowCockpitCard.tsx`, `src/components/features/analytics/**`, utilitas format tanggal | F1, F2, F4, gate STOP | Lanjut |
+| 3 | F3 Input & wishlist | Worker — Claude `claude-opus-5-5` | `LiabilityTrackerCard.tsx`, `OnboardingWizard.tsx`, `WishlistCard.tsx`, `AllocateWishlistDrawer.tsx` (confetti, koreksi saat eksekusi), `src/actions/wishlists.ts` (ganti foto), `DashboardMonthShell.tsx`, Dashboard `page.tsx` (hanya pembacaan `?month=`) | F2, gate STOP | Lanjut |
+| 3 | F6 Konsistensi tampilan | Worker — Claude `claude-opus-5-5` | `src/components/layout/AppHeader.tsx`, `src/components/layout/MobileBottomNav.tsx`, `src/components/layout/DashboardLayout.tsx` (ruang bawah konten), `src/lib/financial-calculations.ts` (konstanta batas), `BudgetCategoryCard.tsx`, `CashflowCockpitCard.tsx`, `src/components/features/analytics/**`, `WealthTrajectoryChart.tsx` (label "Tahunan (All)"), `src/lib/queries/analytics.ts` dan `src/lib/queries/savings-snapshots.ts` (singkatan bulan), `AuthBackground.tsx` dan `MobileShowcase.tsx` (hanya warna hex) | F1, F2, F4, gate STOP | Lanjut |
 | 4 | F5 Kode mati, library & struktur | Lead — Claude Code | file kode mati, `package.json`, `bun.lock`, `src/app/layout.tsx` (font), `src/lib/query-client.ts`, `src/actions/*.ts` (pindah fungsi baca), `src/lib/queries/**`, `AGENTS.md`, `index.ts` baru | F3, F4, F6 | Lanjut |
 | 5 | F7 Pecah file besar | Worker — Claude `claude-opus-5-5` | 6 file besar di Fase 7 beserta file pecahannya | F5 | Lanjut |
 
@@ -188,13 +188,13 @@ flowchart TD
 **G. Verifikasi & gate**
 - [x] Unit test `computeViewportInsets`: keyboard tertutup, keyboard terbuka, layar digeser iPhone (`visualOffsetTop` > 0), dan nilai negatif dijepit ke 0.
 - [x] Jalankan lint, typecheck, unit test, build, dan audit Tailwind (0 non-kanonikal, 0 `cssConflict`).
-- [ ] Checklist HP untuk gate STOP (diuji Ken; di browser dan di aplikasi yang di-install bila keduanya dipakai):
-  - [ ] Dashboard → tombol melayang → isi Nominal → pindah ke Keterangan → Simpan. Semua tombol halaman langsung bisa dipencet tanpa refresh. Ulangi 3 kali berturut-turut.
-  - [ ] Buka drawer, ketik Nominal, turunkan keyboard, lalu tutup drawer dengan geser ke bawah: halaman tidak bergeser dan tetap bisa di-scroll.
-  - [ ] Selama keyboard terbuka, tombol Batal/Simpan drawer **tidak** ikut naik; setelah keyboard ditutup tombolnya muncul lagi di bawah. Tombol Enter/Go di keyboard huruf tetap bisa menyimpan.
-  - [ ] Dialog form (misal Tambah Pemasukan) di HP: dialog di bagian atas, keyboard tidak muncul sendiri saat dialog dibuka, tombol footer menyingkir selama mengetik dan muncul lagi setelah keyboard ditutup.
-  - [ ] Tombol melayang tidak menimpa navigasi bawah.
-  - [ ] Menyentuh kolom isian tidak memperbesar layar sendiri; cubit-zoom berfungsi.
+- [x] Checklist HP untuk gate STOP. **Lulus: dikonfirmasi Ken 2026-12-25 13:26 WIB ("okee udah sii") setelah 3 putaran uji di Safari iOS (dibuka lewat browser, bukan aplikasi yang di-install)**. Tombol kecil, kalender, dan logout dua tab masuk checklist uji manual akhir:
+  - [x] Dashboard → tombol melayang → isi Nominal → pindah ke Keterangan → Simpan. Semua tombol halaman langsung bisa dipencet tanpa refresh. Ulangi 3 kali berturut-turut.
+  - [x] Buka drawer, ketik Nominal, turunkan keyboard, lalu tutup drawer dengan geser ke bawah: halaman tidak bergeser dan tetap bisa di-scroll.
+  - [x] Selama keyboard terbuka, tombol Batal/Simpan drawer **tidak** ikut naik; setelah keyboard ditutup tombolnya muncul lagi di bawah. Tombol Enter/Go di keyboard huruf tetap bisa menyimpan.
+  - [x] Dialog form (misal Tambah Pemasukan) di HP: dialog di bagian atas, keyboard tidak muncul sendiri saat dialog dibuka, tombol footer menyingkir selama mengetik dan muncul lagi setelah keyboard ditutup.
+  - [x] Tombol melayang tidak menimpa navigasi bawah.
+  - [x] Menyentuh kolom isian tidak memperbesar layar sendiri; cubit-zoom berfungsi.
 - [x] Commit: `fix(ui): keep drawers and dialogs usable with the mobile keyboard and restore zoom and focus cues`.
 
 **Catatan pelaksanaan F1 (lead, 2026-12-25):**
@@ -289,23 +289,42 @@ flowchart TD
 
 ---
 
-### [ ] Fase 6 — Konsistensi Tampilan (No 41, 62, 64)
-> Delegasi: worker (Claude)
+### [x] Fase 6 — Konsistensi Tampilan (No 41, 62, 64)
+> Delegasi: worker (Claude `claude-opus-5-5`, effort high), diverifikasi dan dilengkapi lead
 
-- [ ] **No 41:** konstanta batas status anggaran di `lib/financial-calculations.ts`, dipakai `BudgetCategoryCard`, `CashflowCockpitCard`, dan Analitik (Keputusan K4).
-- [ ] **No 41:** periksa baris per baris klaim "form persen/rupiah dan form utang kembar". Bila memang kembar ≥ 80%, satukan; bila tidak, catat di laporan.
-- [ ] **No 62:** header dan navigasi bawah memakai latar solid `bg-background` (Keputusan K1). Warna yang tertulis langsung diganti token tema.
-- [ ] **M7 lanjutan:** ruang bawah konten dashboard di HP (`DashboardLayout.tsx`, sekarang `pb-24`) = tinggi navigasi bawah + tombol melayang + safe area, sehingga baris terakhir tidak tertutup tombol melayang. Tinggi navigasi tidak berubah oleh latar solid; bila berubah, jarak tombol melayang di F1 ikut dicek.
-- [ ] **No 64:** satu daftar singkatan bulan Indonesia ("Agu"); label "Tahunan (All)" diganti sesuai isi (misalnya "3 Tahun Terakhir") atau datanya diperluas ke semua tahun.
-- [ ] Jalankan lint, typecheck, unit test, dan audit Tailwind.
+- [x] **No 41:** konstanta batas status anggaran di `lib/financial-calculations.ts`, dipakai `BudgetCategoryCard`, `CashflowCockpitCard`, dan Analitik (Keputusan K4).
+- [x] **No 41:** periksa baris per baris klaim "form persen/rupiah dan form utang kembar". Bila memang kembar ≥ 80%, satukan; bila tidak, catat di laporan. **Hasil:** form tambah vs edit utang (`LiabilityTrackerCard.tsx`) ±86% kembar → disatukan di F7 saat file itu dipecah (file dipegang F3 di gelombang 3). Fungsi simpan tambah vs edit ±73%, form utang kartu vs onboarding ±39%, pilihan Rp/% template vs onboarding ±56%: tidak disatukan.
+- [x] **No 62:** header dan navigasi bawah memakai latar solid `bg-background` (Keputusan K1). Warna yang tertulis langsung diganti token tema.
+- [x] **M7 lanjutan:** ruang bawah konten dashboard di HP (`DashboardLayout.tsx`, sekarang `pb-24`) = tinggi navigasi bawah + tombol melayang + safe area, sehingga baris terakhir tidak tertutup tombol melayang. Tinggi navigasi tidak berubah oleh latar solid; bila berubah, jarak tombol melayang di F1 ikut dicek.
+- [x] **No 64:** satu daftar singkatan bulan Indonesia ("Agu"); label "Tahunan (All)" diganti sesuai isi (misalnya "3 Tahun Terakhir") atau datanya diperluas ke semua tahun.
+- [x] Jalankan lint, typecheck, unit test, dan audit Tailwind.
 
+
+**Catatan pelaksanaan F6:**
+- **No 41:** `BUDGET_WARNING_PERCENT = 80` (inklusif) dan `BUDGET_OVER_PERCENT = 100` (lewat bila > 100), dengan fungsi `getBudgetStatusFromPercent` di `financial-calculations.ts`.
+  - Kartu Arus Kas sebelumnya 70/90% dan Analitik > 70%; keduanya kini mengikuti 80/100%. Belanja > pemasukan tetap "Defisit Kas".
+  - Dampak terlihat: Arus Kas 71–79% kini hijau, 91–100% kini kuning.
+  - `AiMonthlyReviewModal.tsx:135` masih menulis angka 80 langsung (nilainya sama); dirapikan di F5.
+- **No 62:** header dan navigasi bawah `bg-background` solid tanpa blur. Lead juga menghapus garis bawah header (`border-b`) sesuai `.agents/rules/frontend-design.md` §7, karena K1 = ikuti aturan desain.
+  - Hex di `AuthBackground.tsx` hanya ada di komentar (dihapus).
+  - `bg-[#080914]` lensa kamera mockup di `MobileShowcase.tsx` dibiarkan: tidak ada token yang cocok, dan warnanya memang gelap di kedua mode.
+- **No 64:** daftar bersama `src/lib/month-labels.ts` ("Agu"), dipakai `queries/analytics.ts` dan `queries/savings-snapshots.ts`.
+  - Label grafik Kekayaan "Tahunan (All)" → "Tahunan (3Y)", karena datanya memang 3 tahun.
+  - Komentar usang "5 Tahun" di `savings-snapshots.ts:263` dirapikan di F5.
+- **M7:** `<main>` HP `pb-[calc(env(safe-area-inset-bottom,0px)+8.5rem)]`. Tinggi navigasi bawah tidak berubah.
+- **Tailwind:** 25 kelas lama di berkas F6 dikanonikalkan, ukurannya sama persis.
+- **Verifikasi lead:**
+  - typecheck PASS.
+  - lint 0 error / 47 warning, tanpa warning baru.
+  - unit 318 pass / 0 fail (termasuk test F3 yang sedang berjalan).
+  - Tailwind 11 berkas 0/0.
 ---
 
 ### [ ] Fase 7 — Pecah File Besar (No 40)
 > Delegasi: worker (Claude)
 
 - [ ] Pecah tanpa mengubah perilaku (Keputusan K9):
-  - [ ] `LiabilityTrackerCard.tsx` (±1.175 baris) → kartu, form, dan dialog bayar sebagai subkomponen.
+  - [ ] `LiabilityTrackerCard.tsx` (±1.201 baris) → kartu, form, dan dialog bayar sebagai subkomponen. Form tambah dan edit utang (±86% kembar, temuan F6) memakai satu komponen isian bersama.
   - [ ] `OnboardingWizard.tsx` (±1.142) → satu komponen per langkah dan hook state wizard.
   - [ ] `actions/liabilities.ts` (±1.104) → helper hitung dan kunci ke `src/lib/`, aksi tetap di file asal.
   - [ ] `actions/categories.ts` (±925) → idem.
@@ -370,4 +389,6 @@ flowchart TD
 | Gate STOP | Lead, 2026-12-25 | - | Gelombang 2 (F1, F2, F4) selesai; menunggu Ken menguji checklist keyboard F1 di HP sebelum gelombang 3 |
 | F1 (perbaikan uji HP) | Lead, 2026-12-25 13:15 WIB | `91ee87d` | Footer drawer/dialog menyingkir saat keyboard terbuka (permintaan Ken). typecheck PASS, lint = baseline, unit 288/91/0, build PASS, Tailwind 0/0 |
 | F1 (perbaikan uji HP kedua) | Lead, 2026-12-25 | `11944c6` | Deteksi keyboard tidak lagi bergantung pada `innerHeight` (Safari iOS), drawer dipadatkan saat keyboard terbuka. typecheck PASS, lint = baseline, unit 292/91/0, build PASS, Tailwind 0/0 |
-| F1 (permintaan uji HP ketiga) | Lead, 2026-12-25 | (commit F1d) | Kolom aktif digulir otomatis ke area terlihat saat keyboard muncul. typecheck PASS, lint = baseline, unit 295/91/0, build PASS |
+| F1 (permintaan uji HP ketiga) | Lead, 2026-12-25 | `ec93aaa` | Kolom aktif digulir otomatis ke area terlihat saat keyboard muncul. typecheck PASS, lint = baseline, unit 295/91/0, build PASS |
+| Gate STOP lulus | Ken, 2026-12-25 13:26 WIB | - | Uji keyboard di Safari iOS lulus; lanjut gelombang 3 |
+| F6 | Worker Claude `claude-opus-5-5` (effort high) + lead (hapus garis bawah header) | (commit F6) | typecheck PASS, lint 0 error / 47 warning, unit 318/91/0, Tailwind 0/0 di 11 berkas |

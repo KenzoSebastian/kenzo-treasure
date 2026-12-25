@@ -110,7 +110,9 @@ export function AppHeader({ user }: AppHeaderProps) {
   const initial = displayName.trim().charAt(0).toUpperCase() || "K";
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-card/95 backdrop-blur-md">
+    // Latar solid `bg-background` tanpa blur/transparansi dan tanpa garis bawah, sesuai
+    // `.agents/rules/frontend-design.md` §7 (Keputusan K1: ikuti aturan desain, audit No 62).
+    <header className="sticky top-0 z-40 w-full bg-background">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
         {/* Sisi Kiri: Branding & Logo */}
         <div className="flex items-center gap-3">

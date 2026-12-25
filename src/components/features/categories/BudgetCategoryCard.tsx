@@ -49,7 +49,11 @@ import {
 } from "@/components/ui/dialog";
 import { AppCategoryIcon } from "@/components/common/AppCategoryIcon";
 import { cn } from "@/lib/utils";
-import { formatRupiah, parseRupiah } from "@/lib/financial-calculations";
+import {
+  BUDGET_WARNING_PERCENT,
+  formatRupiah,
+  parseRupiah,
+} from "@/lib/financial-calculations";
 import { updateCategoryTarget, deleteCategory } from "@/actions/categories";
 import { TransactionSubList } from "@/components/features/transactions/TransactionSubList";
 import type { TransactionItem } from "@/types/transaction";
@@ -155,7 +159,7 @@ export function BudgetCategoryCard({
   const isWarning =
     !isOverbudget &&
     !isTargetMet &&
-    usageRatio >= 80 &&
+    usageRatio >= BUDGET_WARNING_PERCENT &&
     category.group !== "uang_bebas_tabungan";
 
   let statusLabel = "Aman";
@@ -174,7 +178,7 @@ export function BudgetCategoryCard({
       "bg-success/10 text-success border-success/25";
     barClassName = "bg-success";
   } else if (isWarning || category.status === "Waspada") {
-    statusLabel = "Mendekati Limit >80%";
+    statusLabel = `Mendekati Limit >${BUDGET_WARNING_PERCENT}%`;
     badgeClassName =
       "bg-warning/10 text-warning border-warning/25";
     barClassName = "bg-warning";

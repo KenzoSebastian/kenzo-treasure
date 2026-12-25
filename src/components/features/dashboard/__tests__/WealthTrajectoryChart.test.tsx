@@ -224,7 +224,25 @@ describe("CashflowCockpitCard (Full-Width Tier 2 Overview)", () => {
     expect(html).not.toContain(forbiddenMono);
   });
 
-  it("renders warning status when budget usage is high (>70%)", () => {
+  it("keeps healthy status below the shared 80% threshold (K4, audit No 41)", () => {
+    const html = stripHtmlComments(
+      renderToString(
+        <CashflowCockpitCard
+          monthName="November 2026"
+          totalIncome={5_000_000}
+          totalSpent={3_750_000}
+          remainingCash={1_250_000}
+          usageRatio={75}
+          baseSalary={5_000_000}
+        />
+      )
+    );
+
+    expect(html).toContain("Anggaran Sehat");
+    expect(html).not.toContain("Mendekati Batas");
+  });
+
+  it("renders warning status when budget usage reaches the shared 80% threshold", () => {
     const rawHtml = renderToString(
       <CashflowCockpitCard
         monthName="November 2026"
@@ -237,7 +255,7 @@ describe("CashflowCockpitCard (Full-Width Tier 2 Overview)", () => {
     );
     const html = stripHtmlComments(rawHtml);
 
-    expect(html).toContain("Mendekati Batas &gt;70%");
+    expect(html).toContain("Mendekati Batas &gt;80%");
     expect(html).toContain("border-warning");
     expect(html).toContain("+Rp 1.000.000");
   });

@@ -63,9 +63,12 @@ export function MobileBottomNav() {
     recalculateTrigger: pathname,
   });
 
+  // Latar solid `bg-background` tanpa blur/transparansi (Keputusan K1, audit No 62).
+  // Tinggi tidak berubah: tetap ±62 px + safe area, dipakai jarak tombol melayang
+  // `QuickTransactionDrawer` dan padding bawah `<main>` di `DashboardLayout`.
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-40 md:hidden border-t border-border/80 bg-background/95 backdrop-blur-md pb-[calc(env(safe-area-inset-bottom,0px)+0.35rem)] pt-1 px-2 shadow-lg"
+      className="fixed bottom-0 left-0 right-0 z-40 md:hidden border-t border-border/80 bg-background pb-[calc(env(safe-area-inset-bottom,0px)+0.35rem)] pt-1 px-2 shadow-lg"
       aria-label="Navigasi Bawah Ponsel"
     >
       <div

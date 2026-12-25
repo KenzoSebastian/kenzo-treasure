@@ -18,6 +18,7 @@ import {
   calculateSavingsRate,
 } from "@/lib/financial-calculations";
 import { INDONESIAN_MONTH_NAMES } from "@/lib/month-generator";
+import { INDONESIAN_SHORT_MONTH_NAMES } from "@/lib/month-labels";
 import { getJakartaYear } from "@/lib/month-cycle";
 import { resolveAuthenticatedUserId } from "./months";
 import type {
@@ -29,21 +30,6 @@ import type {
   AnalyticsMonthOption,
   AnalyticsDashboardData,
 } from "@/types";
-
-const SHORT_MONTH_LABELS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agu",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-] as const;
 
 /**
  * Target efektif sebuah pos untuk analitik, disamakan dengan Dashboard
@@ -218,7 +204,7 @@ export async function getMonthlyCashflowSummary(
       const net = calculateNetCashflow(inc, exp);
       const rate = calculateSavingsRate(inc, net);
       const shortMonth =
-        SHORT_MONTH_LABELS[m.monthIndex - 1] ??
+        INDONESIAN_SHORT_MONTH_NAMES[m.monthIndex - 1] ??
         INDONESIAN_MONTH_NAMES[m.monthIndex - 1]?.slice(0, 3) ??
         "Bln";
 
@@ -539,7 +525,7 @@ async function getYearCategoryDistributions(
     id: m.id,
     name: m.name,
     shortMonth:
-      SHORT_MONTH_LABELS[m.monthIndex - 1] ??
+      INDONESIAN_SHORT_MONTH_NAMES[m.monthIndex - 1] ??
       INDONESIAN_MONTH_NAMES[m.monthIndex - 1]?.slice(0, 3) ??
       "Bln",
     monthIndex: m.monthIndex,

@@ -46,8 +46,11 @@ export async function DashboardLayout({
       {/* Header Aplikasi (Sticky Top) */}
       <AppHeader user={currentUser ?? null} />
 
-      {/* Konten Utama Terpusat */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-12">
+      {/* Konten Utama Terpusat. Padding bawah HP = safe area + 8.5rem (136 px):
+          tombol melayang "Catat Pengeluaran" berakhir di safe area + 124 px
+          (bottom 4.75rem + tinggi 48 px), sisanya 12 px jarak, sehingga baris
+          terakhir tidak tertutup tombol maupun navigasi bawah (M7). */}
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-[calc(env(safe-area-inset-bottom,0px)+8.5rem)] md:pb-12">
         {children}
       </main>
 

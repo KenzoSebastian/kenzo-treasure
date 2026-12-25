@@ -17,26 +17,12 @@ import { db } from "@/db";
 import { savingsSnapshots, savingsAccount } from "@/db/schema";
 import { eq, asc } from "drizzle-orm";
 import { getJakartaToday } from "@/lib/month-cycle";
+import { INDONESIAN_SHORT_MONTH_NAMES } from "@/lib/month-labels";
 import type {
   AllTimeframeSnapshots,
   TimeframeOption,
   WealthSnapshotPoint,
 } from "@/types/savings-snapshots";
-
-const SHORT_MONTH_NAMES = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Ags",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
 
 interface RawSnapshot {
   snapshotDate: string;
@@ -55,7 +41,7 @@ function formatShortDateLabel(isoDate: string): string {
   if (parts.length < 3) return isoDate;
   const day = parseInt(parts[2], 10);
   const monthIdx = parseInt(parts[1], 10) - 1;
-  return `${day} ${SHORT_MONTH_NAMES[monthIdx] || ""}`;
+  return `${day} ${INDONESIAN_SHORT_MONTH_NAMES[monthIdx] || ""}`;
 }
 
 function formatMonthYearLabel(yearMonth: string): string {
@@ -63,7 +49,7 @@ function formatMonthYearLabel(yearMonth: string): string {
   if (parts.length < 2) return yearMonth;
   const year = parts[0];
   const monthIdx = parseInt(parts[1], 10) - 1;
-  return `${SHORT_MONTH_NAMES[monthIdx] || ""} ${year.slice(2)}`;
+  return `${INDONESIAN_SHORT_MONTH_NAMES[monthIdx] || ""} ${year.slice(2)}`;
 }
 
 /**

@@ -224,6 +224,39 @@ export function calculateBudgetUsagePercentage(target: number, spent: number): n
 }
 
 /**
+ * Batas status anggaran, satu sumber untuk seluruh UI (Keputusan K4, audit No 41).
+ *
+ * Kenapa satu konstanta: sebelumnya kartu pos memakai 80/100%, sedangkan kartu
+ * Arus Kas dan Analitik memakai 70/90%. Akibatnya pemakaian 75% tampil "Aman" di
+ * kartu pos tetapi "Mendekati Batas" di Dashboard. Angka mengikuti kartu pos
+ * (FR-5.1) karena kartu itulah yang paling sering dilihat.
+ *
+ * - `BUDGET_WARNING_PERCENT`: mulai "hampir habis" (inklusif, >= 80%).
+ * - `BUDGET_OVER_PERCENT`: lewat batas bila pemakaian MELEBIHI angka ini (> 100%).
+ */
+export const BUDGET_WARNING_PERCENT = 80;
+export const BUDGET_OVER_PERCENT = 100;
+
+/**
+ * Status anggaran dari persentase pemakaian yang sudah dihitung (0 - 100+%).
+ * Dipakai komponen yang hanya memegang rasio (kartu Arus Kas, Analitik),
+ * agar semuanya membaca batas yang sama dengan `getBudgetStatus`.
+ *
+ * Catatan: rasio biasanya sudah dibulatkan, jadi 100,4% terbaca 100 (`warning`).
+ * Pemanggil yang memegang nominal mentah sebaiknya tetap mengecek
+ * `spent > target` untuk status lewat batas yang presisi.
+ */
+export function getBudgetStatusFromPercent(usagePercent: number): BudgetStatus {
+  if (usagePercent > BUDGET_OVER_PERCENT) {
+    return "overbudget";
+  }
+  if (usagePercent >= BUDGET_WARNING_PERCENT) {
+    return "warning";
+  }
+  return "healthy";
+}
+
+/**
  * Menentukan status kesehatan anggaran berdasarkan batas FR-5.1:
  * - `healthy`: Terpakai < 80% Target
  * - `warning`: 80% Target <= Terpakai <= 100% Target
@@ -241,7 +274,9 @@ export function getBudgetStatus(target: number, spent: number): BudgetStatus {
     return "overbudget";
   }
 
-  const warningThreshold = Math.round(safeTarget * 0.8);
+  const warningThreshold = Math.round(
+    (safeTarget * BUDGET_WARNING_PERCENT) / 100
+  );
   if (safeSpent >= warningThreshold) {
     return "warning";
   }

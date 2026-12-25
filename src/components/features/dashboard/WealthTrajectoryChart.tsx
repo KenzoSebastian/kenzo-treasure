@@ -7,7 +7,7 @@
  *
  * Visualisasi time-series akumulasi simpanan riil pengguna:
  * 1. Dual Mode Visualisasi: Area/Garis Halus (`line`) vs Volume Bar (`bar`).
- * 2. 4 Timeframe Fleksibel: Harian (30D), Mingguan (12W), Bulanan (12M), Tahunan (All).
+ * 2. 4 Timeframe Fleksibel: Harian (30D), Mingguan (12W), Bulanan (12M), Tahunan (3Y).
  * 3. 2-Axis Dashed Crosshair: Garis putus-putus pada sumbu X & Y dengan proyeksi
  *    nilai nominal Rupiah saat kursor melayang (hover).
  * 4. Mobile Touch Ergonomics: Readout bar aktif saat jari melakukan drag sentuh.
@@ -156,11 +156,14 @@ export function WealthTrajectoryChart({
       ),
     },
     {
+      // Deret tahunan hanya memuat 3 tahun terakhir (`buildYearlyPoints`,
+      // `yearsCount = 3` di `queries/savings-snapshots.ts`), bukan semua tahun
+      // (audit No 64). Ubah label ini bila jumlah tahunnya diubah.
       value: "yearly" as const,
       label: (
         <span className="tabular-nums">
-          <span className="hidden sm:inline">Tahunan (All)</span>
-          <span className="inline sm:hidden">All</span>
+          <span className="hidden sm:inline">Tahunan (3Y)</span>
+          <span className="inline sm:hidden">3Y</span>
         </span>
       ),
     },
@@ -217,7 +220,7 @@ export function WealthTrajectoryChart({
       </div>
 
       {/* 2. Interactive Readout Strip (Muncul saat hover/touch scrub) */}
-      <div className="min-h-[28px] flex items-center justify-between text-xs px-1 border-b border-border/40 pb-1.5">
+      <div className="min-h-7 flex items-center justify-between text-xs px-1 border-b border-border/40 pb-1.5">
         {hoveredPoint ? (
           <div className="flex items-center gap-2 sm:gap-4 flex-wrap">
             <span className="text-muted-foreground font-medium flex items-center gap-1">
@@ -263,7 +266,7 @@ export function WealthTrajectoryChart({
       </div>
 
       {/* 3. Kanvas Recharts Responsive atau Empty State */}
-      <div className="w-full h-[210px] sm:h-[260px] lg:h-[300px]">
+      <div className="w-full h-52.5 sm:h-65 lg:h-75">
         {!hasWealthData ? (
           <div className="h-full w-full rounded-xl border border-dashed border-border/70 bg-muted/15 flex flex-col items-center justify-center text-center px-4 gap-2">
             <div className="size-10 rounded-full bg-muted/40 border border-border/60 flex items-center justify-center text-muted-foreground">
@@ -440,7 +443,7 @@ function WealthChartCustomTooltip({ active, payload }: any) {
   const data = payload[0].payload as WealthSnapshotPoint;
 
   return (
-    <div className="rounded-xl border border-border/80 bg-popover/95 p-3 shadow-md backdrop-blur-md text-xs space-y-1.5 min-w-[220px]">
+    <div className="rounded-xl border border-border/80 bg-popover/95 p-3 shadow-md backdrop-blur-md text-xs space-y-1.5 min-w-55">
       <div className="flex items-center justify-between gap-4 border-b border-border/60 pb-1">
         <span className="font-semibold text-foreground">{data.label}</span>
         <span className="text-[10px] text-muted-foreground tabular-nums">{data.date}</span>

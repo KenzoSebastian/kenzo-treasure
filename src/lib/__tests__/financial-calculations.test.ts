@@ -7,6 +7,9 @@ import {
   calculateRemainingBudget,
   calculateBudgetUsagePercentage,
   getBudgetStatus,
+  getBudgetStatusFromPercent,
+  BUDGET_WARNING_PERCENT,
+  BUDGET_OVER_PERCENT,
   calculateDynamicFreedomBuffer,
   calculateDebtProgress,
   calculateRemainingDebtMonths,
@@ -156,6 +159,26 @@ describe("Financial Calculation Engine & Icon Registry (Kenzo Treasury Invariant
 
       expect(getBudgetStatus(0, 0)).toBe("healthy");
       expect(getBudgetStatus(0, 10000)).toBe("overbudget");
+    });
+
+    it("should share one 80/100% threshold for percent-based status (K4, audit No 41)", () => {
+      expect(BUDGET_WARNING_PERCENT).toBe(80);
+      expect(BUDGET_OVER_PERCENT).toBe(100);
+
+      expect(getBudgetStatusFromPercent(0)).toBe("healthy");
+      expect(getBudgetStatusFromPercent(75)).toBe("healthy");
+      expect(getBudgetStatusFromPercent(79)).toBe("healthy");
+      expect(getBudgetStatusFromPercent(80)).toBe("warning");
+      expect(getBudgetStatusFromPercent(95)).toBe("warning");
+      expect(getBudgetStatusFromPercent(100)).toBe("warning");
+      expect(getBudgetStatusFromPercent(101)).toBe("overbudget");
+
+      // Selaras dengan status berbasis nominal.
+      for (const spent of [0, 790000, 800000, 1000000, 1200000]) {
+        expect(
+          getBudgetStatusFromPercent(calculateBudgetUsagePercentage(1000000, spent))
+        ).toBe(getBudgetStatus(1000000, spent));
+      }
     });
   });
 

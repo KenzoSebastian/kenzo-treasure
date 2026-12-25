@@ -25,7 +25,10 @@ import { Target, TrendingUp } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AppCategoryIcon } from "@/components/common/AppCategoryIcon";
-import { formatRupiah } from "@/lib/financial-calculations";
+import {
+  formatRupiah,
+  getBudgetStatusFromPercent,
+} from "@/lib/financial-calculations";
 import { cn } from "@/lib/utils";
 import type {
   CategoryDistributionItem,
@@ -76,7 +79,7 @@ export function BudgetDisciplineSection({
         </div>
 
         {activeBudgetItems.length === 0 ? (
-          <div className="h-[220px] w-full rounded-xl border border-dashed border-border/70 bg-muted/15 flex flex-col items-center justify-center text-center px-4 gap-1.5">
+          <div className="h-55 w-full rounded-xl border border-dashed border-border/70 bg-muted/15 flex flex-col items-center justify-center text-center px-4 gap-1.5">
             <p className="text-xs font-semibold text-foreground">
               Belum ada target pos anggaran
             </p>
@@ -85,7 +88,7 @@ export function BudgetDisciplineSection({
             </p>
           </div>
         ) : (
-          <div className="space-y-3 max-h-[260px] overflow-y-auto pr-1">
+          <div className="space-y-3 max-h-65 overflow-y-auto pr-1">
             {activeBudgetItems.map((item) => {
               const usagePct =
                 item.target > 0
@@ -94,7 +97,9 @@ export function BudgetDisciplineSection({
                   ? 100
                   : 0;
               const isOver = item.target > 0 && item.amount > item.target;
-              const isWarn = !isOver && usagePct > 70;
+              // Batas 80% sama dengan kartu pos & Arus Kas (Keputusan K4).
+              const isWarn =
+                !isOver && getBudgetStatusFromPercent(usagePct) !== "healthy";
 
               return (
                 <div
@@ -171,7 +176,7 @@ export function BudgetDisciplineSection({
           </Badge>
         </div>
 
-        <div className="w-full h-[220px] sm:h-[240px]">
+        <div className="w-full h-55 sm:h-60">
           {!hasTrendData ? (
             <div className="h-full w-full rounded-xl border border-dashed border-border/70 bg-muted/15 flex flex-col items-center justify-center text-center px-4 gap-1.5">
               <p className="text-xs font-semibold text-foreground">
@@ -252,7 +257,7 @@ function SavingsRateTooltip({ active, payload }: any) {
   const pt = payload[0].payload as MonthlyCashflowPoint;
 
   return (
-    <div className="rounded-xl border border-border/80 bg-popover/95 p-2.5 shadow-md backdrop-blur-md text-xs space-y-1 min-w-[180px]">
+    <div className="rounded-xl border border-border/80 bg-popover/95 p-2.5 shadow-md backdrop-blur-md text-xs space-y-1 min-w-45">
       <div className="font-semibold text-foreground border-b border-border/60 pb-1">
         {pt.monthName}
       </div>

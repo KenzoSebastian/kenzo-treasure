@@ -17,7 +17,11 @@ import * as React from "react";
 import { ArrowDownLeft, ArrowUpRight, Sparkles } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatRupiah } from "@/lib/financial-calculations";
+import {
+  BUDGET_WARNING_PERCENT,
+  formatRupiah,
+  getBudgetStatusFromPercent,
+} from "@/lib/financial-calculations";
 import { cn } from "@/lib/utils";
 
 export interface CashflowCockpitCardProps {
@@ -52,32 +56,34 @@ export function CashflowCockpitCard({
   additionalIncomes,
   className,
 }: CashflowCockpitCardProps) {
-  // 1. Evaluasi Status Kesehatan Anggaran
-  type BudgetHealth = "healthy" | "warning" | "overbudget";
-  let healthStatus: BudgetHealth = "healthy";
+  // 1. Evaluasi Status Kesehatan Anggaran. Batas 80/100% dibaca dari satu sumber
+  // (`getBudgetStatusFromPercent`, Keputusan K4) agar sama dengan kartu pos dan
+  // Analitik. Belanja melebihi pemasukan selalu dihitung lewat batas (defisit).
+  const healthStatus =
+    totalSpent > totalIncome
+      ? "overbudget"
+      : getBudgetStatusFromPercent(usageRatio);
   let statusBadgeLabel = "Anggaran Sehat";
   let statusBadgeColor =
     "bg-success/10 text-success border-success/30";
   let statusBarColor = "bg-success";
   let statusAdvice =
-    "Kondisi kas prima, pengeluaran terkendali di bawah 70% pemasukan.";
+    `Kondisi kas prima, pengeluaran terkendali di bawah ${BUDGET_WARNING_PERCENT}% pemasukan.`;
 
-  if (totalSpent > totalIncome || usageRatio > 90) {
-    healthStatus = "overbudget";
+  if (healthStatus === "overbudget") {
     statusBadgeLabel = totalSpent > totalIncome ? "Defisit Kas" : "Overbudget";
     statusBadgeColor =
       "bg-destructive/10 text-destructive border-destructive/30";
     statusBarColor = "bg-destructive";
     statusAdvice =
       "Pengeluaran melampaui batas aman. Tahan belanja untuk mencegah defisit kas.";
-  } else if (usageRatio > 70) {
-    healthStatus = "warning";
-    statusBadgeLabel = "Mendekati Batas >70%";
+  } else if (healthStatus === "warning") {
+    statusBadgeLabel = `Mendekati Batas >${BUDGET_WARNING_PERCENT}%`;
     statusBadgeColor =
       "bg-warning/10 text-warning border-warning/30";
     statusBarColor = "bg-warning";
     statusAdvice =
-      "Waspada: Belanja telah menyerap lebih dari 70% batas kas bulan ini.";
+      `Waspada: Belanja telah menyerap lebih dari ${BUDGET_WARNING_PERCENT}% batas kas bulan ini.`;
   }
 
   const progressPercent = Math.min(100, Math.max(0, usageRatio));

@@ -88,19 +88,19 @@ export function MobileShowcase() {
             {/* Floating Phone Container */}
             <div className="relative select-none animate-float transition-transform duration-300 hover:scale-[1.01]">
               {/* 2D Front-Facing Phone Canvas (Proporsional Seimbang) */}
-              <div className="relative mx-auto w-[280px] sm:w-[312px]">
+              <div className="relative mx-auto w-70 sm:w-78">
                 {/* Hardware Buttons on the sides */}
                 {/* Left: Action Button & Volume Buttons */}
-                <div className="absolute left-[-3px] top-24 w-[3.5px] h-7 rounded-l-xs bg-neutral-600/90 shadow-xs pointer-events-none" />
-                <div className="absolute left-[-3px] top-35 w-[3.5px] h-11 rounded-l-xs bg-neutral-600/90 shadow-xs pointer-events-none" />
-                <div className="absolute left-[-3px] top-49 w-[3.5px] h-11 rounded-l-xs bg-neutral-600/90 shadow-xs pointer-events-none" />
+                <div className="absolute -left-0.75 top-24 w-[3.5px] h-7 rounded-l-xs bg-neutral-600/90 shadow-xs pointer-events-none" />
+                <div className="absolute -left-0.75 top-35 w-[3.5px] h-11 rounded-l-xs bg-neutral-600/90 shadow-xs pointer-events-none" />
+                <div className="absolute -left-0.75 top-49 w-[3.5px] h-11 rounded-l-xs bg-neutral-600/90 shadow-xs pointer-events-none" />
                 {/* Right: Power / Side Button */}
-                <div className="absolute right-[-3px] top-32 w-[3.5px] h-16 rounded-r-xs bg-neutral-600/90 shadow-xs pointer-events-none" />
+                <div className="absolute -right-0.75 top-32 w-[3.5px] h-16 rounded-r-xs bg-neutral-600/90 shadow-xs pointer-events-none" />
 
                 {/* Outer Smartphone Titanium Chassis (Tegak 2 Dimensi) */}
-                <div className="relative rounded-[50px] p-[9px] bg-neutral-900 border-[3px] border-neutral-700/80 ring-1 ring-white/10 shadow-2xl">
+                <div className="relative rounded-[50px] p-2.25 bg-neutral-900 border-[3px] border-neutral-700/80 ring-1 ring-white/10 shadow-2xl">
                   {/* Screen Bezel & Display Layer */}
-                  <div className="relative rounded-[40px] bg-background border border-neutral-800/80 overflow-hidden flex flex-col justify-between p-3.5 pt-2 pb-2.5 text-xs font-sans shadow-inner min-h-[580px] sm:min-h-[595px]">
+                  <div className="relative rounded-[40px] bg-background border border-neutral-800/80 overflow-hidden flex flex-col justify-between p-3.5 pt-2 pb-2.5 text-xs font-sans shadow-inner min-h-145 sm:min-h-148.75">
                     {/* Status Bar with Vector Island */}
                     <div className="relative h-8 flex items-center justify-between text-xs font-semibold text-foreground shrink-0 select-none px-1">
                       {/* Left: Clock */}

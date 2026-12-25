@@ -23,7 +23,7 @@ export function AuthBackground() {
     const activeColor = styles.getPropertyValue("--primary").trim();
 
     // DotGrid WebGL parser menerima hex 3/6 digit; saat Dark Mode --border berupa rgba(),
-    // gunakan --sidebar-border (#44403c warm stone) yang berformat hex 6 digit.
+    // gunakan --sidebar-border (warm stone) yang berformat hex 6 digit.
     const isHex = (val: string) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(val);
     const baseColor = isHex(borderToken)
       ? borderToken

@@ -67,7 +67,7 @@ export function MonthlyCashflowChart({
         </Badge>
       </div>
 
-      <div className="w-full h-[240px] sm:h-[280px]">
+      <div className="w-full h-60 sm:h-70">
         {!hasData ? (
           <div className="h-full w-full rounded-xl border border-dashed border-border/70 bg-muted/15 flex flex-col items-center justify-center text-center px-4 gap-2">
             <div className="size-10 rounded-full bg-muted/40 border border-border/60 flex items-center justify-center text-muted-foreground">
@@ -143,7 +143,7 @@ function CashflowTooltip({ active, payload }: any) {
   const isSurplus = pt.netSavings >= 0;
 
   return (
-    <div className="rounded-xl border border-border/80 bg-popover/95 p-3 shadow-md backdrop-blur-md text-xs space-y-1.5 min-w-[220px]">
+    <div className="rounded-xl border border-border/80 bg-popover/95 p-3 shadow-md backdrop-blur-md text-xs space-y-1.5 min-w-55">
       <div className="font-semibold text-foreground border-b border-border/60 pb-1">
         {pt.monthName}
       </div>
