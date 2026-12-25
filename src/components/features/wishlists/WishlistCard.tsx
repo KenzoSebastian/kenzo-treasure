@@ -30,12 +30,12 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button, touchHitAreaClassName } from "@/components/ui/button";
 import { AppCategoryIcon } from "@/components/common/AppCategoryIcon";
 import { getWishlistMilestoneIconComponent } from "@/lib/category-icons";
+import { runWithActionToast } from "@/lib/action-toast";
 import { formatRupiah, parseRupiah } from "@/lib/financial-calculations";
 import {
   createWishlist,
@@ -84,12 +84,20 @@ export function WishlistCard({
   const handleMarkPurchased = () => {
     if (wishlist.id.startsWith("preview-")) return;
     startTransition(async () => {
-      const res = await markWishlistAsPurchased(wishlist.id);
-      if (!res.success) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success(`Selamat! "${wishlist.name}" ditandai Terbeli!`);
+      const res = await runWithActionToast({
+        loading: "Menandai terbeli…",
+        run: () => markWishlistAsPurchased(wishlist.id),
+        success: () => ({
+          type: "success",
+          title: `Selamat! "${wishlist.name}" ditandai Terbeli!`,
+        }),
+        failure: (failed) => ({
+          type: "error",
+          title: "Barang impian belum ditandai",
+          description: failed.error,
+        }),
+      });
+      if (!res.success) return;
       router.refresh();
     });
   };
@@ -127,17 +135,26 @@ export function WishlistCard({
 
     setEditFormError(null);
     startTransition(async () => {
-      const res = await updateWishlist({
-        wishlistId: wishlist.id,
-        name: trimmedName,
-        targetAmount,
-        icon: editIcon,
-        // Foto (DataURL WebP ~200 KB) hanya dikirim bila diganti; `undefined` = biarkan
-        // nilai di database, jadi edit nama/target tidak mengunggah ulang foto lama.
-        imageUrl:
-          editPhoto.photoUrl !== wishlist.imageUrl
-            ? editPhoto.photoUrl
-            : undefined,
+      const res = await runWithActionToast({
+        loading: "Menyimpan perubahan…",
+        run: () =>
+          updateWishlist({
+            wishlistId: wishlist.id,
+            name: trimmedName,
+            targetAmount,
+            icon: editIcon,
+            // Foto (DataURL WebP ~200 KB) hanya dikirim bila diganti; `undefined` = biarkan
+            // nilai di database, jadi edit nama/target tidak mengunggah ulang foto lama.
+            imageUrl:
+              editPhoto.photoUrl !== wishlist.imageUrl
+                ? editPhoto.photoUrl
+                : undefined,
+          }),
+        success: (data) => ({
+          type: "success",
+          title: `Barang impian "${data.name}" berhasil diperbarui`,
+        }),
+        failure: "Perubahan belum tersimpan",
       });
 
       if (!res.success) {
@@ -145,7 +162,6 @@ export function WishlistCard({
         return;
       }
 
-      toast.success(`Barang impian "${res.data.name}" berhasil diperbarui`);
       setShowEditModal(false);
       router.refresh();
     });
@@ -154,20 +170,23 @@ export function WishlistCard({
   const handleDelete = () => {
     setDeleteError(null);
     startTransition(async () => {
-      const res = await deleteWishlist(wishlist.id);
+      const res = await runWithActionToast({
+        loading: "Menghapus barang impian…",
+        run: () => deleteWishlist(wishlist.id),
+        success: (data) => ({
+          type: "success",
+          title:
+            data.refundedAmount > 0
+              ? `Barang impian dihapus. ${formatRupiah(
+                  data.refundedAmount
+                )} otomatis dikembalikan ke Tabungan Bebas!`
+              : `Barang impian "${wishlist.name}" berhasil dihapus`,
+        }),
+        failure: "Barang impian belum terhapus",
+      });
       if (!res.success) {
         setDeleteError(res.error);
         return;
-      }
-
-      if (res.data.refundedAmount > 0) {
-        toast.success(
-          `Barang impian dihapus. ${formatRupiah(
-            res.data.refundedAmount
-          )} otomatis dikembalikan ke Tabungan Bebas!`
-        );
-      } else {
-        toast.success(`Barang impian "${wishlist.name}" berhasil dihapus`);
       }
 
       setShowDeleteConfirm(false);
@@ -431,11 +450,20 @@ export function WishlistGrid({
 
     setFormError(null);
     startTransition(async () => {
-      const res = await createWishlist({
-        name: trimmedName,
-        targetAmount,
-        icon: icon.trim() || "target",
-        imageUrl: photo.photoUrl || null,
+      const res = await runWithActionToast({
+        loading: "Menyimpan barang impian…",
+        run: () =>
+          createWishlist({
+            name: trimmedName,
+            targetAmount,
+            icon: icon.trim() || "target",
+            imageUrl: photo.photoUrl || null,
+          }),
+        success: (data) => ({
+          type: "success",
+          title: `Barang impian "${data.name}" ditambahkan!`,
+        }),
+        failure: "Barang impian belum tersimpan",
       });
 
       if (!res.success) {
@@ -443,7 +471,6 @@ export function WishlistGrid({
         return;
       }
 
-      toast.success(`Barang impian "${res.data.name}" ditambahkan!`);
       setItemName("");
       setIcon("target");
       setTargetRaw("");

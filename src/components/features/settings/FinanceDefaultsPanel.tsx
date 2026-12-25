@@ -16,13 +16,13 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Wallet, ShieldCheck, Check, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { PaydayField, parsePayday } from "@/components/common/PaydayField";
+import { runWithActionToast } from "@/lib/action-toast";
 import { formatRupiah, parseRupiah } from "@/lib/financial-calculations";
 import {
   DEFAULT_PAYDAY,
@@ -92,10 +92,19 @@ export function FinanceDefaultsPanel({
 
     setErrorMsg(null);
     startTransition(async () => {
-      const res = await updateFinanceDefaults({
-        defaultBaseSalary: parsedSalary,
-        emergencyFundTarget: parsedEmergency,
-        payday: paydayValue,
+      const res = await runWithActionToast({
+        loading: "Menyimpan pengaturan…",
+        run: () =>
+          updateFinanceDefaults({
+            defaultBaseSalary: parsedSalary,
+            emergencyFundTarget: parsedEmergency,
+            payday: paydayValue,
+          }),
+        success: () => ({
+          type: "success",
+          title: "Konfigurasi dasar finansial disimpan!",
+        }),
+        failure: "Pengaturan belum tersimpan",
       });
 
       if (!res.success) {
@@ -103,7 +112,6 @@ export function FinanceDefaultsPanel({
         return;
       }
 
-      toast.success("Konfigurasi dasar finansial disimpan!");
       router.refresh();
     });
   };

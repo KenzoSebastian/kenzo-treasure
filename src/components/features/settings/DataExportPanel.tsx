@@ -22,11 +22,11 @@ import {
   Loader2,
   ShieldCheck,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { exportFinancialData } from "@/actions/export";
+import { runWithActionToast } from "@/lib/action-toast";
 import type { ExportFormat } from "@/types/ai-review";
 
 interface DataExportPanelProps {
@@ -44,37 +44,53 @@ export function DataExportPanel(_props: DataExportPanelProps) {
 
   const handleDownload = async (format: ExportFormat) => {
     setDownloadingFormat(format);
-    try {
-      const res = await exportFinancialData(format);
-      if (!res.success) {
-        toast.error(res.error);
-        return;
-      }
+    const res = await runWithActionToast({
+      loading: "Menyiapkan berkas…",
+      isSafeToRetry: true,
+      run: async () => {
+        const exported = await exportFinancialData(format);
+        if (!exported.success) return exported;
 
-      const blob = new Blob([res.data.content], {
-        type: res.data.mimeType,
-      });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = res.data.filename;
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-      URL.revokeObjectURL(url);
+        // Datanya sudah diterima: kesalahan di sini berasal dari browser, jadi jangan
+        // sampai terlempar ke helper dan terbaca sebagai koneksi putus.
+        try {
+          const blob = new Blob([exported.data.content], {
+            type: exported.data.mimeType,
+          });
+          const url = URL.createObjectURL(blob);
+          const anchor = document.createElement("a");
+          anchor.href = url;
+          anchor.download = exported.data.filename;
+          document.body.appendChild(anchor);
+          anchor.click();
+          document.body.removeChild(anchor);
+          URL.revokeObjectURL(url);
+          return exported;
+        } catch {
+          return {
+            success: false,
+            error: "Gagal mengunduh berkas ekspor data.",
+          };
+        }
+      },
+      success: (data) => ({
+        type: "success",
+        title: `Berkas "${data.filename}" berhasil diunduh!`,
+      }),
+      failure: (failed) => ({
+        type: "error",
+        title: "Berkas belum terunduh",
+        description: failed.error,
+      }),
+    });
+    setDownloadingFormat(null);
 
-      setLastDownloaded({
-        format,
-        fileName: res.data.filename,
-        recordCount: res.data.recordCount,
-      });
-
-      toast.success(`Berkas "${res.data.filename}" berhasil diunduh!`);
-    } catch {
-      toast.error("Gagal mengunduh berkas ekspor data.");
-    } finally {
-      setDownloadingFormat(null);
-    }
+    if (!res.success) return;
+    setLastDownloaded({
+      format,
+      fileName: res.data.filename,
+      recordCount: res.data.recordCount,
+    });
   };
 
   return (

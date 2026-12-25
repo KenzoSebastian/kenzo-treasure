@@ -29,7 +29,6 @@ import {
   History,
   Sparkles,
 } from "lucide-react";
-import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -44,6 +43,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { SlidingSegmentedControl } from "@/components/common/SlidingSegmentedControl";
+import { runWithActionToast } from "@/lib/action-toast";
 import { formatRupiah, parseRupiah } from "@/lib/financial-calculations";
 import { getWishlistMilestoneCrossing } from "@/lib/wishlist-milestone";
 import { allocateSavings, withdrawFromWishlist } from "@/actions/wishlists";
@@ -158,57 +158,75 @@ export function AllocateWishlistDrawer({
     setErrorMsg(null);
     startTransition(async () => {
       if (mode === "allocate") {
-        const res = await allocateSavings({
-          wishlistId: wishlist.id,
-          amount: numericAmount,
-          direction: "deposit",
-          notes: note.trim() || "Alokasi Sinking Fund",
-        });
-
-        if (!res.success) {
-          setErrorMsg(res.error);
-          return;
-        }
-
         // Saldo sebelum dihitung dari hasil server dikurangi setoran ini, bukan dari props
         // kartu yang bisa basi bila dua setoran beruntun terjadi sebelum refresh selesai.
-        const milestone = getWishlistMilestoneCrossing({
-          targetAmount: res.data.targetAmount,
-          savedBefore: res.data.savedAmount - numericAmount,
-          savedAfter: res.data.savedAmount,
-        });
-        if (milestone) {
-          fireCelebrationConfetti();
-          toast.success(
-            milestone === "completed"
-              ? `100% Tercapai! "${wishlist.name}" siap dibeli!`
-              : `Milestone 50% tercapai untuk "${wishlist.name}"!`,
-            {
-              description: `Terkumpul: ${formatRupiah(
-                res.data.savedAmount
-              )} dari ${formatRupiah(res.data.targetAmount)}`,
+        const resolveMilestone = (data: {
+          targetAmount: number;
+          savedAmount: number;
+        }) =>
+          getWishlistMilestoneCrossing({
+            targetAmount: data.targetAmount,
+            savedBefore: data.savedAmount - numericAmount,
+            savedAfter: data.savedAmount,
+          });
+
+        const res = await runWithActionToast({
+          loading: "Mengalokasikan dana…",
+          run: () =>
+            allocateSavings({
+              wishlistId: wishlist.id,
+              amount: numericAmount,
+              direction: "deposit",
+              notes: note.trim() || "Alokasi Sinking Fund",
+            }),
+          success: (data) => {
+            const milestone = resolveMilestone(data);
+            if (!milestone) {
+              return {
+                type: "success",
+                title: `+${formatRupiah(numericAmount)} dialokasikan ke "${wishlist.name}"`,
+              };
             }
-          );
-        } else {
-          toast.success(
-            `+${formatRupiah(numericAmount)} dialokasikan ke "${wishlist.name}"`
-          );
-        }
-      } else {
-        const res = await withdrawFromWishlist(
-          wishlist.id,
-          numericAmount,
-          note.trim() || "Tarik balik ke Tabungan Bebas"
-        );
+            return {
+              type: "success",
+              title:
+                milestone === "completed"
+                  ? `100% Tercapai! "${wishlist.name}" siap dibeli!`
+                  : `Milestone 50% tercapai untuk "${wishlist.name}"!`,
+              description: `Terkumpul: ${formatRupiah(
+                data.savedAmount
+              )} dari ${formatRupiah(data.targetAmount)}`,
+            };
+          },
+          failure: "Dana belum dialokasikan",
+        });
 
         if (!res.success) {
           setErrorMsg(res.error);
           return;
         }
 
-        toast.success(
-          `${formatRupiah(numericAmount)} dikembalikan ke Saldo Tabungan Bebas`
-        );
+        if (resolveMilestone(res.data)) fireCelebrationConfetti();
+      } else {
+        const res = await runWithActionToast({
+          loading: "Mengembalikan dana…",
+          run: () =>
+            withdrawFromWishlist(
+              wishlist.id,
+              numericAmount,
+              note.trim() || "Tarik balik ke Tabungan Bebas"
+            ),
+          success: () => ({
+            type: "success",
+            title: `${formatRupiah(numericAmount)} dikembalikan ke Saldo Tabungan Bebas`,
+          }),
+          failure: "Dana belum dikembalikan",
+        });
+
+        if (!res.success) {
+          setErrorMsg(res.error);
+          return;
+        }
       }
 
       setAmountRaw("");

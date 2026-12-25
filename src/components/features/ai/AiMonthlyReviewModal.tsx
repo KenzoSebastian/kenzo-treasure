@@ -43,6 +43,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AppCategoryIcon } from "@/components/common/AppCategoryIcon";
+import { runWithActionToast } from "@/lib/action-toast";
 import { cn } from "@/lib/utils";
 import {
   BUDGET_WARNING_PERCENT,
@@ -219,34 +220,48 @@ export function AiMonthlyReviewModal({
 
     startCloseTransition(async () => {
       if (!isClosed) {
-        const res = await closeMonth({
-          monthId,
-          surplusAction: "sweep_to_savings",
+        const res = await runWithActionToast({
+          loading: "Menutup buku…",
+          run: () =>
+            closeMonth({
+              monthId,
+              surplusAction: "sweep_to_savings",
+            }),
+          success: (data) => ({
+            type: "success",
+            title: `Tutup Buku "${monthName}" berhasil!`,
+            description: `Surplus ${formatRupiah(
+              data.sweptAmount
+            )} disapu ke Tabungan Bebas.`,
+          }),
+          failure: (failed) => ({
+            type: "error",
+            title: "Buku belum ditutup",
+            description: failed.error,
+          }),
         });
-        if (!res.success) {
-          toast.error(res.error);
-          return;
-        }
-        toast.success(`Tutup Buku "${monthName}" berhasil!`, {
-          description: `Surplus ${formatRupiah(
-            res.data.sweptAmount
-          )} disapu ke Tabungan Bebas.`,
-        });
+        if (!res.success) return;
       } else {
-        const res = await reopenMonth({ monthId });
-        if (!res.success) {
-          toast.error(res.error);
-          return;
-        }
-        if (res.data.reversedSweptAmount > 0) {
-          toast.success(`Siklus "${monthName}" dibuka kembali.`, {
-            description: `Saldo sweep sebesar ${formatRupiah(
-              res.data.reversedSweptAmount
-            )} ditarik kembali dari Tabungan Bebas agar tidak terjadi hitung ganda.`,
-          });
-        } else {
-          toast.success(`Siklus "${monthName}" dibuka kembali.`);
-        }
+        const res = await runWithActionToast({
+          loading: "Membuka kembali siklus…",
+          run: () => reopenMonth({ monthId }),
+          success: (data) => ({
+            type: "success",
+            title: `Siklus "${monthName}" dibuka kembali.`,
+            description:
+              data.reversedSweptAmount > 0
+                ? `Saldo sweep sebesar ${formatRupiah(
+                    data.reversedSweptAmount
+                  )} ditarik kembali dari Tabungan Bebas agar tidak terjadi hitung ganda.`
+                : undefined,
+          }),
+          failure: (failed) => ({
+            type: "error",
+            title: "Siklus belum dibuka kembali",
+            description: failed.error,
+          }),
+        });
+        if (!res.success) return;
       }
       router.refresh();
     });

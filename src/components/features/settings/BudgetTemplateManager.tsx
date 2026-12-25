@@ -23,7 +23,6 @@ import {
   Loader2,
   Check,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +39,7 @@ import {
 import { AppCategoryIcon } from "@/components/common/AppCategoryIcon";
 import { IconPicker } from "@/components/common/IconPicker";
 import { SlidingSegmentedControl } from "@/components/common/SlidingSegmentedControl";
+import { runWithActionToast } from "@/lib/action-toast";
 import { formatRupiah, parseRupiah } from "@/lib/financial-calculations";
 import {
   upsertBudgetTemplate,
@@ -145,13 +145,24 @@ export function BudgetTemplateManager({
 
     setFormError(null);
     startTransition(async () => {
-      const res = await upsertBudgetTemplate({
-        id: editingId,
-        name: trimmedName,
-        icon: icon.trim() || "wallet",
-        group,
-        targetBudget: numericTarget,
-        sortOrder,
+      const res = await runWithActionToast({
+        loading: "Menyimpan template…",
+        run: () =>
+          upsertBudgetTemplate({
+            id: editingId,
+            name: trimmedName,
+            icon: icon.trim() || "wallet",
+            group,
+            targetBudget: numericTarget,
+            sortOrder,
+          }),
+        success: (data) => ({
+          type: "success",
+          title: editingId
+            ? `Template "${data.name}" diperbarui`
+            : `Template "${data.name}" ditambahkan`,
+        }),
+        failure: "Template belum tersimpan",
       });
 
       if (!res.success) {
@@ -159,11 +170,6 @@ export function BudgetTemplateManager({
         return;
       }
 
-      toast.success(
-        editingId
-          ? `Template "${res.data.name}" diperbarui`
-          : `Template "${res.data.name}" ditambahkan`
-      );
       setDialogOpen(false);
       router.refresh();
     });
@@ -172,15 +178,23 @@ export function BudgetTemplateManager({
   const handleDelete = (tpl: BudgetTemplateRow) => {
     setDeletingId(tpl.id);
     startTransition(async () => {
-      const res = await deleteBudgetTemplate({ templateId: tpl.id });
+      const res = await runWithActionToast({
+        loading: "Menghapus template…",
+        run: () => deleteBudgetTemplate({ templateId: tpl.id }),
+        success: () => ({
+          type: "success",
+          title: `Template "${tpl.name}" dihapus dari daftar rutin`,
+        }),
+        failure: (failed) => ({
+          type: "error",
+          title: "Template belum terhapus",
+          description: failed.error,
+        }),
+      });
       setDeletingId(null);
 
-      if (!res.success) {
-        toast.error(res.error);
-        return;
-      }
+      if (!res.success) return;
 
-      toast.success(`Template "${tpl.name}" dihapus dari daftar rutin`);
       router.refresh();
     });
   };

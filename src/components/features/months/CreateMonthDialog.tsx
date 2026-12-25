@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/select";
 import { DatePicker } from "@/components/common/DatePicker";
 import { createMonthlyCycle } from "@/actions/months";
+import { runWithActionToast } from "@/lib/action-toast";
 import { INDONESIAN_MONTH_NAMES } from "@/lib/month-generator";
 import { formatRupiah, parseRupiah } from "@/lib/financial-calculations";
 import {
@@ -172,46 +173,52 @@ export function CreateMonthDialog({
     }
 
     startTransition(async () => {
-      try {
-        const result = await createMonthlyCycle({
-          year,
-          monthIndex,
-          startDate,
-          baseSalary,
-          allowUnclosedPrevious: allowUnclosed,
-        });
+      const result = await runWithActionToast({
+        loading: "Membuat siklus bulan…",
+        run: () =>
+          createMonthlyCycle({
+            year,
+            monthIndex,
+            startDate,
+            baseSalary,
+            allowUnclosedPrevious: allowUnclosed,
+          }),
+        success: (data) => ({
+          type: "success",
+          title: "Siklus bulan berhasil dibuat!",
+          description: `${data.name} aktif dengan ${data.categoriesCreated} pos anggaran.`,
+        }),
+        failure: (failed) =>
+          // Peringatannya tampil di dalam dialog, lengkap dengan tombol lanjutannya.
+          failed.error.includes("belum ditutup buku")
+            ? null
+            : {
+                type: "error",
+                title: "Siklus bulan belum dibuat",
+                description: failed.error,
+              },
+      });
 
-        if (!result.success) {
-          if (result.error.includes("belum ditutup buku")) {
-            setUnclosedWarning(result.error);
-            return;
-          }
-          toast.error("Gagal membuat bulan baru", {
-            description: result.error,
-          });
-          return;
+      if (!result.success) {
+        if (result.error.includes("belum ditutup buku")) {
+          setUnclosedWarning(result.error);
         }
-
-        toast.success("Siklus bulan berhasil dibuat!", {
-          description: `${result.data.name} aktif dengan ${result.data.categoriesCreated} pos anggaran.`,
-        });
-        if (result.data.budgetShortfall > 0) {
-          toast.warning("Gaji belum menutup semua pos", {
-            description: `Total pos melebihi gaji ${formatRupiah(result.data.budgetShortfall)}. Uang Bebas diisi Rp 0; kurangi target pos lain.`,
-            duration: 10_000,
-          });
-        }
-
-        setUnclosedWarning(null);
-        setOpen(false);
-        startMonthSwitch(result.data.monthId, result.data.name, () => {
-          router.push(`/dashboard?month=${result.data.monthId}`);
-          router.refresh();
-        });
-      } catch (err) {
-        console.error("Error creating month:", err);
-        toast.error("Terjadi kesalahan sistem saat membuat bulan baru.");
+        return;
       }
+
+      if (result.data.budgetShortfall > 0) {
+        toast.warning("Gaji belum menutup semua pos", {
+          description: `Total pos melebihi gaji ${formatRupiah(result.data.budgetShortfall)}. Uang Bebas diisi Rp 0; kurangi target pos lain.`,
+          duration: 10_000,
+        });
+      }
+
+      setUnclosedWarning(null);
+      setOpen(false);
+      startMonthSwitch(result.data.monthId, result.data.name, () => {
+        router.push(`/dashboard?month=${result.data.monthId}`);
+        router.refresh();
+      });
     });
   };
 
