@@ -16,7 +16,6 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Trash2, RotateCcw, ReceiptText, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,9 +31,10 @@ import {
   restoreTransaction,
 } from "@/actions/transactions";
 import {
-  TRANSACTION_UNDO_TOAST_ID,
-  TRANSACTION_UNDO_TOAST_RESET,
-} from "@/lib/offline-transaction-queue";
+  runWithActionToast,
+  type ActionToast,
+  type ToastContent,
+} from "@/lib/action-toast";
 import { formatRupiah } from "@/lib/financial-calculations";
 import type { TransactionItem, TransactionMethod } from "@/types";
 
@@ -79,46 +79,68 @@ export function TransactionSubList({
     setItems((prev) => prev.filter((t) => t.id !== item.id));
     setPendingId(item.id);
 
-    const res = await softDeleteTransaction(item.id);
+    const label = formatDisplayDescription(item.description);
+    const res = await runWithActionToast({
+      loading: "Menghapus transaksi…",
+      loadingDescription: `${label} • ${formatRupiah(item.amount)}`,
+      run: () => softDeleteTransaction(item.id),
+      success: (_, actionToast) => ({
+        type: "message",
+        title: `Transaksi "${label}" dihapus`,
+        description: `${formatRupiah(item.amount)} • Klik Undo dalam 5 detik untuk membatalkan.`,
+        duration: 5000,
+        isUndo: true,
+        action: buildUndoAction(item, actionToast),
+      }),
+      failure: (failed) => ({
+        type: "error",
+        title: "Transaksi belum terhapus",
+        description: failed.error,
+      }),
+    });
     setPendingId(null);
 
     if (!res.success) {
       // Rollback jika gagal
       setItems(previousItems);
-      toast.error(res.error || "Gagal menghapus transaksi.");
       return;
     }
-
     router.refresh();
+  }
 
+  function buildUndoAction(
+    item: TransactionItem,
+    actionToast: ActionToast
+  ): ToastContent["action"] {
     let isRestoring = false;
-    toast(`Transaksi "${formatDisplayDescription(item.description)}" dihapus`, {
-      ...TRANSACTION_UNDO_TOAST_RESET,
-      description: `${formatRupiah(item.amount)} • Klik Undo dalam 5 detik untuk membatalkan.`,
-      duration: 5000,
-      action: {
-        label: "Batalkan (Undo)",
-        onClick: async (event) => {
-          event.preventDefault();
-          if (isRestoring) return;
-          isRestoring = true;
-          // Pulihkan secara instan di layar
-          setItems((prev) => [item, ...prev]);
-          const restoreRes = await restoreTransaction(item.id);
-          if (!restoreRes.success) {
-            toast.dismiss(TRANSACTION_UNDO_TOAST_ID);
-            toast.error(restoreRes.error || "Gagal memulihkan transaksi.");
-            router.refresh();
-            return;
-          }
-          toast.success("Transaksi berhasil dipulihkan!", {
-            ...TRANSACTION_UNDO_TOAST_RESET,
+    return {
+      label: "Batalkan (Undo)",
+      onClick: async (event) => {
+        // Tahan sonner agar tidak menutup toast yang akan dipakai untuk status pemulihan.
+        event.preventDefault();
+        if (isRestoring) return;
+        isRestoring = true;
+        // Pulihkan secara instan di layar
+        setItems((prev) => [item, ...prev]);
+        await runWithActionToast({
+          toast: actionToast,
+          loading: "Memulihkan transaksi…",
+          run: () => restoreTransaction(item.id),
+          success: () => ({
+            type: "success",
+            title: "Transaksi berhasil dipulihkan!",
             icon: <RotateCcw className="size-4" />,
-          });
-          router.refresh();
-        },
+          }),
+          failure: (failed) => ({
+            type: "error",
+            title: "Transaksi belum dipulihkan",
+            description: failed.error,
+          }),
+        });
+        // Bila gagal, refresh menarik lagi baris yang sempat ditampilkan di atas.
+        router.refresh();
       },
-    });
+    };
   }
 
   if (items.length === 0) {
@@ -249,7 +271,9 @@ export function TransactionSubList({
               type="button"
               variant="destructive"
               size="sm"
-              disabled={!deleteItem || pendingId === deleteItem?.id}
+              // `handleSoftDelete` memproses satu penghapusan sekaligus; tanpa ini, konfirmasi
+              // kedua menutup dialog tanpa menghapus apa pun.
+              disabled={!deleteItem || pendingId !== null}
               onClick={() => {
                 if (deleteItem) {
                   const target = deleteItem;

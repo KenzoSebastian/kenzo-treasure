@@ -28,15 +28,6 @@ import {
 export const OFFLINE_QUEUE_EVENT = "kenzo:offline-queue-changed";
 /** Satu ID untuk semua kabar antrean, agar pesan baru menggantikan yang lama. */
 export const OFFLINE_TOAST_ID = "offline-sync";
-/** Satu ID untuk toast Batal/Undo transaksi agar pesan pembatalan tidak menumpuk. */
-export const TRANSACTION_UNDO_TOAST_ID = "transaction-undo";
-/** Reset eksplisit field opsional Sonner karena update dengan ID yang sama mewarisi props lama. */
-export const TRANSACTION_UNDO_TOAST_RESET = {
-  id: TRANSACTION_UNDO_TOAST_ID,
-  description: undefined,
-  action: undefined,
-  icon: undefined,
-} as const;
 const KEY_PREFIX = "kenzo:offline-tx";
 
 export type QueuedTransactionInput = CreateTransactionInput & {

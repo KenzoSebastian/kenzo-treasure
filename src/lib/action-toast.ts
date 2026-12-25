@@ -1,0 +1,160 @@
+/**
+ * ==============================================================================
+ * Kenzo Treasury — Toast Status Aksi (PLANTOASTLOADING)
+ * ==============================================================================
+ *
+ * Satu pintu untuk semua aksi simpan/hapus/bayar: toast "Menyimpan…" langsung muncul,
+ * lalu toast yang SAMA berubah jadi berhasil atau gagal.
+ *
+ * Kenapa tidak memanggil `toast.loading` langsung (sonner 2.0.8):
+ * - Toast loading tidak hilang sendiri, tidak punya tombol tutup, dan tidak bisa digeser.
+ *   Satu jalur yang lupa menyelesaikannya membuat spinner menempel sampai halaman dimuat ulang.
+ * - Update dengan ID yang sama mewarisi isi lama, termasuk durasi `Infinity`, sehingga toast
+ *   sukses pun tidak pernah hilang bila isinya tidak ditulis ulang secara eksplisit.
+ */
+
+import type { ReactNode } from "react";
+import { toast, type ExternalToast } from "sonner";
+import type { ActionResponse } from "@/types";
+
+export interface ToastContent {
+  type: "success" | "info" | "warning" | "error" | "message";
+  title: string;
+  description?: string;
+  /** Milidetik. Tanpa nilai ini, durasi bawaan `<Toaster>` yang dipakai. */
+  duration?: number;
+  action?: ExternalToast["action"];
+  icon?: ReactNode;
+  /**
+   * Toast ini menawarkan Batal/Undo. Hanya satu yang aktif: hasil baru menutup tawaran
+   * lama, supaya pengguna tidak salah membatalkan transaksi sebelumnya.
+   */
+  isUndo?: boolean;
+}
+
+export interface ActionToast {
+  loading: (title: string, description?: string) => void;
+  settle: (content: ToastContent) => void;
+  dismiss: () => void;
+}
+
+export type ActionFailure = Extract<ActionResponse<unknown>, { success: false }>;
+
+const CONNECTION_LOST_TOAST: ToastContent = {
+  type: "error",
+  title: "Koneksi terputus",
+  description:
+    "Muat ulang untuk mengecek apakah datanya sudah masuk sebelum mencoba lagi.",
+  duration: 10_000,
+  action: { label: "Muat ulang", onClick: () => window.location.reload() },
+};
+
+/** Pesan yang sama untuk ditampilkan di dalam form (di luar toast). */
+export const CONNECTION_LOST_ERROR = `${CONNECTION_LOST_TOAST.title}. ${CONNECTION_LOST_TOAST.description}`;
+
+let toastCounter = 0;
+let activeUndoToastId: string | null = null;
+
+/**
+ * Pegangan untuk satu toast. ID-nya unik per aksi, jadi dua aksi yang berjalan bersamaan
+ * (dua drawer, atau simpan sambil hapus) tidak saling menimpa hasilnya.
+ *
+ * Pegangan yang sama boleh dipakai lagi untuk langkah lanjutan di toast itu, misalnya
+ * "Pengeluaran tersimpan" → Batal → "Membatalkan…" → "Pengeluaran dibatalkan".
+ */
+export function createActionToast(): ActionToast {
+  const id = `action-${++toastCounter}`;
+  const releaseUndo = () => {
+    if (activeUndoToastId === id) activeUndoToastId = null;
+  };
+
+  return {
+    loading(title, description) {
+      releaseUndo();
+      toast.loading(title, {
+        id,
+        description,
+        action: undefined,
+        icon: undefined,
+        // Durasi hasil nanti berbeda dari `Infinity`, sehingga sonner memulai hitungan dari nol.
+        duration: Infinity,
+      });
+    },
+    settle({ type, title, description, duration, action, icon, isUndo }) {
+      if (isUndo) {
+        if (activeUndoToastId && activeUndoToastId !== id) {
+          toast.dismiss(activeUndoToastId);
+        }
+        activeUndoToastId = id;
+      } else {
+        releaseUndo();
+      }
+      // Semua field ditulis walau kosong, agar isi toast loading tidak terbawa.
+      toast[type](title, { id, description, duration, action, icon });
+    },
+    dismiss() {
+      releaseUndo();
+      toast.dismiss(id);
+    },
+  };
+}
+
+export interface RunWithActionToastOptions<T> {
+  /** Lanjutkan toast yang sudah ada (misal tombol Batal). Tanpa nilai ini, dibuat toast baru. */
+  toast?: ActionToast;
+  loading: string;
+  loadingDescription?: string;
+  run: () => Promise<ActionResponse<T>>;
+  success: (data: T, actionToast: ActionToast) => ToastContent;
+  /**
+   * - Teks: judul singkat, untuk form yang sudah menampilkan rinciannya di bawah kolom.
+   * - Fungsi: isi toast lengkap, atau `null` untuk menutup toast tanpa pesan karena layar
+   *   sudah menampilkan langkah berikutnya (misal dialog konfirmasi).
+   */
+  failure: string | ((failure: ActionFailure) => ToastContent | null);
+}
+
+/**
+ * Menjalankan satu Server Action dengan toast loading → berhasil/gagal.
+ *
+ * Tidak pernah melempar error. Bila jawaban server tidak pernah tiba, hasilnya
+ * `success: false` berisi `CONNECTION_LOST_ERROR`: server bisa saja sudah menyimpan
+ * datanya, jadi pengguna diminta mengecek dulu, bukan langsung mengulang.
+ */
+export async function runWithActionToast<T>({
+  toast: actionToast = createActionToast(),
+  loading,
+  loadingDescription,
+  run,
+  success,
+  failure,
+}: RunWithActionToastOptions<T>): Promise<ActionResponse<T>> {
+  actionToast.loading(loading, loadingDescription);
+
+  let response: ActionResponse<T>;
+  try {
+    response = await run();
+  } catch (err) {
+    console.error("Jawaban server tidak diterima:", err);
+    actionToast.settle(CONNECTION_LOST_TOAST);
+    return { success: false, error: CONNECTION_LOST_ERROR };
+  }
+
+  let content: ToastContent | null = null;
+  try {
+    if (response.success) {
+      content = success(response.data, actionToast);
+    } else if (typeof failure === "string") {
+      content = { type: "error", title: failure };
+    } else {
+      content = failure(response);
+    }
+  } catch (err) {
+    // Hasil aksinya sudah pasti; hanya pesannya yang gagal disusun. Jangan tahan spinner.
+    console.error("Gagal menyusun pesan toast:", err);
+  }
+
+  if (content) actionToast.settle(content);
+  else actionToast.dismiss();
+  return response;
+}

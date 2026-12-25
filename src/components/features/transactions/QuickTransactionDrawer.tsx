@@ -16,6 +16,8 @@
  *   dan optimistic close (<50ms) yang mempertahankan error server saat dibuka ulang.
  * - Saat koneksi terputus, pengeluaran masuk antrean perangkat
  *   (`offline-transaction-queue`) dan dikirim oleh `useOfflineSync`.
+ * - Drawer sudah tertutup saat server masih bekerja, jadi statusnya ditampilkan di toast
+ *   (`runWithActionToast`): "Menyimpan…" → "Tersimpan" + Batal, atau gagal.
  */
 
 import * as React from "react";
@@ -23,7 +25,6 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Zap, Loader2, Check } from "lucide-react";
-import { toast } from "sonner";
 import {
   Drawer,
   DrawerContent,
@@ -45,12 +46,17 @@ import {
 } from "@/schemas/transaction.schema";
 import { createTransaction, softDeleteTransaction } from "@/actions/transactions";
 import {
-  TRANSACTION_UNDO_TOAST_ID,
-  TRANSACTION_UNDO_TOAST_RESET,
   cancelQueuedOrSavedTransaction,
   createClientTransactionId,
   enqueueTransaction,
+  type CancelExpenseOutcome,
+  type QueuedTransactionInput,
 } from "@/lib/offline-transaction-queue";
+import {
+  runWithActionToast,
+  type ActionToast,
+  type ToastContent,
+} from "@/lib/action-toast";
 import {
   formatRupiah,
   parseRupiah,
@@ -63,7 +69,7 @@ import {
 } from "@/lib/month-cycle";
 import { cn } from "@/lib/utils";
 import { prefersTouchInput } from "@/lib/overlay-guards";
-import type { TransactionMethod } from "@/types";
+import type { ActionResponse, TransactionMethod } from "@/types";
 
 export interface QuickCategoryOption {
   id: string;
@@ -91,6 +97,12 @@ export interface QuickTransactionDrawerProps {
   initialAmount?: number;
   initialDescription?: string;
 }
+
+type SaveOutcome =
+  | { isQueued: true }
+  | { isQueued: false; id: string; relocatedToMonth?: string };
+
+type CancelledFrom = Exclude<CancelExpenseOutcome["outcome"], "failed">;
 
 const PAYMENT_METHODS: Array<{ value: TransactionMethod; label: string }> = [
   { value: "qris", label: "QRIS" },
@@ -275,62 +287,42 @@ export function QuickTransactionDrawer({
     // ID dibuat di perangkat agar transaksi yang responsnya terputus tidak tercatat
     // dua kali saat dikirim ulang dari antrean.
     const payload = { ...values, clientId: createClientTransactionId() };
-    const res = navigator.onLine
-      ? await createTransaction(payload).catch(() => null)
-      : null;
-    setIsSubmitting(false);
-
     const summaryText = `${values.description} • ${formatRupiah(values.amount)}`;
-    if (!res || (!res.success && res.retryable)) {
-      if (userId && enqueueTransaction(userId, payload)) {
-        let isCancelling = false;
-        toast.info("Tersimpan di perangkat", {
-          ...TRANSACTION_UNDO_TOAST_RESET,
-          duration: 5000,
-          description: `${summaryText}. Dikirim otomatis saat server terjangkau.`,
-          action: {
-            label: "Batal",
-            onClick: async (event) => {
-              event.preventDefault();
-              if (isCancelling) return;
-              isCancelling = true;
-              const cancelRes = await cancelQueuedOrSavedTransaction({
-                userId,
-                clientId: payload.clientId,
-                deleteSaved: (id) => softDeleteTransaction(id),
-              });
-              if (cancelRes.outcome === "failed") {
-                toast.dismiss(TRANSACTION_UNDO_TOAST_ID);
-                toast.error(
-                  cancelRes.error ||
-                    "Pengeluaran sudah terkirim dan gagal dibatalkan."
-                );
-                return;
-              }
-              toast.info("Pengeluaran dibatalkan.", {
-                ...TRANSACTION_UNDO_TOAST_RESET,
-                duration: 3000,
-                description:
-                  cancelRes.outcome === "removed_from_queue"
-                    ? `${summaryText} dihapus dari antrean.`
-                    : `${summaryText} telah dihapus.`,
-              });
-              if (cancelRes.outcome === "deleted_from_server") {
-                router.refresh();
-              }
+
+    const res = await runWithActionToast({
+      loading: "Menyimpan pengeluaran…",
+      loadingDescription: summaryText,
+      run: () => saveOrQueue(payload),
+      success: (outcome, actionToast) =>
+        outcome.isQueued
+          ? {
+              type: "info",
+              title: "Tersimpan di perangkat",
+              description: `${summaryText}. Dikirim otomatis saat server terjangkau.`,
+              duration: 5000,
+              isUndo: true,
+              action: buildCancelAction(actionToast, summaryText, () =>
+                cancelQueued(payload.clientId)
+              ),
+            }
+          : {
+              type: "success",
+              title: "Pengeluaran tersimpan",
+              description: outcome.relocatedToMonth
+                ? `${summaryText} (dicatat di bulan ${outcome.relocatedToMonth})`
+                : summaryText,
+              duration: 5000,
+              isUndo: true,
+              action: buildCancelAction(actionToast, summaryText, async () => {
+                const deleteRes = await softDeleteTransaction(outcome.id);
+                return deleteRes.success
+                  ? { success: true, data: "deleted_from_server" }
+                  : deleteRes;
+              }),
             },
-          },
-        });
-        return;
-      }
-      shouldSkipNextOpenResetRef.current = true;
-      setOpen(true);
-      form.setError("description", {
-        message:
-          "Server tidak terjangkau dan transaksi gagal disimpan di perangkat. Coba lagi.",
-      });
-      return;
-    }
+      failure: "Pengeluaran belum tersimpan",
+    });
+    setIsSubmitting(false);
 
     if (!res.success) {
       // Pertahankan input & error server saat drawer dibuka kembali
@@ -346,41 +338,94 @@ export function QuickTransactionDrawer({
       return;
     }
 
-    let isCancelling = false;
-    const savedTransactionId = res.data.id;
-    toast.success("Pengeluaran tersimpan", {
-      ...TRANSACTION_UNDO_TOAST_RESET,
-      duration: 5000,
-      description: res.data.relocatedToMonth
-        ? `${summaryText} (dicatat di bulan ${res.data.relocatedToMonth})`
-        : summaryText,
-      action: {
-        label: "Batal",
-        onClick: async (event) => {
-          event.preventDefault();
-          if (isCancelling) return;
-          isCancelling = true;
-          const deleteRes = await softDeleteTransaction(
-            savedTransactionId
-          ).catch(() => null);
-          if (!deleteRes?.success) {
-            toast.dismiss(TRANSACTION_UNDO_TOAST_ID);
-            toast.error(
-              deleteRes?.error ||
-                "Gagal membatalkan pengeluaran yang tersimpan."
-            );
-            return;
-          }
-          toast.info("Pengeluaran dibatalkan.", {
-            ...TRANSACTION_UNDO_TOAST_RESET,
-            duration: 3000,
-            description: `${summaryText} telah dihapus.`,
-          });
-          router.refresh();
+    if (!res.data.isQueued) router.refresh();
+  }
+
+  /**
+   * Kirim ke server, atau simpan ke antrean perangkat bila server tidak terjangkau. Jawaban
+   * yang putus di tengah jalan juga masuk antrean: `clientId` mencegahnya tercatat dua kali.
+   */
+  async function saveOrQueue(
+    payload: QueuedTransactionInput
+  ): Promise<ActionResponse<SaveOutcome>> {
+    const res = navigator.onLine
+      ? await createTransaction(payload).catch(() => null)
+      : null;
+    if (res?.success) {
+      return {
+        success: true,
+        data: {
+          isQueued: false,
+          id: res.data.id,
+          relocatedToMonth: res.data.relocatedToMonth,
         },
-      },
+      };
+    }
+    if (res && !res.retryable) return res;
+    if (userId && enqueueTransaction(userId, payload)) {
+      return { success: true, data: { isQueued: true } };
+    }
+    return {
+      success: false,
+      error:
+        "Server tidak terjangkau dan transaksi gagal disimpan di perangkat. Coba lagi.",
+    };
+  }
+
+  async function cancelQueued(
+    clientId: string
+  ): Promise<ActionResponse<CancelledFrom>> {
+    if (!userId) return { success: false, error: "Akun tidak dikenali." };
+    const res = await cancelQueuedOrSavedTransaction({
+      userId,
+      clientId,
+      deleteSaved: (id) => softDeleteTransaction(id),
     });
-    router.refresh();
+    return res.outcome === "failed"
+      ? {
+          success: false,
+          error: res.error || "Pengeluaran sudah terkirim dan gagal dibatalkan.",
+        }
+      : { success: true, data: res.outcome };
+  }
+
+  /** Tombol "Batal" di toast hasil. Prosesnya tampil di toast yang sama. */
+  function buildCancelAction(
+    actionToast: ActionToast,
+    summaryText: string,
+    cancel: () => Promise<ActionResponse<CancelledFrom>>
+  ): ToastContent["action"] {
+    let isCancelling = false;
+    return {
+      label: "Batal",
+      onClick: async (event) => {
+        // Tahan sonner agar tidak menutup toast yang akan dipakai untuk status pembatalan.
+        event.preventDefault();
+        if (isCancelling) return;
+        isCancelling = true;
+        const res = await runWithActionToast({
+          toast: actionToast,
+          loading: "Membatalkan pengeluaran…",
+          loadingDescription: summaryText,
+          run: cancel,
+          success: (cancelledFrom) => ({
+            type: "info",
+            title: "Pengeluaran dibatalkan.",
+            description:
+              cancelledFrom === "removed_from_queue"
+                ? `${summaryText} dihapus dari antrean.`
+                : `${summaryText} telah dihapus.`,
+            duration: 3000,
+          }),
+          failure: (failed) => ({
+            type: "error",
+            title: "Pengeluaran belum dibatalkan",
+            description: failed.error,
+          }),
+        });
+        if (res.success && res.data === "deleted_from_server") router.refresh();
+      },
+    };
   }
 
   if (isClosed || validCategories.length === 0) {
