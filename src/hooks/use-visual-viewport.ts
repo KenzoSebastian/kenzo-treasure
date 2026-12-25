@@ -141,6 +141,82 @@ export function computeViewportInsets({
   };
 }
 
+export interface RevealMeasurements {
+  containerTop: number;
+  containerHeight: number;
+  elementTop: number;
+  elementHeight: number;
+  /** Jarak aman dari tepi atas/bawah area scroll. */
+  margin?: number;
+}
+
+/**
+ * Selisih scroll (px) agar kolom yang sedang diketik terlihat di area scroll drawer/dialog.
+ * `0` bila kolom sudah terlihat utuh (dengan jarak aman), supaya pindah antar-kolom yang
+ * sama-sama terlihat tidak membuat isi melompat. Selain itu kolom dibawa ke tengah area.
+ */
+export function computeRevealScroll({
+  containerTop,
+  containerHeight,
+  elementTop,
+  elementHeight,
+  margin = 16,
+}: RevealMeasurements): number {
+  const visibleTop = containerTop + margin;
+  const visibleBottom = containerTop + containerHeight - margin;
+  if (elementTop >= visibleTop && elementTop + elementHeight <= visibleBottom) return 0;
+  return Math.round(elementTop + elementHeight / 2 - (containerTop + containerHeight / 2));
+}
+
+/** Kontainer drawer/dialog tempat kolom isian perlu dibawa ke area terlihat. */
+const OVERLAY_SELECTOR = `[data-slot="drawer-content"], [data-slot="dialog-content"]`;
+
+/** Leluhur terdekat (masih di dalam `boundary`) yang benar-benar bisa di-scroll vertikal. */
+function findScrollContainer(element: HTMLElement, boundary: Element): HTMLElement | null {
+  let node = element.parentElement;
+  while (node && boundary.contains(node)) {
+    const { overflowY } = window.getComputedStyle(node);
+    if ((overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight) {
+      return node;
+    }
+    node = node.parentElement;
+  }
+  return null;
+}
+
+/**
+ * Menggulir area isi drawer/dialog supaya kolom yang sedang diketik tidak tertutup keyboard
+ * (permintaan Ken, uji HP 25 Des 2026: kolom "Keterangan Singkat" di bagian bawah harus
+ * di-scroll manual untuk melihat ketikan). Hanya kontainer scroll di dalam drawer/dialog yang
+ * digeser; dokumen tidak di-scroll agar halaman di belakang tidak ikut bergeser.
+ */
+function revealFocusedField(): void {
+  const element = document.activeElement;
+  if (!(element instanceof HTMLElement) || !isEditableElement(element)) return;
+  const overlay = element.closest(OVERLAY_SELECTOR);
+  if (!overlay) return;
+  const container = findScrollContainer(element, overlay);
+  if (!container) return;
+
+  const containerRect = container.getBoundingClientRect();
+  const elementRect = element.getBoundingClientRect();
+  const delta = computeRevealScroll({
+    containerTop: containerRect.top,
+    containerHeight: containerRect.height,
+    elementTop: elementRect.top,
+    elementHeight: elementRect.height,
+  });
+  if (delta === 0) return;
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  container.scrollBy({ top: delta, behavior: reduceMotion ? "auto" : "smooth" });
+}
+
+/**
+ * Jeda sebelum menggulir: tunggu keyboard dan drawer selesai berubah ukuran. Setiap perubahan
+ * tinggi berikutnya menunda ulang, jadi guliran terjadi sekali setelah ukurannya tenang.
+ */
+const REVEAL_DELAY_MS = 150;
+
 const CSS_VARS = {
   height: "--app-viewport-height",
   top: "--app-viewport-top",
@@ -161,6 +237,11 @@ export function useVisualViewportVars(): void {
     let frame = 0;
     // Tinggi area terlihat tanpa keyboard, per lebar layar (dicatat ulang saat HP diputar).
     let baseline = { width: window.innerWidth, height: viewport.height };
+    // Status sebelumnya, untuk tahu kapan kolom aktif perlu dibawa ke area terlihat.
+    let wasKeyboardOpen = false;
+    let lastFocused: Element | null = null;
+    let lastVisualHeight = viewport.height;
+    let revealTimer = 0;
 
     const apply = () => {
       frame = 0;
@@ -189,6 +270,21 @@ export function useVisualViewportVars(): void {
       });
       if (keyboardOpen) root.dataset.keyboard = "open";
       else delete root.dataset.keyboard;
+
+      // Gulir ulang hanya saat keyboard baru terbuka, pindah kolom, atau tinggi keyboard
+      // berubah (keypad angka → huruf). Geseran/scroll biasa tidak memicu, supaya tidak
+      // melawan pengguna yang sedang menggulir sendiri.
+      const focused = document.activeElement;
+      if (
+        keyboardOpen &&
+        (!wasKeyboardOpen || focused !== lastFocused || viewport.height !== lastVisualHeight)
+      ) {
+        window.clearTimeout(revealTimer);
+        revealTimer = window.setTimeout(revealFocusedField, REVEAL_DELAY_MS);
+      }
+      wasKeyboardOpen = keyboardOpen;
+      lastFocused = focused;
+      lastVisualHeight = viewport.height;
     };
     const schedule = () => {
       if (frame === 0) frame = window.requestAnimationFrame(apply);
@@ -205,6 +301,7 @@ export function useVisualViewportVars(): void {
 
     return () => {
       if (frame !== 0) window.cancelAnimationFrame(frame);
+      window.clearTimeout(revealTimer);
       viewport.removeEventListener("resize", schedule);
       viewport.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);

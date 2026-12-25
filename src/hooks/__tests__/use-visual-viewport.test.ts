@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
+  computeRevealScroll,
   computeViewportInsets,
   isEditableElement,
   isKeyboardOpen,
@@ -95,5 +96,27 @@ describe("isEditableElement", () => {
     expect(isEditableElement(el("BUTTON"))).toBe(false);
     expect(isEditableElement(el("DIV"))).toBe(false);
     expect(isEditableElement(null)).toBe(false);
+  });
+});
+
+/**
+ * Kolom yang sedang diketik (misal "Keterangan Singkat" di bawah drawer) digulir otomatis ke
+ * area terlihat setelah keyboard muncul (permintaan Ken, uji HP 25 Des 2026).
+ */
+describe("computeRevealScroll", () => {
+  const area = { containerTop: 100, containerHeight: 300 };
+
+  it("kolom sudah terlihat utuh: tidak digulir", () => {
+    expect(computeRevealScroll({ ...area, elementTop: 150, elementHeight: 44 })).toBe(0);
+  });
+
+  it("kolom di bawah area terlihat: digulir turun sampai kolom di tengah", () => {
+    // Tengah kolom 622, tengah area 250.
+    expect(computeRevealScroll({ ...area, elementTop: 600, elementHeight: 44 })).toBe(372);
+  });
+
+  it("kolom terpotong di tepi bawah atau atas: tetap dibawa ke tengah", () => {
+    expect(computeRevealScroll({ ...area, elementTop: 370, elementHeight: 44 })).toBe(142);
+    expect(computeRevealScroll({ ...area, elementTop: 80, elementHeight: 44 })).toBe(-148);
   });
 });
