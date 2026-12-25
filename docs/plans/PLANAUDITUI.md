@@ -369,19 +369,46 @@ flowchart TD
   - Tailwind 11 berkas 0/0.
 ---
 
-### [ ] Fase 7 — Pecah File Besar (No 40)
-> Delegasi: worker (Claude)
+### [x] Fase 7 — Pecah File Besar (No 40)
+> Delegasi: worker (Claude `claude-opus-5-5`, effort high), diverifikasi lead
 
-- [ ] Pecah tanpa mengubah perilaku (Keputusan K9):
-  - [ ] `LiabilityTrackerCard.tsx` (±1.201 baris) → kartu, form, dan dialog bayar sebagai subkomponen. Form tambah dan edit utang (±86% kembar, temuan F6) memakai satu komponen isian bersama.
-  - [ ] `OnboardingWizard.tsx` (±1.142) → satu komponen per langkah dan hook state wizard.
-  - [ ] `actions/liabilities.ts` (±1.104) → helper hitung dan kunci ke `src/lib/`, aksi tetap di file asal.
-  - [ ] `actions/categories.ts` (±925) → idem.
-  - [ ] `WishlistCard.tsx` (±904) → kartu, form, dan dialog setor.
-  - [ ] Halaman Dashboard (±630) → kartu-kartu ke `features/dashboard/`, `page.tsx` tetap orchestrator.
-- [ ] Ekspor publik dan nama fungsi server action tidak berubah.
-- [ ] Jalankan lint, typecheck, unit, integration lokal, build, dan audit Tailwind. Semua test lama lulus tanpa diubah.
+- [x] Pecah tanpa mengubah perilaku (Keputusan K9):
+  - [x] `LiabilityTrackerCard.tsx` (±1.201 baris) → kartu, form, dan dialog bayar sebagai subkomponen. Form tambah dan edit utang (±86% kembar, temuan F6) memakai satu komponen isian bersama.
+  - [x] `OnboardingWizard.tsx` (±1.142) → satu komponen per langkah dan hook state wizard.
+  - [x] `actions/liabilities.ts` (±1.104) → helper hitung dan kunci ke `src/lib/`, aksi tetap di file asal.
+  - [x] `actions/categories.ts` (±925) → idem.
+  - [x] `WishlistCard.tsx` (±904) → kartu, form, dan dialog setor.
+  - [x] Halaman Dashboard (±630) → kartu-kartu ke `features/dashboard/`, `page.tsx` tetap orchestrator.
+- [x] Ekspor publik dan nama fungsi server action tidak berubah.
+- [x] Jalankan lint, typecheck, unit, integration lokal, build, dan audit Tailwind. Semua test lama lulus tanpa diubah.
 
+
+**Catatan pelaksanaan F7:**
+
+| Berkas | Sebelum → sesudah | Pecahan |
+|---|---|---|
+| `LiabilityTrackerCard.tsx` | 1.229 → 426 | `LiabilityItemCard`, `LiabilityFormFields` (isian bersama form tambah & ubah), `LiabilityPayDialog`, `LiabilityAddDialog`, `LiabilityEditDialog`, `LiabilityDeleteDialog` |
+| `OnboardingWizard.tsx` | 1.187 → 265 | `use-onboarding-wizard.ts`, `OnboardingStepTemplates`, `OnboardingStepSalary`, `OnboardingStepLiabilities` |
+| `actions/liabilities.ts` | 1.311 → 499 | `lib/liability-locks.ts`, `lib/liability-installment-tx.ts`, `lib/liability-mutations-tx.ts` (tanpa `"use server"`) |
+| `actions/categories.ts` | 1.025 → 476 | `lib/category-target-tx.ts`, `lib/category-delete-tx.ts` |
+| `WishlistCard.tsx` | 966 → 515 | `WishlistEditDialog`, `WishlistAddDialog`, `WishlistDeleteDialog`, `WishlistPhotoField`, `WishlistPurchaseDialog` |
+| Dashboard `page.tsx` | 658 → 363 | `DashboardOverviewHeader`, `DashboardHubSection`, `DashboardSetupNotices` |
+
+- **Bukti tanpa perubahan perilaku (worker):**
+  - Kode dipindah lewat skrip pemotong rentang baris, lalu dibandingkan baris per baris.
+  - HTML SSR versi lama dan baru identik untuk 6 skenario cicilan, 5 skenario wishlist, dan 2 skenario onboarding.
+  - `LiabilityFormFields` identik dengan kedua form lama bila prop-nya diganti nama asli.
+- **Lead:**
+  - Urutan kunci baris `recordInstallmentPayment` sebelum/sesudah dicek sama persis: `lockOpenMonthForUpdate > lockOpenMonth > lockCategoriesWithLiability ×2 > verifyAndLockFreeBudgetForLiability`.
+  - 0 berkas test berubah; 5 berkas `lib/` baru tanpa `"use server"`.
+- **Keanehan lama yang sengaja tidak diperbaiki (masuk laporan):**
+  - Kolom tenor tidak di-reset setelah menambah utang.
+  - Tombol konfirmasi bayar tidak ikut mengecek `isPending` aksi lain.
+  - Rumus sisa Uang Bebas ditulis dua kali (`category-target-tx.ts` vs `getEffectiveFreeRemainingTx`).
+  - Log galat bisnis yang tidak seragam di `updateCategoryTarget`/`addCustomCategory`.
+- **Verifikasi:**
+  - Worker: integration `kenzo_test` 83 / 0 dan build PASS.
+  - Lead: typecheck PASS, lint 0 error / 44 warning, unit 308 / 91 / 0, Tailwind seluruh `src/` (115 berkas) 0 / 0.
 ---
 
 ### [ ] Penutupan
@@ -442,4 +469,5 @@ flowchart TD
 | Gate STOP lulus | Ken, 2026-12-25 13:26 WIB | - | Uji keyboard di Safari iOS lulus; lanjut gelombang 3 |
 | F6 | Worker Claude `claude-opus-5-5` (effort high) + lead (hapus garis bawah header) | `2cfe736` | typecheck PASS, lint 0 error / 47 warning, unit 318/91/0, Tailwind 0/0 di 11 berkas |
 | F3 | Worker Claude `claude-opus-5-5` (effort high) + lead (kolom Tahun Buat Siklus) | `abb9cf2` | typecheck PASS, lint 0 error / 47 warning, unit 318/91/0, build PASS, Tailwind 0/0 di 6 berkas |
-| F5 | Lead | (commit F5) | typecheck PASS, lint 0 error / 44 warning, unit 308/91/0, integration `kenzo_test` 83/0, build PASS, Tailwind seluruh src 0/0 |
+| F5 | Lead | `0f7dfcd` | typecheck PASS, lint 0 error / 44 warning, unit 308/91/0, integration `kenzo_test` 83/0, build PASS, Tailwind seluruh src 0/0 |
+| F7 | Worker Claude `claude-opus-5-5` (effort high), diverifikasi lead | (commit F7) | typecheck PASS, lint 0 error / 44 warning, unit 308/91/0, integration `kenzo_test` 83/0 (worker), build PASS (worker), Tailwind seluruh src 0/0 |

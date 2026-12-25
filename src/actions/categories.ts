@@ -14,15 +14,9 @@
  *    secara aman di bawah `ON DELETE RESTRICT` tanpa menghilangkan riwayat cashflow.
  */
 
-import { eq, and, inArray, desc, asc } from "drizzle-orm";
+import { eq, and, inArray, asc } from "drizzle-orm";
 import { db } from "@/db";
-import {
-  budgetCategories,
-  months,
-  transactions,
-  incomes,
-  liabilities,
-} from "@/db/schema";
+import { budgetCategories, months } from "@/db/schema";
 import { formatRupiah } from "@/lib/financial-calculations";
 import {
   createCategorySchema,
@@ -34,21 +28,26 @@ import {
   type ReorderCategoriesInput,
   type DeleteCategoryInput,
 } from "@/schemas/category.schema";
-import { resolveCategoryIconKey } from "@/lib/category-icons";
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
 import { getCategoriesByMonth } from "@/lib/queries/categories";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
 import { lockOpenMonthForUpdate } from "@/lib/row-locks";
+import {
+  updateCategoryTargetTx,
+  addCustomCategoryTx,
+} from "@/lib/category-target-tx";
+import {
+  deleteCategoryTx,
+  type DeleteCategoryResult,
+} from "@/lib/category-delete-tx";
 import type { ActionResponse, BudgetCategory } from "@/types";
 
 export { getCategoriesByMonth };
 
-export interface DeleteCategoryResult {
-  deletedCategoryId: string;
-  modeUsed: "deactivate_next_month" | "permanent_delete";
-  movedTransactionsCount: number;
-  reallocatedBudget: number;
-}
+export type { DeleteCategoryResult };
+
+// Badan transaksi aksi besar dipindah ke `src/lib/category-*-tx.ts` (F7, K9) tanpa mengubah
+// urutan kunci `months` → `budget_categories`.
 
 /* ══════════════════════════════════════════════════════════════════════════════
    1. SERVER ACTION: updateCategoryTarget
@@ -84,195 +83,9 @@ export async function updateCategoryTarget(
       };
     }
 
-    const updated = await db.transaction(async (tx) => {
-      // 0. Audit No 26: kunci bulan sebelum pos. Tanpa ini status `isClosed` dibaca tanpa
-      // kunci, sehingga edit yang berbarengan dengan `closeMonth` bisa menulis target setelah
-      // bulan diarsipkan. `FOR UPDATE` (bukan `FOR SHARE`) membuat semua aksi yang mengubah
-      // struktur/kuota pos di bulan yang sama antre di level bulan, sehingga tidak pernah saling
-      // mengunci di level pos (deadlock). Urutan kunci: `months` → `budget_categories`.
-      const [categoryRef] = await tx
-        .select({ monthId: budgetCategories.monthId })
-        .from(budgetCategories)
-        .innerJoin(months, eq(budgetCategories.monthId, months.id))
-        .where(
-          and(
-            eq(budgetCategories.id, parsed.data.categoryId),
-            eq(months.userId, userId)
-          )
-        )
-        .limit(1);
-
-      if (!categoryRef) {
-        throw new Error("NOT_FOUND");
-      }
-
-      await lockOpenMonthForUpdate(tx, categoryRef.monthId, userId);
-
-      // 1. Ambil target pos dengan lock FOR UPDATE dan verifikasi kepemilikan akun
-      const [catWithMonth] = await tx
-        .select({
-          id: budgetCategories.id,
-          monthId: budgetCategories.monthId,
-          liabilityId: budgetCategories.liabilityId,
-          group: budgetCategories.group,
-          targetBudget: budgetCategories.targetBudget,
-          isClosed: months.isClosed,
-        })
-        .from(budgetCategories)
-        .innerJoin(months, eq(budgetCategories.monthId, months.id))
-        .where(
-          and(
-            eq(budgetCategories.id, parsed.data.categoryId),
-            eq(months.userId, userId)
-          )
-        )
-        .for("update", { of: budgetCategories })
-        .limit(1);
-
-      if (!catWithMonth) {
-        throw new Error("NOT_FOUND");
-      }
-
-      if (catWithMonth.isClosed) {
-        throw new Error("MONTH_CLOSED");
-      }
-
-      if (catWithMonth.liabilityId) {
-        throw new Error("LINKED_TO_LIABILITY");
-      }
-
-      if (catWithMonth.group === "uang_bebas_tabungan") {
-        throw new Error("CANNOT_EDIT_FREE_BUDGET_DIRECTLY");
-      }
-
-      const delta = parsed.data.targetBudget - catWithMonth.targetBudget;
-
-      // Jika target tidak berubah, langsung kembalikan data eksisting
-      if (delta === 0) {
-        const [existing] = await tx
-          .select()
-          .from(budgetCategories)
-          .where(eq(budgetCategories.id, parsed.data.categoryId));
-        return existing;
-      }
-
-      // 2. Kunci pos Uang Bebas / Tabungan di bulan yang sama untuk rebalancing ZBB
-      const [freeCategory] = await tx
-        .select()
-        .from(budgetCategories)
-        .where(
-          and(
-            eq(budgetCategories.monthId, catWithMonth.monthId),
-            eq(budgetCategories.group, "uang_bebas_tabungan")
-          )
-        )
-        .for("update")
-        .limit(1);
-
-      if (!freeCategory) {
-        throw new Error("FREE_CATEGORY_NOT_FOUND");
-      }
-
-      // 3. Kasus A: Target NAIK (delta > 0) -> Memotong kuota dari Uang Bebas
-      if (delta > 0) {
-        const [monthIncomes, freeTransactions] = await Promise.all([
-          tx
-            .select({ amount: incomes.amount, isBaseSalary: incomes.isBaseSalary })
-            .from(incomes)
-            .where(
-              and(
-                eq(incomes.monthId, catWithMonth.monthId),
-                eq(incomes.userId, userId)
-              )
-            ),
-          tx
-            .select({ amount: transactions.amount })
-            .from(transactions)
-            .where(
-              and(
-                eq(transactions.categoryId, freeCategory.id),
-                eq(transactions.userId, userId),
-                eq(transactions.isDeleted, false)
-              )
-            ),
-        ]);
-
-        const additionalIncomesSum = monthIncomes
-          .filter((inc) => !inc.isBaseSalary)
-          .reduce((sum, inc) => sum + inc.amount, 0);
-        const freeSpentSum = freeTransactions.reduce(
-          (sum, t) => sum + t.amount,
-          0
-        );
-        const effectiveFreeRemaining =
-          freeCategory.targetBudget + additionalIncomesSum - freeSpentSum;
-
-        if (
-          freeCategory.targetBudget < delta ||
-          effectiveFreeRemaining < delta
-        ) {
-          throw new Error(
-            `INSUFFICIENT_FREE_BUDGET:${Math.max(
-              0,
-              effectiveFreeRemaining
-            )}:${delta}`
-          );
-        }
-
-        // Potong target Uang Bebas sebesar delta
-        await tx
-          .update(budgetCategories)
-          .set({
-            targetBudget: freeCategory.targetBudget - delta,
-            updatedAt: new Date(),
-          })
-          .where(eq(budgetCategories.id, freeCategory.id));
-      } else {
-        // 4. Kasus B: Target TURUN (delta < 0) -> Mengembalikan surplus ke Uang Bebas
-        // Validasi: target baru tidak boleh lebih kecil dari uang yang sudah dibelanjakan di pos ini
-        const targetTransactions = await tx
-          .select({ amount: transactions.amount })
-          .from(transactions)
-          .where(
-            and(
-              eq(transactions.categoryId, catWithMonth.id),
-              eq(transactions.userId, userId),
-              eq(transactions.isDeleted, false)
-            )
-          );
-
-        const targetSpentSum = targetTransactions.reduce(
-          (sum, t) => sum + t.amount,
-          0
-        );
-        if (parsed.data.targetBudget < targetSpentSum) {
-          throw new Error(
-            `TARGET_BELOW_EXPENSES:${targetSpentSum}:${parsed.data.targetBudget}`
-          );
-        }
-
-        // Kembalikan selisih |delta| ke Uang Bebas
-        await tx
-          .update(budgetCategories)
-          .set({
-            targetBudget: freeCategory.targetBudget + Math.abs(delta),
-            updatedAt: new Date(),
-          })
-          .where(eq(budgetCategories.id, freeCategory.id));
-      }
-
-      // 5. Perbarui target pos yang bersangkutan
-      const [updatedRow] = await tx
-        .update(budgetCategories)
-        .set({
-          targetBudget: parsed.data.targetBudget,
-          updatedAt: new Date(),
-        })
-        .where(eq(budgetCategories.id, parsed.data.categoryId))
-        .returning();
-
-      return updatedRow;
-    });
+    const updated = await db.transaction((tx) =>
+      updateCategoryTargetTx(tx, userId, parsed.data)
+    );
 
     revalidateDashboardRoutes();
 
@@ -380,160 +193,9 @@ export async function addCustomCategory(
       };
     }
 
-    const created = await db.transaction(async (tx) => {
-      // 1. Kunci bulan (`FOR UPDATE`) sebelum cek apa pun. Status tutup buku dan invarian
-      // "maksimal 1 Uang Bebas" di bawah dibaca di bawah kunci ini, sehingga klik ganda tidak
-      // menggandakan pos dan pos baru tidak bisa masuk setelah `closeMonth` mengarsipkan bulan.
-      // Melempar `MONTH_NOT_FOUND` / `MONTH_CLOSED`. Urutan kunci: `months` → `budget_categories`.
-      await lockOpenMonthForUpdate(tx, parsed.data.monthId, userId);
-
-      // Audit No 43: `liabilityId` dikirim klien. Utang akun lain dibalas sama seperti ID
-      // yang tidak ada, sehingga keberadaan data akun lain tidak bocor.
-      if (parsed.data.liabilityId) {
-        const [ownedLiability] = await tx
-          .select({ id: liabilities.id })
-          .from(liabilities)
-          .where(
-            and(
-              eq(liabilities.id, parsed.data.liabilityId),
-              eq(liabilities.userId, userId)
-            )
-          )
-          .limit(1);
-
-        if (!ownedLiability) {
-          throw new Error("LIABILITY_NOT_FOUND");
-        }
-      }
-
-      // Invarian: Maksimal 1 pos kelompok uang_bebas_tabungan per siklus bulan
-      if (parsed.data.group === "uang_bebas_tabungan") {
-        const [existingFree] = await tx
-          .select({ id: budgetCategories.id })
-          .from(budgetCategories)
-          .where(
-            and(
-              eq(budgetCategories.monthId, parsed.data.monthId),
-              eq(budgetCategories.group, "uang_bebas_tabungan")
-            )
-          )
-          .limit(1);
-
-        if (existingFree) {
-          throw new Error("DUPLICATE_FREE_CATEGORY");
-        }
-      }
-
-      // 2. SC-04: Jika target pos baru > 0, wajib potong kuota dari Uang Bebas secara atomik (ZBB Conservation)
-      if (
-        parsed.data.targetBudget > 0 &&
-        parsed.data.group !== "uang_bebas_tabungan"
-      ) {
-        const [freeCategory] = await tx
-          .select()
-          .from(budgetCategories)
-          .where(
-            and(
-              eq(budgetCategories.monthId, parsed.data.monthId),
-              eq(budgetCategories.group, "uang_bebas_tabungan")
-            )
-          )
-          .for("update")
-          .limit(1);
-
-        if (!freeCategory) {
-          throw new Error("FREE_CATEGORY_NOT_FOUND");
-        }
-
-        const [monthIncomes, freeTransactions] = await Promise.all([
-          tx
-            .select({
-              amount: incomes.amount,
-              isBaseSalary: incomes.isBaseSalary,
-            })
-            .from(incomes)
-            .where(
-              and(
-                eq(incomes.monthId, parsed.data.monthId),
-                eq(incomes.userId, userId)
-              )
-            ),
-          tx
-            .select({ amount: transactions.amount })
-            .from(transactions)
-            .where(
-              and(
-                eq(transactions.categoryId, freeCategory.id),
-                eq(transactions.userId, userId),
-                eq(transactions.isDeleted, false)
-              )
-            ),
-        ]);
-
-        const additionalIncomesSum = monthIncomes
-          .filter((inc) => !inc.isBaseSalary)
-          .reduce((sum, inc) => sum + inc.amount, 0);
-        const freeSpentSum = freeTransactions.reduce(
-          (sum, t) => sum + t.amount,
-          0
-        );
-        const effectiveFreeRemaining =
-          freeCategory.targetBudget + additionalIncomesSum - freeSpentSum;
-
-        if (
-          freeCategory.targetBudget < parsed.data.targetBudget ||
-          effectiveFreeRemaining < parsed.data.targetBudget
-        ) {
-          throw new Error(
-            `INSUFFICIENT_FREE_BUDGET:${Math.max(
-              0,
-              effectiveFreeRemaining
-            )}:${parsed.data.targetBudget}`
-          );
-        }
-
-        await tx
-          .update(budgetCategories)
-          .set({
-            targetBudget: freeCategory.targetBudget - parsed.data.targetBudget,
-            updatedAt: new Date(),
-          })
-          .where(eq(budgetCategories.id, freeCategory.id));
-      }
-
-      let sortOrder = parsed.data.sortOrder;
-      if (!sortOrder || sortOrder <= 0) {
-        const [lastCat] = await tx
-          .select({ sortOrder: budgetCategories.sortOrder })
-          .from(budgetCategories)
-          .where(eq(budgetCategories.monthId, parsed.data.monthId))
-          .orderBy(desc(budgetCategories.sortOrder))
-          .limit(1);
-        sortOrder = (lastCat?.sortOrder ?? 0) + 1;
-      }
-
-      const normalizedIcon = resolveCategoryIconKey(
-        parsed.data.icon,
-        parsed.data.group,
-        parsed.data.liabilityId
-      );
-
-      const [createdRow] = await tx
-        .insert(budgetCategories)
-        .values({
-          monthId: parsed.data.monthId,
-          liabilityId: parsed.data.liabilityId ?? null,
-          name: parsed.data.name,
-          icon: normalizedIcon,
-          group: parsed.data.group,
-          targetBudget: parsed.data.targetBudget,
-          isTemporary: parsed.data.isTemporary,
-          sortOrder,
-        })
-        .returning();
-
-      return createdRow;
-    });
+    const created = await db.transaction((tx) =>
+      addCustomCategoryTx(tx, userId, parsed.data)
+    );
 
     revalidateDashboardRoutes();
 
@@ -743,220 +405,9 @@ export async function deleteCategory(
       };
     }
 
-    const { categoryId, mode, reassignToCategoryId } = parsed.data;
-
-    const result = await db.transaction(async (tx) => {
-      const [targetWithMonth] = await tx
-        .select({
-          id: budgetCategories.id,
-          monthId: budgetCategories.monthId,
-          liabilityId: budgetCategories.liabilityId,
-          group: budgetCategories.group,
-          targetBudget: budgetCategories.targetBudget,
-          isClosed: months.isClosed,
-        })
-        .from(budgetCategories)
-        .innerJoin(months, eq(budgetCategories.monthId, months.id))
-        .where(
-          and(
-            eq(budgetCategories.id, categoryId),
-            eq(months.userId, userId)
-          )
-        )
-        .limit(1);
-
-      if (!targetWithMonth) {
-        throw new Error("NOT_FOUND");
-      }
-
-      if (targetWithMonth.isClosed) {
-        throw new Error("MONTH_CLOSED");
-      }
-
-      if (targetWithMonth.liabilityId !== null) {
-        throw new Error("LINKED_TO_LIABILITY");
-      }
-
-      if (targetWithMonth.group === "uang_bebas_tabungan") {
-        throw new Error("CANNOT_DELETE_FREE_BUDGET");
-      }
-
-      // Kunci bulan (`FOR UPDATE`) sebelum pos, agar penghapusan tidak menyelinap setelah
-      // `closeMonth` mengarsipkan bulan dan antre dengan aksi pos lain di bulan yang sama.
-      // Urutan kunci: `months` → `budget_categories`.
-      await lockOpenMonthForUpdate(tx, targetWithMonth.monthId, userId);
-
-      // Kunci seluruh pos pada bulan yang sama untuk konservasi saldo & verifikasi jumlah pos
-      const monthCategories = await tx
-        .select()
-        .from(budgetCategories)
-        .where(eq(budgetCategories.monthId, targetWithMonth.monthId))
-        .orderBy(asc(budgetCategories.id))
-        .for("update");
-
-      // Audit No 10: `targetWithMonth` dibaca sebelum kunci. Permintaan yang sama dan bersamaan
-      // (klik ganda, beberapa tab) menunggu di kunci di atas lalu membawa target lama, sehingga
-      // kuota pos dikembalikan ke Uang Bebas berkali-kali. Nominal yang dikembalikan wajib
-      // diambil dari baris yang sudah terkunci.
-      const lockedTarget = monthCategories.find(
-        (c) => c.id === targetWithMonth.id
-      );
-
-      // Pos sudah dihapus permanen oleh permintaan lain: hasilnya sama-sama "pos sudah hilang",
-      // jadi dibalas sukses tanpa mengembalikan kuota apa pun lagi.
-      if (!lockedTarget) {
-        return {
-          deletedCategoryId: targetWithMonth.id,
-          modeUsed: "permanent_delete" as const,
-          movedTransactionsCount: 0,
-          reallocatedBudget: 0,
-        };
-      }
-
-      // Bila pos sudah dinonaktifkan permintaan lain, target terkuncinya 0: langkah di bawah
-      // tidak mengembalikan kuota lagi dan hasilnya tetap sukses yang konsisten.
-      const targetBudget = lockedTarget.targetBudget;
-
-      if (monthCategories.length <= 1) {
-        throw new Error("MIN_ONE_CATEGORY");
-      }
-
-      const freeCategory = monthCategories.find(
-        (c) =>
-          c.group === "uang_bebas_tabungan" && c.id !== targetWithMonth.id
-      );
-
-      // Ambil seluruh transaksi pada pos ini (aktif maupun soft-deleted). Sengaja tanpa
-      // filter `userId`: FK RESTRICT ikut menghitung baris akun lain, jadi keputusan hapus
-      // permanen harus mempertimbangkan semua baris. Jendela undo dan jumlah
-      // yang dilaporkan hanya memakai baris milik pengguna (audit No 12).
-      const txRows = await tx
-        .select()
-        .from(transactions)
-        .where(eq(transactions.categoryId, targetWithMonth.id));
-      const ownTxRows = txRows.filter((row) => row.userId === userId);
-
-      // KASUS 1: Pos kosong tanpa riwayat transaksi sama sekali -> langsung hapus & relokasi kuota ke Uang Bebas
-      if (txRows.length === 0) {
-        if (freeCategory && targetBudget > 0) {
-          await tx
-            .update(budgetCategories)
-            .set({
-              targetBudget:
-                freeCategory.targetBudget + targetBudget,
-              updatedAt: new Date(),
-            })
-            .where(eq(budgetCategories.id, freeCategory.id));
-        }
-
-        await tx
-          .delete(budgetCategories)
-          .where(eq(budgetCategories.id, targetWithMonth.id));
-
-        return {
-          deletedCategoryId: targetWithMonth.id,
-          modeUsed: "permanent_delete" as const,
-          movedTransactionsCount: 0,
-          reallocatedBudget: targetBudget,
-        };
-      }
-
-      // KASUS 2: Pos memiliki transaksi -> cek jendela Undo < 10 detik terlebih dahulu
-      const nowMs = Date.now();
-      const hasActiveUndoWindow = ownTxRows.some(
-        (row) =>
-          row.isDeleted &&
-          nowMs - new Date(row.updatedAt).getTime() < 10_000
-      );
-
-      if (hasActiveUndoWindow) {
-        throw new Error("ACTIVE_UNDO_WINDOW");
-      }
-
-      // Opsi Default Non-Destruktif: Hentikan Mulai Bulan Depan (`targetBudget = 0, isTemporary = true`)
-      if (mode === "deactivate_next_month") {
-        if (freeCategory && targetBudget > 0) {
-          await tx
-            .update(budgetCategories)
-            .set({
-              targetBudget:
-                freeCategory.targetBudget + targetBudget,
-              updatedAt: new Date(),
-            })
-            .where(eq(budgetCategories.id, freeCategory.id));
-        }
-
-        await tx
-          .update(budgetCategories)
-          .set({
-            targetBudget: 0,
-            isTemporary: true,
-            updatedAt: new Date(),
-          })
-          .where(eq(budgetCategories.id, targetWithMonth.id));
-
-        return {
-          deletedCategoryId: targetWithMonth.id,
-          modeUsed: "deactivate_next_month" as const,
-          movedTransactionsCount: 0,
-          reallocatedBudget: targetBudget,
-        };
-      }
-
-      // Opsi Hapus Permanen + 1-Click Bulk Reassign ke pos tujuan di bulan yang sama
-      if (txRows.length !== ownTxRows.length) throw new Error("CATEGORY_HISTORY_CONFLICT");
-      const destinationId = reassignToCategoryId ?? freeCategory?.id ?? null;
-      if (!destinationId) {
-        throw new Error("INVALID_REASSIGN_TARGET");
-      }
-
-      const destinationCategory = monthCategories.find(
-        (c) => c.id === destinationId
-      );
-
-      if (
-        !destinationCategory ||
-        destinationCategory.id === targetWithMonth.id ||
-        destinationCategory.liabilityId !== null
-      ) {
-        throw new Error("INVALID_REASSIGN_TARGET");
-      }
-
-      // Pindahkan seluruh transaksi (aktif + soft-deleted expired) secara atomik
-      await tx
-        .update(transactions)
-        .set({
-          categoryId: destinationCategory.id,
-          updatedAt: new Date(),
-        })
-        .where(and(eq(transactions.categoryId, targetWithMonth.id), eq(transactions.userId, userId)));
-
-      // Konservasi saldo anggaran bulanan ke pos tujuan
-      if (targetBudget > 0) {
-        await tx
-          .update(budgetCategories)
-          .set({
-            targetBudget:
-              destinationCategory.targetBudget + targetBudget,
-            updatedAt: new Date(),
-          })
-          .where(eq(budgetCategories.id, destinationCategory.id));
-      }
-
-      // Hapus pos sumber secara aman di bawah ON DELETE RESTRICT
-      await tx
-        .delete(budgetCategories)
-        .where(eq(budgetCategories.id, targetWithMonth.id));
-
-      const activeMovedCount = ownTxRows.filter((row) => !row.isDeleted).length;
-
-      return {
-        deletedCategoryId: targetWithMonth.id,
-        modeUsed: "permanent_delete" as const,
-        movedTransactionsCount: activeMovedCount,
-        reallocatedBudget: targetBudget,
-      };
-    });
+    const result = await db.transaction((tx) =>
+      deleteCategoryTx(tx, userId, parsed.data)
+    );
 
     revalidateDashboardRoutes();
 
