@@ -151,9 +151,10 @@ export function BudgetCategoryCard({
       ? 100
       : 0;
 
-  // Klasifikasi status semantik pos anggaran (Fase F7 & R-Revisi)
-  const isOverbudget =
-    category.spent > category.target && category.target > 0;
+  // Klasifikasi status semantik pos anggaran (Fase F7 & R-Revisi). Lewat batas = terpakai
+  // melebihi target, termasuk target 0 yang sudah dipakai, sama dengan `getBudgetStatus`
+  // (Keputusan K4, temuan review PLANAUDITUI).
+  const isOverbudget = category.spent > category.target;
   const isTargetMet =
     category.spent === category.target && category.target > 0;
   const isWarning =
@@ -167,7 +168,11 @@ export function BudgetCategoryCard({
     "bg-success/10 text-success border-success/25";
   let barClassName = "bg-success";
 
-  if (isOverbudget || category.status === "Overbudget") {
+  // Status dihitung dari angka di kartu, bukan dari `category.status`: server mengirim
+  // nilai teknis huruf kecil ("warning"/"overbudget") yang dulu dibandingkan dengan
+  // "Overbudget"/"Waspada" sehingga tidak pernah cocok, lalu bocor ke badge sebagai teks
+  // Inggris berwarna hijau.
+  if (isOverbudget) {
     statusLabel = "Overbudget";
     badgeClassName =
       "bg-destructive/10 text-destructive border-destructive/25";
@@ -177,17 +182,11 @@ export function BudgetCategoryCard({
     badgeClassName =
       "bg-success/10 text-success border-success/25";
     barClassName = "bg-success";
-  } else if (isWarning || category.status === "Waspada") {
+  } else if (isWarning) {
     statusLabel = `Mendekati Limit >${BUDGET_WARNING_PERCENT}%`;
     badgeClassName =
       "bg-warning/10 text-warning border-warning/25";
     barClassName = "bg-warning";
-  } else if (category.status === "Terkunci") {
-    statusLabel = "Terkunci";
-    badgeClassName = "bg-muted text-muted-foreground border-border/60";
-    barClassName = "bg-primary/70";
-  } else if (category.status && category.status !== "healthy") {
-    statusLabel = category.status;
   }
 
   const handleSaveTarget = (e: React.FormEvent) => {

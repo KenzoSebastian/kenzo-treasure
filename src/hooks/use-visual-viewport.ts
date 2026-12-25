@@ -198,11 +198,21 @@ function revealFocusedField(): void {
   const container = findScrollContainer(element, overlay);
   if (!container) return;
 
+  // Batasi ke bagian kontainer yang benar-benar terlihat di atas keyboard. Dialog di layar
+  // ≥ 640 px tetap di tengah layout, jadi sebagian kontainernya bisa berada di balik keyboard
+  // (temuan review: HP landscape/tablet).
   const containerRect = container.getBoundingClientRect();
   const elementRect = element.getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const visibleTop = Math.max(containerRect.top, viewport?.offsetTop ?? containerRect.top);
+  const visibleBottom = Math.min(
+    containerRect.bottom,
+    viewport ? viewport.offsetTop + viewport.height : containerRect.bottom
+  );
+  if (visibleBottom <= visibleTop) return;
   const delta = computeRevealScroll({
-    containerTop: containerRect.top,
-    containerHeight: containerRect.height,
+    containerTop: visibleTop,
+    containerHeight: visibleBottom - visibleTop,
     elementTop: elementRect.top,
     elementHeight: elementRect.height,
   });
@@ -236,7 +246,8 @@ export function useVisualViewportVars(): void {
     const root = document.documentElement;
     let frame = 0;
     // Tinggi area terlihat tanpa keyboard, per lebar layar (dicatat ulang saat HP diputar).
-    let baseline = { width: window.innerWidth, height: viewport.height };
+    // Dicatat per lebar agar memutar HP bolak-balik tidak menghapus acuan orientasi lain.
+    const baselines = new Map<number, number>([[window.innerWidth, viewport.height]]);
     // Status sebelumnya, untuk tahu kapan kolom aktif perlu dibawa ke area terlihat.
     let wasKeyboardOpen = false;
     let lastFocused: Element | null = null;
@@ -246,11 +257,12 @@ export function useVisualViewportVars(): void {
     const apply = () => {
       frame = 0;
       if (viewport.scale <= 1.01) {
-        if (window.innerWidth !== baseline.width) {
-          baseline = { width: window.innerWidth, height: viewport.height };
-        } else if (viewport.height > baseline.height) {
-          baseline.height = viewport.height;
-        }
+        const width = window.innerWidth;
+        // Orientasi baru yang pertama kali terlihat saat keyboard mungkin terbuka: `innerHeight`
+        // (tidak ikut menyusut di Chrome Android) adalah perkiraan tinggi tanpa keyboard yang
+        // lebih baik. Di browser yang ikut menyusut, deteksi pulih setelah keyboard ditutup sekali.
+        const seen = baselines.get(width) ?? Math.max(viewport.height, window.innerHeight);
+        baselines.set(width, Math.max(seen, viewport.height));
       }
       const insets = computeViewportInsets({
         layoutHeight: window.innerHeight,
@@ -262,7 +274,7 @@ export function useVisualViewportVars(): void {
       root.style.setProperty(CSS_VARS.top, `${insets.top}px`);
       root.style.setProperty(CSS_VARS.keyboardInset, `${insets.keyboardInset}px`);
       const keyboardOpen = isKeyboardOpen({
-        baselineHeight: baseline.height,
+        baselineHeight: baselines.get(window.innerWidth) ?? viewport.height,
         visualHeight: viewport.height,
         scale: viewport.scale,
         isTouch: prefersTouchInput(),
@@ -298,6 +310,9 @@ export function useVisualViewportVars(): void {
     // Fokus pindah/lepas (misal tombol Selesai di keyboard) mengubah status keyboard.
     document.addEventListener("focusin", schedule);
     document.addEventListener("focusout", schedule);
+    // Halaman yang dipulihkan dari bfcache (geser kembali iOS) dihitung ulang, supaya tanda
+    // keyboard tidak tertinggal tanpa keyboard.
+    window.addEventListener("pageshow", schedule);
 
     return () => {
       if (frame !== 0) window.cancelAnimationFrame(frame);
@@ -307,6 +322,7 @@ export function useVisualViewportVars(): void {
       window.removeEventListener("resize", schedule);
       document.removeEventListener("focusin", schedule);
       document.removeEventListener("focusout", schedule);
+      window.removeEventListener("pageshow", schedule);
       for (const name of Object.values(CSS_VARS)) root.style.removeProperty(name);
       delete root.dataset.keyboard;
     };

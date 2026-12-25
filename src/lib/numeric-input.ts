@@ -18,11 +18,12 @@
  *
  * Batas atas sengaja TIDAK divalidasi: form memakai `noValidate`, jadi atribut
  * `max={360}` lama tidak pernah berlaku, dan tenor hasil hitung otomatis
- * (Total ÷ Cicilan) bisa sah melebihi 360. Ketikan manual dibatasi 3 digit.
+ * (Total ÷ Cicilan) bisa sah melebihi 360. Ketikan manual dibatasi 4 digit, cukup untuk tenor
+ * hasil hitung otomatis (misal 1200 bulan) tanpa terpotong saat diketik ulang (temuan review).
  */
 
 /** Panjang maksimal ketikan manual kolom tenor (bulan). */
-export const TENOR_MONTHS_MAX_DIGITS = 3;
+export const TENOR_MONTHS_MAX_DIGITS = 4;
 
 /** Pesan validasi tenor yang dipakai bersama form cicilan dan onboarding. */
 export const TENOR_MONTHS_ERROR = "Tenor pelunasan wajib diisi minimal 1 bulan";

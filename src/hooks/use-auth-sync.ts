@@ -135,7 +135,11 @@ export function useAuthSync(): void {
       const shouldRefresh = shouldRefreshOnVisible(hiddenAt, Date.now());
       hiddenAt = null;
       // Render ulang lewat server; proxy mengarahkan ke `/login` bila sesi sudah habis.
-      if (shouldRefresh) router.refresh();
+      // Saat offline dilewati (temuan review): refresh yang gagal membuat Next jatuh ke
+      // navigasi penuh, dan tanpa jaringan itu berakhir di halaman error browser, padahal
+      // aplikasi masih bisa dipakai lewat antrean offline. Begitu online kembali,
+      // `useOfflineSync` sudah memanggil `router.refresh()` sendiri.
+      if (shouldRefresh && navigator.onLine) router.refresh();
     };
 
     document.addEventListener("visibilitychange", onVisibilityChange);

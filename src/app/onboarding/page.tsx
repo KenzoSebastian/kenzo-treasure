@@ -16,6 +16,7 @@ import { getCachedAuthenticatedSession } from "@/lib/queries/auth";
 import { getUserFinanceSetup } from "@/lib/queries/settings";
 import { assertSessionReadable } from "@/lib/queries/assert-loaded";
 import { OnboardingWizard } from "@/components/features/onboarding";
+import { AuthSync } from "@/components/layout/AuthSync";
 
 export const metadata: Metadata = {
   title: "Penyiapan Awal Keuangan — Kenzo Treasury",
@@ -40,6 +41,8 @@ export default async function OnboardingPage() {
 
   return (
     <main className="min-h-dvh bg-background text-foreground">
+      {/* Logout di tab lain ikut memindahkan wizard ke /login (audit No 60, temuan review). */}
+      <AuthSync />
       <OnboardingWizard
         userName={setup?.name ?? sessionResult.data.name}
         initialBaseSalary={setup?.defaultBaseSalary ?? 0}

@@ -151,6 +151,11 @@ export function CreateMonthDialog({
   const startDateError = getStartDateError(startDate);
 
   const executeCreateMonth = (allowUnclosed = false) => {
+    // Enter ditekan saat kolom Tahun belum 4 digit: jangan diam-diam memakai tahun sah terakhir.
+    if (yearText.length !== 4) {
+      toast.error("Tahun harus 4 digit, misalnya 2027.");
+      return;
+    }
     if (isBeforeLatestMonth) {
       toast.error("Tidak dapat memilih bulan sebelum siklus terakhir.");
       return;

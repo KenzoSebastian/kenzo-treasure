@@ -27,6 +27,9 @@ export function useWishlistPhotoCompressor(onError: (message: string | null) => 
     null
   );
   const [isCompressing, setIsCompressing] = React.useState(false);
+  // Nomor urut kompresi: hasil kompresi lama yang selesai setelah `reset()` (dialog ditutup
+  // lalu dibuka lagi) diabaikan, supaya tidak diam-diam menimpa foto (temuan review).
+  const requestIdRef = React.useRef(0);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -34,6 +37,7 @@ export function useWishlistPhotoCompressor(onError: (message: string | null) => 
     e.target.value = "";
     if (!file) return;
 
+    const requestId = ++requestIdRef.current;
     setIsCompressing(true);
     onError(null);
     try {
@@ -41,19 +45,23 @@ export function useWishlistPhotoCompressor(onError: (message: string | null) => 
         maxDimension: 1200,
         maxSizeBytes: 200 * 1024,
       });
+      if (requestId !== requestIdRef.current) return;
       setPhotoUrl(result.dataUrl);
       const kb = (result.sizeBytes / 1024).toFixed(1);
       setCompressedInfo(
         `Teroptimasi ke WebP (${result.width}x${result.height}px • ${kb} KB)`
       );
     } catch (err) {
+      if (requestId !== requestIdRef.current) return;
       onError(err instanceof Error ? err.message : "Gagal mengompres foto.");
     } finally {
-      setIsCompressing(false);
+      if (requestId === requestIdRef.current) setIsCompressing(false);
     }
   };
 
   const reset = (initialUrl: string | null) => {
+    requestIdRef.current += 1;
+    setIsCompressing(false);
     setPhotoUrl(initialUrl);
     setCompressedInfo(null);
   };

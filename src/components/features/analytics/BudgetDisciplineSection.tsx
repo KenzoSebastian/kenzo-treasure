@@ -97,7 +97,8 @@ export function BudgetDisciplineSection({
                   : item.amount > 0
                   ? 100
                   : 0;
-              const isOver = item.target > 0 && item.amount > item.target;
+              // Target 0 yang sudah dipakai juga lewat batas, sama dengan `getBudgetStatus`.
+              const isOver = item.amount > item.target;
               // Batas 80% sama dengan kartu pos & Arus Kas (Keputusan K4).
               const isWarn =
                 !isOver && getBudgetStatusFromPercent(usagePct) !== "healthy";
