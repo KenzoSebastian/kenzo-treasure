@@ -202,7 +202,7 @@ export function TransactionSubList({
               <div className="rounded-xl border border-border/60 bg-muted/20 p-3.5 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Keterangan Transaksi</span>
-                  <span className="font-bold text-foreground truncate max-w-[200px]">
+                  <span className="font-bold text-foreground truncate max-w-50">
                     {formatDisplayDescription(deleteItem.description)}
                   </span>
                 </div>

@@ -34,6 +34,7 @@ import type {
   CategoryDistributionItem,
   MonthlyCashflowPoint,
 } from "@/types/analytics";
+import type { ChartTooltipProps } from "@/types/chart";
 
 export interface BudgetDisciplineSectionProps {
   budgetItems: CategoryDistributionItem[];
@@ -251,8 +252,7 @@ export function BudgetDisciplineSection({
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function SavingsRateTooltip({ active, payload }: any) {
+function SavingsRateTooltip({ active, payload }: ChartTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   const pt = payload[0].payload as MonthlyCashflowPoint;
 

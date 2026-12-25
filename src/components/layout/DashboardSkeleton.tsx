@@ -44,7 +44,7 @@ export function DashboardSkeleton({
           </div>
 
           {/* Kanan: Kontrol 2 Baris (Baris 1 Selector Bulan, Baris 2 Tiga Action Buttons) */}
-          <div className="flex flex-col gap-2 w-full sm:w-[360px] shrink-0">
+          <div className="flex flex-col gap-2 w-full sm:w-90 shrink-0">
             {/* Baris 1: Selector Bulan Lebar Penuh */}
             <Skeleton className="h-10 w-full rounded-xl" />
 
@@ -59,7 +59,7 @@ export function DashboardSkeleton({
       ) : null}
 
       {/* 2. Tier 1: Full-Width Wealth Hero Card with Interactive Trajectory Chart Skeleton */}
-      <Card className="w-full rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-4 shadow-xs lg:min-h-[480px]">
+      <Card className="w-full rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-4 shadow-xs lg:min-h-120">
         {/* Header Row */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3.5">
           <div className="flex items-center gap-2.5">
@@ -106,7 +106,7 @@ export function DashboardSkeleton({
             <Skeleton className="h-8 w-44 rounded-lg" />
             <Skeleton className="h-8 w-32 rounded-lg" />
           </div>
-          <Skeleton className="h-[220px] sm:h-[260px] w-full rounded-xl bg-muted/20" />
+          <Skeleton className="h-55 sm:h-65 w-full rounded-xl bg-muted/20" />
         </div>
       </Card>
 

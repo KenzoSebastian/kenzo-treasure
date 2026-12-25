@@ -295,17 +295,47 @@ flowchart TD
 - [x] Jalankan lint, typecheck, dan unit test: typecheck PASS, lint 0 error / 48 warning (sama dengan baseline), unit 8 test baru lulus. Antrean offline per akun dicek tidak terdampak.
 ---
 
-### [ ] Fase 5 — Kode Mati, Library & Struktur (No 39, 42, 61, 63)
-> Delegasi: tidak
+### [x] Fase 5 — Kode Mati, Library & Struktur (No 39, 42, 61, 63)
+> Delegasi: tidak (lead)
 
-- [ ] **No 39:** hapus komponen `ExecutiveSummaryCard`, `ExecutiveWealthBento`, `CashflowSummaryCard`, `PageSectionSkeleton`, `ui/progress`, `ui/table`, `ui/tabs`; hook `use-countdown`, `use-mobile`; `lib/supabase/client`; `src/actions/analytics.ts`; empat aksi onboarding lama; `reorderCategories`, `updateIncome`, `updateEmergencyFundTarget`, `backfillInitialSnapshots`, `hardDeleteExpiredTransactions`. Setiap penghapusan dicek ulang dengan grep (0 import, 0 pemanggil termasuk test).
-- [ ] **No 39:** perbarui `AGENTS.md` §6 (Keputusan K6).
-- [ ] **No 42:** ganti import `cn` dari paket `cn` di 16 komponen `src/components/ui/` ke `@/lib/utils`, lalu `bun remove cn`. Hapus `@tanstack/react-query` (`bun remove`), `src/lib/query-client.ts`, `QueryClientProvider` di `src/app/providers.tsx`, serta panggilan `resumePausedMutations`/`invalidateQueries` di `use-offline-sync.ts` (tidak berefek karena tidak ada query). Hapus font Inter di `layout.tsx` (Keputusan K5).
-- [ ] **No 42:** rapikan dokumen agar sesuai pola data aktual (Keputusan K5): `PRD.md` baris "Client Cache & State" (§stack) menjadi Server Components + Server Actions + `revalidatePath`, dan FR-15.2 menjadi antrean `localStorage` (`offline-transaction-queue.ts`); daftar stack di `laporan.md` ikut diperbarui. Riwayat fase yang sudah disetujui (`PLANFRONTEND.md`) tidak diubah.
-- [ ] **No 61:** pindahkan fungsi baca yang diekspor dari `src/actions/` ke `src/lib/queries/`, termasuk query di `actions/export.ts`. Server action hanya memanggilnya.
-- [ ] **No 63:** ganti 7 `any` dengan tipe yang tepat, hapus 2 `console.log`, tambah `index.ts` di `features/landing` dan `features/auth` sesuai pola folder lain.
-- [ ] Jalankan lint, typecheck, unit, build, dan audit Tailwind.
+- [x] **No 39:** hapus komponen `ExecutiveSummaryCard`, `ExecutiveWealthBento`, `CashflowSummaryCard`, `PageSectionSkeleton`, `ui/progress`, `ui/table`, `ui/tabs`; hook `use-countdown`, `use-mobile`; `lib/supabase/client`; `src/actions/analytics.ts`; empat aksi onboarding lama; `reorderCategories`, `updateIncome`, `updateEmergencyFundTarget`, `backfillInitialSnapshots`, `hardDeleteExpiredTransactions`. Setiap penghapusan dicek ulang dengan grep (0 import, 0 pemanggil termasuk test).
+- [x] **No 39:** perbarui `AGENTS.md` §6 (Keputusan K6).
+- [x] **No 42:** ganti import `cn` dari paket `cn` di 16 komponen `src/components/ui/` ke `@/lib/utils`, lalu `bun remove cn`. Hapus `@tanstack/react-query` (`bun remove`), `src/lib/query-client.ts`, `QueryClientProvider` di `src/app/providers.tsx`, serta panggilan `resumePausedMutations`/`invalidateQueries` di `use-offline-sync.ts` (tidak berefek karena tidak ada query). Hapus font Inter di `layout.tsx` (Keputusan K5).
+- [x] **No 42:** rapikan dokumen agar sesuai pola data aktual (Keputusan K5): `PRD.md` baris "Client Cache & State" (§stack) menjadi Server Components + Server Actions + `revalidatePath`, dan FR-15.2 menjadi antrean `localStorage` (`offline-transaction-queue.ts`); daftar stack di `laporan.md` ikut diperbarui. Riwayat fase yang sudah disetujui (`PLANFRONTEND.md`) tidak diubah.
+- [x] **No 61:** pindahkan fungsi baca yang diekspor dari `src/actions/` ke `src/lib/queries/`, termasuk query di `actions/export.ts`. Server action hanya memanggilnya.
+- [x] **No 63:** ganti 7 `any` dengan tipe yang tepat, hapus 2 `console.log`, tambah `index.ts` di `features/landing` dan `features/auth` sesuai pola folder lain.
+- [x] Rapikan sisa kelas Tailwind non-kanonikal (Dashboard `page.tsx`, `TransactionSubList`, skeleton, `dropdown-menu`) dan sisa catatan F6: `AiMonthlyReviewModal` memakai `BUDGET_WARNING_PERCENT`, komentar "5 Tahun" di `queries/savings-snapshots.ts`.
+- [x] Cek biaya query & kuota (`query-cost`): pemindahan query ekspor tidak mengubah jumlah atau bentuk query. Ada 10 query berfilter pemilik + 1 query pos per bulan milik akun, hanya saat tombol ekspor ditekan.
+- [x] Jalankan lint, typecheck, unit, build, dan audit Tailwind.
 
+
+**Catatan pelaksanaan F5 (lead):**
+- **Dihapus (0 pemakai di aplikasi):**
+  - `ui/progress`, `ui/table`, `ui/tabs`, `lib/supabase/client`, `actions/analytics`
+  - `ExecutiveSummaryCard`, `ExecutiveWealthBento` (beserta test khususnya), `CashflowSummaryCard`
+  - `PageSectionSkeleton`: test bersama diarahkan ke berkas skeleton per halaman
+  - `use-countdown`, `use-mobile`, `query-client`
+  - Aksi onboarding `saveOnboardingSalary`, `saveOnboardingTemplates`, `applyNeutralPresetTemplates`
+  - `updateEmergencyFundTarget`, `backfillInitialSnapshots`, `hardDeleteExpiredTransactions`
+  - `getCurrentUser` (aksi baca di `actions/auth.ts` tanpa pemakai, bagian dari No 61)
+  - Yang ikut mati setelah penghapusan di atas: `ensureInitialSavingsSnapshots` dan `onboardingTemplatesStepSchema`.
+- **Tidak dihapus karena masih dipanggil integration test** (aturan "0 pemanggil termasuk test"): `reorderCategories`, `updateIncome`, `saveOnboardingVaultAndLiability` (aksi onboarding ke-4 di plan). Begitu juga skema `onboardingSalaryStepSchema`/`updateEmergencyTargetSchema` (diuji `money-limits.test.ts`) dan `buildNeutralPresetTemplates` (diuji `months.test.ts`).
+- **No 42:**
+  - Hasil `cn` paket vs `cn` proyek (`@/lib/utils`, `tailwind-merge` 3.7.0) dibandingkan pada 9.200 pasangan kelas dasar × kelas pemakai: **0 perbedaan**, lalu 13 import diganti.
+  - `bun remove cn @tanstack/react-query`. `cn@0.2.6` masih ada di `bun.lock` sebagai dependensi tidak langsung paket `shadcn` (CLI/CSS), bukan dari kode aplikasi.
+  - Font Inter dihapus.
+- **No 61:** query ekspor dipindah ke `src/lib/queries/export.ts` (`getUserExportData`); `exportFinancialData` hanya memeriksa sesi, memilih format, dan menyusun berkas.
+- **No 63:**
+  - 5 `any` di tooltip grafik diganti tipe bersama `ChartTooltipProps` (`src/types/chart.ts`); 2 `any` + 2 `console.log` lainnya hilang bersama `query-client.ts`.
+  - **Temuan:** `handleMouseMove` grafik Kekayaan membaca `activePayload`, yang tidak lagi dikirim Recharts 3, sehingga crosshair/nilai sumbu Y saat hover tidak pernah muncul. Kini memakai `activeTooltipIndex`.
+  - `index.ts` baru di `features/landing` dan `features/auth`.
+- **Verifikasi:**
+  - typecheck PASS.
+  - lint 0 error / 44 warning, tanpa warning baru.
+  - unit 308 / 91 / 0 (turun karena test komponen mati ikut terhapus).
+  - Tailwind seluruh `src/` 0 non-kanonikal / 0 konflik.
+  - integration `kenzo_test` 83 pass / 0 fail.
+  - build PASS.
 ---
 
 ### [x] Fase 6 — Konsistensi Tampilan (No 41, 62, 64)
@@ -411,4 +441,5 @@ flowchart TD
 | F1 (permintaan uji HP ketiga) | Lead, 2026-12-25 | `ec93aaa` | Kolom aktif digulir otomatis ke area terlihat saat keyboard muncul. typecheck PASS, lint = baseline, unit 295/91/0, build PASS |
 | Gate STOP lulus | Ken, 2026-12-25 13:26 WIB | - | Uji keyboard di Safari iOS lulus; lanjut gelombang 3 |
 | F6 | Worker Claude `claude-opus-5-5` (effort high) + lead (hapus garis bawah header) | `2cfe736` | typecheck PASS, lint 0 error / 47 warning, unit 318/91/0, Tailwind 0/0 di 11 berkas |
-| F3 | Worker Claude `claude-opus-5-5` (effort high) + lead (kolom Tahun Buat Siklus) | (commit F3) | typecheck PASS, lint 0 error / 47 warning, unit 318/91/0, build PASS, Tailwind 0/0 di 6 berkas |
+| F3 | Worker Claude `claude-opus-5-5` (effort high) + lead (kolom Tahun Buat Siklus) | `abb9cf2` | typecheck PASS, lint 0 error / 47 warning, unit 318/91/0, build PASS, Tailwind 0/0 di 6 berkas |
+| F5 | Lead | (commit F5) | typecheck PASS, lint 0 error / 44 warning, unit 308/91/0, integration `kenzo_test` 83/0, build PASS, Tailwind seluruh src 0/0 |

@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { createTransaction, softDeleteTransaction } from "@/actions/transactions";
 import {
@@ -42,11 +41,10 @@ export interface OfflineSyncState {
  * - Mendeteksi perubahan `window.ononline` & `window.onoffline`.
  * - Mendaftarkan Service Worker `/sw.js` untuk kapabilitas PWA.
  * - Mengirim antrean `offline-transaction-queue` saat halaman dibuka dan begitu koneksi
- *   pulih, mencobanya lagi secara berkala bila server belum siap, lalu me-refresh data TanStack Query & Server Components.
+ *   pulih, mencobanya lagi secara berkala bila server belum siap, lalu me-refresh data Server Components (`router.refresh()`).
  */
 export function useOfflineSync(userId?: string): OfflineSyncState {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const [isOnline, setIsOnline] = React.useState<boolean>(true);
   const [isSyncing, setIsSyncing] = React.useState<boolean>(false);
   const [lastSyncedAt, setLastSyncedAt] = React.useState<Date | null>(null);
@@ -163,8 +161,6 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
         // Server belum siap: refresh sekarang justru membaca sesi kosong dan
         // mengalihkan pengguna ke halaman login.
         if (result?.interrupted) return;
-        await queryClient.resumePausedMutations();
-        await queryClient.invalidateQueries();
         router.refresh();
         setLastSyncedAt(new Date());
         // `null` berarti pengiriman lain masih berjalan dan akan memberi kabar sendiri.
@@ -183,7 +179,7 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
       window.removeEventListener("offline", handleOffline);
       window.removeEventListener("online", handleOnline);
     };
-  }, [flush, queryClient, router]);
+  }, [flush, router]);
 
   React.useEffect(() => {
     if (!isOnline || pendingCount === 0) return;

@@ -321,7 +321,7 @@ async function DashboardMonthContent({
           </div>
 
           {/* Right Header Controls: Baris 1 Selector Bulan Lebar Ringkas, Baris 2 Tiga Action Buttons Simetris (Bagi 3) */}
-          <div className="flex flex-col gap-2 w-full sm:w-[360px] shrink-0">
+          <div className="flex flex-col gap-2 w-full sm:w-90 shrink-0">
             {/* Baris 1: Selector Bulan (Lebar Penuh Anti-Truncate) */}
             <div className="w-full">
               <MonthSelector

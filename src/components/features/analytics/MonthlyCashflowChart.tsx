@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatRupiah } from "@/lib/financial-calculations";
 import { cn } from "@/lib/utils";
 import type { MonthlyCashflowPoint } from "@/types/analytics";
+import type { ChartTooltipProps } from "@/types/chart";
 
 export interface MonthlyCashflowChartProps {
   data: MonthlyCashflowPoint[];
@@ -136,8 +137,7 @@ export function MonthlyCashflowChart({
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function CashflowTooltip({ active, payload }: any) {
+function CashflowTooltip({ active, payload }: ChartTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   const pt = payload[0].payload as MonthlyCashflowPoint;
   const isSurplus = pt.netSavings >= 0;

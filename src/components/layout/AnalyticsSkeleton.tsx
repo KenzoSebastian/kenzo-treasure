@@ -66,7 +66,7 @@ export function AnalyticsSkeleton() {
           </div>
           <Skeleton className="h-5 w-20 rounded-full" />
         </div>
-        <Skeleton className="h-[240px] sm:h-[280px] w-full rounded-xl bg-muted/20" />
+        <Skeleton className="h-60 sm:h-70 w-full rounded-xl bg-muted/20" />
       </Card>
 
       {/* 5. Tier 3: Donut + Ranking Pos */}
@@ -100,11 +100,11 @@ export function AnalyticsSkeleton() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Card className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-4 shadow-xs">
           <Skeleton className="h-4 w-48 rounded-md" />
-          <Skeleton className="h-[220px] w-full rounded-xl bg-muted/20" />
+          <Skeleton className="h-55 w-full rounded-xl bg-muted/20" />
         </Card>
         <Card className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-4 shadow-xs">
           <Skeleton className="h-4 w-48 rounded-md" />
-          <Skeleton className="h-[220px] w-full rounded-xl bg-muted/20" />
+          <Skeleton className="h-55 w-full rounded-xl bg-muted/20" />
         </Card>
       </div>
     </div>

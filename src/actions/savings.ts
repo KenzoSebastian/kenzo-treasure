@@ -10,8 +10,7 @@
  *    brankas dana darurat (atau menyetor ke dana darurat).
  * 2. `withdrawFromEmergencyFund`: Menarik dana dari brankas dana darurat kembali
  *    ke saldo tabungan bebas.
- * 3. `updateEmergencyFundTarget`: Mengubah target nominal dana darurat ideal.
- * 4. `topUpFreeSavings`: Menambah saldo tabungan bebas (opsional untuk penyesuaian saldo awal).
+ * 3. `topUpFreeSavings`: Menambah saldo tabungan bebas (opsional untuk penyesuaian saldo awal).
  */
 
 import { eq } from "drizzle-orm";
@@ -20,7 +19,6 @@ import { db } from "@/db";
 import { savingsAccount, savingsSnapshots } from "@/db/schema";
 import {
   transferEmergencyFundSchema,
-  updateEmergencyTargetSchema,
 } from "@/schemas/savings.schema";
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
 import { getSavingsAccount } from "@/lib/queries/savings";
@@ -28,7 +26,6 @@ import { revalidateDashboardRoutes } from "@/lib/revalidate";
 import { lockSavingsAccount } from "@/lib/row-locks";
 import {
   recordSavingsSnapshot,
-  ensureInitialSavingsSnapshots,
 } from "@/lib/savings-snapshots";
 import type { ActionResponse, SavingsVaultSummary } from "@/types";
 
@@ -242,77 +239,6 @@ export async function withdrawFromEmergencyFund(
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
-   3. SERVER ACTION: updateEmergencyFundTarget
-   ══════════════════════════════════════════════════════════════════════════════ */
-
-export async function updateEmergencyFundTarget(
-  userIdOrTarget: string | number | { targetAmount: number },
-  newTargetArg?: number
-): Promise<ActionResponse<SavingsVaultSummary>> {
-  try {
-    let rawTarget: unknown = userIdOrTarget;
-    let explicitUserId: string | undefined;
-
-    if (typeof userIdOrTarget === "string" && newTargetArg !== undefined) {
-      explicitUserId = userIdOrTarget;
-      rawTarget = newTargetArg;
-    } else if (
-      typeof userIdOrTarget === "object" &&
-      userIdOrTarget !== null &&
-      "targetAmount" in userIdOrTarget
-    ) {
-      rawTarget = userIdOrTarget.targetAmount;
-    }
-
-    const parsed = updateEmergencyTargetSchema.safeParse({
-      targetAmount: rawTarget,
-    });
-    if (!parsed.success) {
-      return {
-        success: false,
-        error:
-          parsed.error.issues[0]?.message ??
-          "Target dana darurat tidak valid.",
-      };
-    }
-
-    const userId = await resolveAuthenticatedUserId(explicitUserId);
-    if (!userId) {
-      return {
-        success: false,
-        error: "Pengguna tidak terautentikasi.",
-      };
-    }
-
-    await db
-      .insert(savingsAccount)
-      .values({
-        userId,
-        balance: 0,
-        emergencyFundTarget: parsed.data.targetAmount,
-        emergencyFundBalance: 0,
-      })
-      .onConflictDoUpdate({
-        target: savingsAccount.userId,
-        set: {
-          emergencyFundTarget: parsed.data.targetAmount,
-          updatedAt: new Date(),
-        },
-      });
-
-    revalidateDashboardRoutes();
-
-    return getSavingsAccount(userId);
-  } catch (err) {
-    console.error("Gagal memperbarui target dana darurat:", err);
-    return {
-      success: false,
-      error: "Gagal memperbarui target dana darurat.",
-    };
-  }
-}
-
-/* ══════════════════════════════════════════════════════════════════════════════
    4. SERVER ACTION: topUpFreeSavings (Setor Saldo Tabungan Bebas)
    ══════════════════════════════════════════════════════════════════════════════ */
 
@@ -407,40 +333,6 @@ export async function topUpFreeSavings(
     return {
       success: false,
       error: "Gagal menambah saldo tabungan bebas.",
-    };
-  }
-}
-
-/* ══════════════════════════════════════════════════════════════════════════════
-   5. SERVER ACTION: backfillInitialSnapshots (Sintesis Snapshot Baseline)
-   ══════════════════════════════════════════════════════════════════════════════ */
-
-export async function backfillInitialSnapshots(
-  explicitUserId?: string
-): Promise<ActionResponse<{ message: string }>> {
-  try {
-    const userId = await resolveAuthenticatedUserId(explicitUserId);
-    if (!userId) {
-      return {
-        success: false,
-        error: "Pengguna tidak terautentikasi.",
-      };
-    }
-
-    await db.transaction(async (tx) => {
-      await ensureInitialSavingsSnapshots(tx, userId);
-    });
-
-    revalidateDashboardRoutes();
-    return {
-      success: true,
-      data: { message: "Backfill snapshot saldo berhasil disintesis." },
-    };
-  } catch (err) {
-    console.error("Gagal melakukan backfill snapshot saldo:", err);
-    return {
-      success: false,
-      error: "Gagal melakukan backfill snapshot saldo.",
     };
   }
 }

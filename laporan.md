@@ -21,7 +21,7 @@ Dokumen ini adalah rekapitulasi status pengerjaan proyek **Kenzo Treasury**, dip
   - Form & Validation: React Hook Form + Zod (`@hookform/resolvers/zod`)
   - Database & ORM: Supabase (PostgreSQL) + Drizzle ORM / Drizzle Kit
   - Storage & Image Optimization: HTML5 Canvas WebP Compressor (`<200KB`) + Supabase Storage (`wishlist-images`)
-  - State & Caching: TanStack Query v5 + Server Actions + Offline Sync
+  - Data & Mutasi: Server Components + Server Actions + `revalidatePath`, antrean offline `localStorage` per akun (TanStack Query dihapus 2026-12-25)
   - Charts & Theme: Recharts (`recharts@3.10.1`) + `next-themes` (Dark/Light Mode)
   - AI Review & Celebrations: Google GenAI SDK (`@google/genai@3.3.0`) + `canvas-confetti`
 

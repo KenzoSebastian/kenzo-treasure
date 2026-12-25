@@ -19,7 +19,6 @@ import { db } from "@/db";
 import { users, savingsAccount } from "@/db/schema";
 import { DEFAULT_EMERGENCY_FUND_TARGET } from "@/lib/financial-calculations";
 import {
-  getCachedAuthenticatedSession,
   type UserSessionData,
 } from "@/lib/queries/auth";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
@@ -261,11 +260,3 @@ export async function logout(): Promise<ActionResponse<void>> {
   };
 }
 
-/**
- * Mengambil informasi pengguna yang sedang aktif dari sesi terverifikasi server.
- */
-export async function getCurrentUser(): Promise<
-  ActionResponse<UserSessionData>
-> {
-  return getCachedAuthenticatedSession();
-}

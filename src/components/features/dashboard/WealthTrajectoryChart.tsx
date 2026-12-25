@@ -26,6 +26,7 @@ import {
   CartesianGrid,
   Tooltip,
   ReferenceLine,
+  type MouseHandlerDataParam,
 } from "recharts";
 import {
   TrendingUp,
@@ -43,6 +44,7 @@ import type {
   TimeframeOption,
   WealthSnapshotPoint,
 } from "@/types/savings-snapshots";
+import type { ChartTooltipProps } from "@/types/chart";
 
 export interface WealthTrajectoryChartProps {
   /** Dataset lengkap 4 timeframe yang telah di-forward fill dari server */
@@ -90,18 +92,21 @@ export function WealthTrajectoryChart({
     };
   }, [activeData]);
 
-  // Handler interaksi mouse move untuk crosshair 2-axis
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleMouseMove = React.useCallback((state: any) => {
-    if (
-      state?.isTooltipActive &&
-      state?.activePayload?.[0]?.value !== undefined
-    ) {
-      const val = Number(state.activePayload[0].value);
-      setHoveredValue(val);
-      setHoveredPoint(state.activePayload[0].payload as WealthSnapshotPoint);
-    }
-  }, []);
+  // Handler interaksi mouse move untuk crosshair 2-axis.
+  // Recharts 3 tidak lagi mengirim `activePayload` ke `onMouseMove` (dulu dibaca lewat
+  // `any`, sehingga crosshair tidak pernah aktif). Titik aktif kini diambil dari
+  // `activeTooltipIndex` pada data yang sedang ditampilkan (PLANAUDITUI No 63).
+  const handleMouseMove = React.useCallback(
+    (state: MouseHandlerDataParam) => {
+      if (!state.isTooltipActive) return;
+      const index = Number(state.activeTooltipIndex);
+      const point = Number.isInteger(index) ? activeData[index] : undefined;
+      if (!point) return;
+      setHoveredValue(point.totalWealth);
+      setHoveredPoint(point);
+    },
+    [activeData]
+  );
 
   const handleMouseLeave = React.useCallback(() => {
     setHoveredValue(null);
@@ -436,8 +441,7 @@ export function WealthTrajectoryChart({
 /**
  * Custom Floating Tooltip Recharts dengan styling modern dan sans-serif tabular-nums
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function WealthChartCustomTooltip({ active, payload }: any) {
+function WealthChartCustomTooltip({ active, payload }: ChartTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
 
   const data = payload[0].payload as WealthSnapshotPoint;

@@ -27,6 +27,7 @@ import type {
   AnalyticsMonthOption,
   CategoryDistributionItem,
 } from "@/types/analytics";
+import type { ChartTooltipProps } from "@/types/chart";
 
 const DONUT_COLORS = [
   "var(--chart-1)",
@@ -268,8 +269,7 @@ export function ExpenseDonutSection({
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function DonutTooltip({ active, payload }: any) {
+function DonutTooltip({ active, payload }: ChartTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   const slice = payload[0].payload as DonutSlice;
 

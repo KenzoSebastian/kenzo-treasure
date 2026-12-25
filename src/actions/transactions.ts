@@ -18,11 +18,13 @@
  * 3. `restoreTransaction`:
  *    - Mengembalikan `isDeleted = false` saat pengguna menekan tombol Undo.
  *    - Rekonsiliasi ulang `liabilities.paidAmount` secara atomik.
- * 4. `hardDeleteExpiredTransactions`:
- *    - Membersihkan transaksi yang sudah di-soft-delete dan melewati window undo.
+ *
+ * Transaksi yang dihapus tetap tersimpan permanen sebagai `isDeleted = true` (Invarian
+ * SC-16). Aksi arsip `hardDeleteExpiredTransactions` yang tidak pernah dipanggil dihapus
+ * di PLANAUDITUI F5.
  */
 
-import { eq, and, asc, desc, lt, ne } from "drizzle-orm";
+import { eq, and, asc, desc, ne } from "drizzle-orm";
 import { db } from "@/db";
 import {
   transactions,
@@ -633,60 +635,6 @@ export async function restoreTransaction(
     return {
       success: false,
       error: "Gagal memulihkan transaksi.",
-    };
-  }
-}
-
-/* ══════════════════════════════════════════════════════════════════════════════
-   4. SERVER ACTION: hardDeleteExpiredTransactions (SC-16 Permanent Audit Trail)
-   ══════════════════════════════════════════════════════════════════════════════ */
-
-/**
- * Invarian SC-16: Pertahankan soft-delete permanen (`isDeleted = true`) untuk kebutuhan
- * analitik dan jejak riwayat audit finansial tahunan (Zero Hard-Delete Invariant).
- * Record transaksi yang dihapus tidak dimusnahkan secara fisik dari database, melainkan
- * diarsipkan dengan status isDeleted = true secara permanen.
- */
-export async function hardDeleteExpiredTransactions(
-  retentionSeconds = 30,
-  explicitUserId?: string
-): Promise<ActionResponse<{ deletedCount: number; archivedCount: number }>> {
-  try {
-    const userId = await resolveAuthenticatedUserId(explicitUserId);
-    if (!userId) {
-      return {
-        success: false,
-        error: "Pengguna tidak terautentikasi.",
-      };
-    }
-
-    const cutoffDate = new Date(Date.now() - retentionSeconds * 1000);
-
-    // Hitung record yang telah melewati window undo dan diarsipkan permanen
-    const archivedRows = await db
-      .select({ id: transactions.id })
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.userId, userId),
-          eq(transactions.isDeleted, true),
-          lt(transactions.updatedAt, cutoffDate)
-        )
-      );
-
-    // Invarian SC-16: Record tidak dihapus secara fisik (DELETE) agar riwayat audit terjaga
-    return {
-      success: true,
-      data: {
-        deletedCount: 0,
-        archivedCount: archivedRows.length,
-      },
-    };
-  } catch (err) {
-    console.error("Gagal mengarsipkan transaksi expired:", err);
-    return {
-      success: false,
-      error: "Gagal memproses arsip jejak audit transaksi.",
     };
   }
 }

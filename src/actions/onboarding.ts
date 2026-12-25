@@ -5,14 +5,16 @@
  * Kenzo Treasury — Server Actions: Multi-Step Onboarding Wizard (Fase R10)
  * ==============================================================================
  *
- * Mengelola penyimpanan bertahap pada 5 langkah `/onboarding`:
- * 1. `saveOnboardingSalary`: Menyimpan `users.defaultBaseSalary`.
- * 2. `saveOnboardingTemplates`: Menyimpan daftar `user_budget_templates` pribadi
- *    (maksimal 1 pos kelompok `uang_bebas_tabungan`).
- * 3. `applyNeutralPresetTemplates`: Menerapkan contoh preset netral 50/30/20.
- * 4. `saveOnboardingVaultAndLiability`: Menyimpan saldo/target brankas dana darurat
- *    dan opsional cicilan awal ke tabel `liabilities`.
- * 5. `completeOnboarding`: Menandai `users.onboardingCompletedAt = new Date()`.
+ * Mengelola penyimpanan wizard `/onboarding`:
+ * - `saveOnboardingVaultAndLiability`: Menyimpan saldo/target brankas dana darurat
+ *   dan opsional cicilan awal ke tabel `liabilities`.
+ * - `skipOnboarding`: Melewati wizard dengan pengaturan bawaan.
+ * - `completeOnboarding`: Menyimpan seluruh isian wizard sekaligus dan menandai
+ *   `users.onboardingCompletedAt`.
+ *
+ * Aksi per langkah lama (`saveOnboardingSalary`, `saveOnboardingTemplates`,
+ * `applyNeutralPresetTemplates`) dihapus di PLANAUDITUI F5 karena wizard menyimpan
+ * semuanya lewat `completeOnboarding`.
  */
 
 import { eq, and, asc } from "drizzle-orm";
@@ -22,21 +24,15 @@ import {
   userBudgetTemplates,
   savingsAccount,
   liabilities,
-  type UserBudgetTemplate,
 } from "@/db/schema";
 import {
-  onboardingSalaryStepSchema,
-  onboardingTemplatesStepSchema,
   onboardingVaultAndLiabilityStepSchema,
   onboardingSchema,
-  type OnboardingSalaryStepInput,
-  type OnboardingTemplatesStepInput,
   type OnboardingVaultAndLiabilityStepInput,
   type OnboardingInput,
 } from "@/schemas/onboarding.schema";
 import { resolveCategoryIconKey } from "@/lib/category-icons";
 import {
-  buildNeutralPresetTemplates,
   generateMonthCategories,
   INDONESIAN_MONTH_NAMES,
 } from "@/lib/month-generator";
@@ -46,184 +42,6 @@ import { months, incomes } from "@/db/schema";
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
 import type { ActionResponse } from "@/types";
-
-/* ══════════════════════════════════════════════════════════════════════════════
-   1. SERVER ACTION: saveOnboardingSalary (Step 2)
-   ══════════════════════════════════════════════════════════════════════════════ */
-
-export async function saveOnboardingSalary(
-  input: OnboardingSalaryStepInput,
-  explicitUserId?: string
-): Promise<ActionResponse<{ defaultBaseSalary: number }>> {
-  try {
-    const parsed = onboardingSalaryStepSchema.safeParse(input);
-    if (!parsed.success) {
-      return {
-        success: false,
-        error:
-          parsed.error.issues[0]?.message ??
-          "Nominal gaji pokok awal tidak valid.",
-        fieldErrors: parsed.error.flatten().fieldErrors,
-      };
-    }
-
-    const userId = await resolveAuthenticatedUserId(explicitUserId);
-    if (!userId) {
-      return {
-        success: false,
-        error: "Pengguna tidak terautentikasi.",
-      };
-    }
-
-    await db
-      .update(users)
-      .set({
-        defaultBaseSalary: parsed.data.defaultBaseSalary,
-      })
-      .where(eq(users.id, userId));
-
-    revalidateDashboardRoutes();
-
-    return {
-      success: true,
-      data: { defaultBaseSalary: parsed.data.defaultBaseSalary },
-    };
-  } catch (err) {
-    console.error("Gagal menyimpan gaji pokok onboarding:", err);
-    return {
-      success: false,
-      error: "Terjadi kesalahan saat menyimpan gaji pokok.",
-    };
-  }
-}
-
-/* ══════════════════════════════════════════════════════════════════════════════
-   2. SERVER ACTION: saveOnboardingTemplates (Step 3)
-   ══════════════════════════════════════════════════════════════════════════════ */
-
-export async function saveOnboardingTemplates(
-  input: OnboardingTemplatesStepInput,
-  explicitUserId?: string
-): Promise<ActionResponse<UserBudgetTemplate[]>> {
-  try {
-    const parsed = onboardingTemplatesStepSchema.safeParse(input);
-    if (!parsed.success) {
-      return {
-        success: false,
-        error:
-          parsed.error.issues[0]?.message ??
-          "Data template pos anggaran tidak valid.",
-        fieldErrors: parsed.error.flatten().fieldErrors,
-      };
-    }
-
-    const userId = await resolveAuthenticatedUserId(explicitUserId);
-    if (!userId) {
-      return {
-        success: false,
-        error: "Pengguna tidak terautentikasi.",
-      };
-    }
-
-    const saved = await db.transaction(async (tx) => {
-      await tx
-        .delete(userBudgetTemplates)
-        .where(eq(userBudgetTemplates.userId, userId));
-
-      if (parsed.data.templates.length === 0) {
-        return [] as UserBudgetTemplate[];
-      }
-
-      const values = parsed.data.templates.map((tpl, idx) => ({
-        userId,
-        name: tpl.name.trim(),
-        icon: resolveCategoryIconKey(tpl.icon, tpl.group, null),
-        group: tpl.group,
-        targetBudget: tpl.targetBudget,
-        sortOrder: tpl.sortOrder ?? idx + 1,
-      }));
-
-      return tx.insert(userBudgetTemplates).values(values).returning();
-    });
-
-    revalidateDashboardRoutes();
-
-    return {
-      success: true,
-      data: saved,
-    };
-  } catch (err) {
-    console.error("Gagal menyimpan template pos anggaran onboarding:", err);
-    return {
-      success: false,
-      error: "Terjadi kesalahan saat menyimpan template pos anggaran.",
-    };
-  }
-}
-
-/* ══════════════════════════════════════════════════════════════════════════════
-   3. SERVER ACTION: applyNeutralPresetTemplates (Preset 50/30/20)
-   ══════════════════════════════════════════════════════════════════════════════ */
-
-export async function applyNeutralPresetTemplates(
-  baseSalaryArg?: number,
-  explicitUserId?: string
-): Promise<ActionResponse<UserBudgetTemplate[]>> {
-  try {
-    const userId = await resolveAuthenticatedUserId(explicitUserId);
-    if (!userId) {
-      return {
-        success: false,
-        error: "Pengguna tidak terautentikasi.",
-      };
-    }
-
-    let resolvedSalary = baseSalaryArg;
-    if (resolvedSalary === undefined) {
-      const [userRow] = await db
-        .select({ defaultBaseSalary: users.defaultBaseSalary })
-        .from(users)
-        .where(eq(users.id, userId))
-        .limit(1);
-      resolvedSalary = userRow?.defaultBaseSalary ?? 0;
-    }
-
-    const presets = buildNeutralPresetTemplates(resolvedSalary ?? 0);
-
-    const saved = await db.transaction(async (tx) => {
-      await tx
-        .delete(userBudgetTemplates)
-        .where(eq(userBudgetTemplates.userId, userId));
-
-      return tx
-        .insert(userBudgetTemplates)
-        .values(
-          presets.map((item) => ({
-            userId,
-            name: item.name,
-            icon: item.icon,
-            group: item.group,
-            targetBudget: item.targetBudget,
-            sortOrder: item.sortOrder,
-          }))
-        )
-        .returning();
-    });
-
-    revalidateDashboardRoutes();
-
-    return {
-      success: true,
-      data: saved,
-    };
-  } catch (err) {
-    console.error("Gagal menerapkan preset template 50/30/20:", err);
-    return {
-      success: false,
-      error: "Gagal menerapkan contoh template pos anggaran netral.",
-    };
-  }
-}
 
 /* ══════════════════════════════════════════════════════════════════════════════
    4. SERVER ACTION: saveOnboardingVaultAndLiability (Step 4)

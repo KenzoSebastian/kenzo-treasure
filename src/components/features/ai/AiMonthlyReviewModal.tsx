@@ -44,7 +44,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AppCategoryIcon } from "@/components/common/AppCategoryIcon";
 import { cn } from "@/lib/utils";
-import { calculateMonthSweep, formatRupiah } from "@/lib/financial-calculations";
+import {
+  BUDGET_WARNING_PERCENT,
+  calculateMonthSweep,
+  formatRupiah,
+} from "@/lib/financial-calculations";
 import { generateMonthlyReview } from "@/actions/ai-review";
 import { closeMonth, reopenMonth } from "@/actions/months";
 import {
@@ -132,7 +136,7 @@ export function AiMonthlyReviewModal({
         status:
           c.spent > c.target
             ? "overbudget"
-            : c.usagePercent >= 80
+            : c.usagePercent >= BUDGET_WARNING_PERCENT
             ? "warning"
             : "healthy",
         isTemporary: false,

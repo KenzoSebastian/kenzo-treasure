@@ -40,7 +40,7 @@
 | **PWA Engine** | Serwist / `@ducanh2912/next-pwa` | Web App Manifest dan Service Worker untuk caching aset dan instalasi di Home Screen ponsel. |
 | **Object Storage** | Supabase Storage (`wishlist-images`) | Penyimpanan foto barang impian bawaan Supabase (100% gratis 1GB, terintegrasi penuh, RLS terproteksi). |
 | **Data Visualization** | Recharts | Visualisasi grafik batang (Bar Chart) & grafik garis (Line Chart) yang interaktif, responsif, dan ringan. |
-| **Client Cache & State** | TanStack Query v5 (React Query) | Instant caching, optimistic UI, dan background sync untuk revalidasi mutasi data super mulus. |
+| **Data & Mutasi** | Server Components + Server Actions + `revalidatePath` | Data dibaca di server, mutasi lewat Server Actions lalu halaman dirender ulang; tanpa cache klien terpisah (TanStack Query dihapus 2026-12-25, PLANAUDITUI K5). |
 | **Form & Validation** | React Hook Form + Zod (`@hookform/resolvers/zod`) | Validasi form type-safe, performa tinggi (uncontrolled components tanpa re-render berlebih), integrasi native komponen Form Shadcn UI. |
 | **Theme System** | next-themes | Mendukung Dark Mode & Light Mode adaptif otomatis sesuai preferensi sistem HP/OS. |
 | **AI Intelligence** | Google Gemini 1.5 Flash (`@google/genai`) | Analisis review bulanan instan, hemat biaya, dan memberikan rekomendasi evaluasi tutup buku cerdas. |
@@ -445,7 +445,7 @@ Pos anggaran cicilan memiliki batas akhir pelunasan (*finite lifecycle*):
 - **FR-15.1 Web Push Notifications:**
   - Pengingat harian malam hari (jam 21:00) untuk mencatat pengeluaran hari ini.
   - Peringatan instan saat suatu pos anggaran menyentuh ambang batas $\ge 80\%$ (Waspada).
-- **FR-15.2 Offline-First Queue (TanStack Query + IndexedDB):** Pengguna tetap bisa mencatat transaksi di basement parkir atau area tanpa sinyal. Transaksi masuk ke antrean lokal dan otomatis tersinkronisasi ke cloud Supabase begitu koneksi internet pulih.
+- **FR-15.2 Offline-First Queue (antrean `localStorage` per akun):** Pengguna tetap bisa mencatat transaksi di basement parkir atau area tanpa sinyal. Transaksi masuk ke antrean lokal di perangkat (`src/lib/offline-transaction-queue.ts`, terpisah per akun) dan otomatis tersinkronisasi ke cloud Supabase begitu koneksi internet pulih.
 - **FR-15.3 Soft Delete & 5-Second Undo Toast:** Penghapusan transaksi memunculkan toast banner dengan tombol `[↩️ Urungkan / Undo]` selama 5 detik sebelum perubahan dikomit ke database.
 
 

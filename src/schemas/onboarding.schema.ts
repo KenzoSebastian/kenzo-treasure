@@ -63,10 +63,6 @@ export const onboardingTemplatesListSchema = z
     }
   );
 
-export const onboardingTemplatesStepSchema = z.object({
-  templates: onboardingTemplatesListSchema,
-});
-
 export const onboardingVaultSchema = z.object({
   balance: z.coerce
     .number()
@@ -120,9 +116,6 @@ export type OnboardingSalaryStepInput = z.infer<
 >;
 export type BudgetTemplateItemInput = z.infer<typeof budgetTemplateItemSchema>;
 export type BudgetTemplateInput = z.infer<typeof budgetTemplateSchema>;
-export type OnboardingTemplatesStepInput = z.infer<
-  typeof onboardingTemplatesStepSchema
->;
 export type OnboardingVaultInput = z.infer<typeof onboardingVaultSchema>;
 export type OnboardingVaultAndLiabilityStepInput = z.infer<
   typeof onboardingVaultAndLiabilityStepSchema

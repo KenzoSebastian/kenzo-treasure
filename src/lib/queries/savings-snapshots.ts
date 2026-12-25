@@ -246,7 +246,7 @@ export function buildMonthlyPoints(
 }
 
 /**
- * Menghasilkan deret titik data Tahunan (5 Tahun Terakhir / Sepanjang Waktu).
+ * Menghasilkan deret titik data Tahunan (3 tahun terakhir, `yearsCount`).
  */
 export function buildYearlyPoints(
   allSorted: RawSnapshot[],

@@ -43,13 +43,12 @@ import { MonthSelector } from "@/components/features/months/MonthSelector";
 import { AppCategoryIcon } from "@/components/common/AppCategoryIcon";
 import { IconPicker } from "@/components/common/IconPicker";
 import { SlidingSegmentedControl } from "@/components/common/SlidingSegmentedControl";
-import {
-  PageSectionSkeleton,
-  VaultSkeleton,
-  WishlistsSkeleton,
-  AnalyticsSkeleton,
-  SettingsSkeleton,
-} from "@/components/layout/PageSectionSkeleton";
+// `PageSectionSkeleton` (generik, tanpa pemakai di aplikasi) dihapus di PLANAUDITUI F5;
+// skeleton per halaman diimpor langsung dari berkasnya.
+import { VaultSkeleton } from "@/components/layout/VaultSkeleton";
+import { WishlistsSkeleton } from "@/components/layout/WishlistsSkeleton";
+import { AnalyticsSkeleton } from "@/components/layout/AnalyticsSkeleton";
+import { SettingsSkeleton } from "@/components/layout/SettingsSkeleton";
 import { DashboardSkeleton } from "@/components/layout/DashboardSkeleton";
 
 const FORBIDDEN_MONO_CLASS = ["font", "mono"].join("-");
@@ -578,7 +577,7 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
     expect(exportHtml).not.toContain(FORBIDDEN_MONO_CLASS);
   });
 
-  it("Fase R1, R3, R4, R6, R10: New Primitives (AppCategoryIcon, IconPicker, SlidingSegmentedControl, OnboardingWizard, Settings, PageSectionSkeleton) render cleanly", () => {
+  it("Fase R1, R3, R4, R6, R10: New Primitives (AppCategoryIcon, IconPicker, SlidingSegmentedControl, OnboardingWizard, Settings, Page Skeletons) render cleanly", () => {
     const iconHtml = renderToString(
       <AppCategoryIcon iconKey="fuel" group="kebutuhan" size="md" />
     );
@@ -647,9 +646,6 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
     expect(tplHtml).toContain('aria-label="Hapus template Makan Siang"');
     expect(tplHtml).not.toContain("Aktifkan pos ini pada pembuatan siklus bulan baru");
     expect(tplHtml).not.toContain(FORBIDDEN_MONO_CLASS);
-
-    const skelHtml = renderToString(<PageSectionSkeleton />);
-    expect(skelHtml).toContain('aria-busy="true"');
 
     // Dedicated Page Skeletons (1 layout per halaman, zero monospace)
     const dashSkelHtml = renderToString(<DashboardSkeleton />);
