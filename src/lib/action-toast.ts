@@ -120,8 +120,9 @@ export interface RunWithActionToastOptions<T> {
    */
   failure: string | ((failure: ActionFailure) => ToastContent | null);
   /**
-   * Mengulang aksi ini tidak pernah mencatat data dua kali (login, logout, ekspor,
-   * onboarding), jadi saat koneksi putus pengguna cukup diminta mencoba lagi.
+   * Mengulang aksi ini aman (login, daftar, logout, ekspor), jadi saat koneksi putus
+   * pengguna cukup diminta mencoba lagi. Onboarding sengaja tidak termasuk: bila yang pertama
+   * sudah tersimpan, pengulangan dijawab sukses padahal isian barunya dibuang.
    */
   isSafeToRetry?: boolean;
 }

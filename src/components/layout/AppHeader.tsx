@@ -27,7 +27,7 @@ import {
 import { logout, type UserSessionData } from "@/actions/auth";
 import { useSlidingIndicator } from "@/hooks/use-sliding-indicator";
 import { broadcastLogout } from "@/hooks/use-auth-sync";
-import { toast } from "sonner";
+import { runWithActionToast } from "@/lib/action-toast";
 import { cn } from "@/lib/utils";
 
 interface AppHeaderProps {
@@ -87,23 +87,29 @@ export function AppHeader({ user }: AppHeaderProps) {
   });
 
   async function handleLogout() {
-    try {
-      setIsLoggingOut(true);
-      const res = await logout();
-      if (res.success) {
-        // Audit No 60: beri tahu tab lain hanya setelah sesi benar-benar dilepas server.
-        broadcastLogout();
-        toast.success("Berhasil keluar dari sesi akun");
-        router.push("/login");
-        router.refresh();
-      } else {
-        toast.error(res.error ?? "Gagal memproses logout");
-        setIsLoggingOut(false);
-      }
-    } catch {
-      toast.error("Terjadi kesalahan koneksi saat logout");
+    setIsLoggingOut(true);
+    const res = await runWithActionToast({
+      loading: "Keluar dari akun…",
+      run: () => logout(),
+      success: () => ({
+        type: "success",
+        title: "Berhasil keluar dari sesi akun",
+      }),
+      failure: (failed) => ({
+        type: "error",
+        title: "Belum berhasil keluar",
+        description: failed.error ?? "Gagal memproses logout",
+      }),
+      isSafeToRetry: true,
+    });
+    if (!res.success) {
       setIsLoggingOut(false);
+      return;
     }
+    // Audit No 60: beri tahu tab lain hanya setelah sesi benar-benar dilepas server.
+    broadcastLogout();
+    router.push("/login");
+    router.refresh();
   }
 
   const displayName = user?.fullName || user?.email || "Pengguna";

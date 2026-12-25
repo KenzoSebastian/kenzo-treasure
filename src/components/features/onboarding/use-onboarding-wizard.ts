@@ -13,8 +13,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { parsePayday } from "@/components/common/PaydayField";
+import { runWithActionToast } from "@/lib/action-toast";
 import { parseRupiah } from "@/lib/financial-calculations";
 import { DEFAULT_PAYDAY } from "@/lib/month-cycle";
 import {
@@ -248,12 +248,20 @@ export function useOnboardingWizard({
   const handleSkip = () => {
     setErrorMsg(null);
     startSkipTransition(async () => {
-      const res = await skipOnboarding();
+      const res = await runWithActionToast({
+        loading: "Melewati setup…",
+        run: () => skipOnboarding(),
+        success: () => ({
+          type: "info",
+          title:
+            "Setup awal dilewati. Anda dapat mengaturnya kapan saja di Settings.",
+        }),
+        failure: "Setup belum dilewati",
+      });
       if (!res.success) {
         setErrorMsg(res.error);
         return;
       }
-      toast.info("Setup awal dilewati. Anda dapat mengaturnya kapan saja di Settings.");
       router.push("/dashboard");
       router.refresh();
     });
@@ -308,23 +316,33 @@ export function useOnboardingWizard({
     }
 
     startTransition(async () => {
-      const res = await completeOnboarding({
-        defaultBaseSalary: baseSalary,
-        payday: payday ?? DEFAULT_PAYDAY,
-        emergencyFundTarget,
-        initialFreeSavings,
-        initialEmergencyFund,
-        budgetTemplates: validTemplates,
-        liabilities: liabilities.map((l) => ({
-          name: l.name.trim(),
-          icon: l.icon || "credit-card",
-          totalAmount: l.totalAmount,
-          paidAmount: l.paidAmount,
-          monthlyPayment: l.monthlyPayment,
-          // Sudah lolos validasi di atas; `?? 1` hanya penjaga tipe.
-          totalMonths: parseTenorMonths(l.totalMonths) ?? 1,
-        })),
-        createInitialMonth: true,
+      const res = await runWithActionToast({
+        loading: "Menyimpan konfigurasi…",
+        run: () =>
+          completeOnboarding({
+            defaultBaseSalary: baseSalary,
+            payday: payday ?? DEFAULT_PAYDAY,
+            emergencyFundTarget,
+            initialFreeSavings,
+            initialEmergencyFund,
+            budgetTemplates: validTemplates,
+            liabilities: liabilities.map((l) => ({
+              name: l.name.trim(),
+              icon: l.icon || "credit-card",
+              totalAmount: l.totalAmount,
+              paidAmount: l.paidAmount,
+              monthlyPayment: l.monthlyPayment,
+              // Sudah lolos validasi di atas; `?? 1` hanya penjaga tipe.
+              totalMonths: parseTenorMonths(l.totalMonths) ?? 1,
+            })),
+            createInitialMonth: true,
+          }),
+        success: () => ({
+          type: "success",
+          title: "Konfigurasi keuangan berhasil disimpan!",
+          description: "Siklus bulan pertama Anda siap digunakan.",
+        }),
+        failure: "Konfigurasi belum tersimpan",
       });
 
       if (!res.success) {
@@ -332,9 +350,6 @@ export function useOnboardingWizard({
         return;
       }
 
-      toast.success("Konfigurasi keuangan berhasil disimpan!", {
-        description: "Siklus bulan pertama Anda siap digunakan.",
-      });
       router.push("/dashboard");
       router.refresh();
     });

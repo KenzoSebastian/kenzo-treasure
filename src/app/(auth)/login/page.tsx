@@ -3,8 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { login } from "@/actions/auth";
+import { runWithActionToast } from "@/lib/action-toast";
 import { loginSchema } from "@/schemas/auth.schema";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { AuthBackground } from "@/components/features/auth/AuthBackground";
@@ -46,7 +46,23 @@ export default function LoginPage() {
     setErrors({});
 
     startTransition(async () => {
-      const result = await login(formData);
+      const result = await runWithActionToast({
+        loading: "Memeriksa akun…",
+        run: () => login(formData),
+        success: (data) => ({
+          type: "success",
+          title:
+            data.onboardingCompletedAt === null
+              ? "Berhasil masuk! Mari siapkan konfigurasi keuangan awal Anda..."
+              : "Berhasil masuk! Mengalihkan ke dashboard...",
+        }),
+        failure: (failed) => ({
+          type: "error",
+          title: "Belum berhasil masuk",
+          description: failed.error || "Email atau password salah",
+        }),
+        isSafeToRetry: true,
+      });
 
       if (!result.success) {
         if (result.fieldErrors) {
@@ -55,16 +71,10 @@ export default function LoginPage() {
             password: result.fieldErrors.password?.[0],
           });
         }
-        toast.error(result.error || "Email atau password salah");
         return;
       }
 
       const needsOnboarding = result.data.onboardingCompletedAt === null;
-      toast.success(
-        needsOnboarding
-          ? "Berhasil masuk! Mari siapkan konfigurasi keuangan awal Anda..."
-          : "Berhasil masuk! Mengalihkan ke dashboard..."
-      );
       router.push(needsOnboarding ? "/onboarding" : "/dashboard");
       router.refresh();
     });

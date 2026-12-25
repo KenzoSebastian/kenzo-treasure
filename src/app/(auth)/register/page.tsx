@@ -3,8 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { register } from "@/actions/auth";
+import { runWithActionToast } from "@/lib/action-toast";
 import { registerFormSchema } from "@/schemas/auth.schema";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { AuthBackground } from "@/components/features/auth/AuthBackground";
@@ -61,7 +61,22 @@ export default function RegisterPage() {
 
     startTransition(async () => {
       const { fullName, email, password } = validation.data;
-      const result = await register({ fullName, email, password });
+      const result = await runWithActionToast({
+        loading: "Mendaftarkan akun…",
+        run: () => register({ fullName, email, password }),
+        success: () => ({
+          type: "success",
+          title:
+            "Akun berhasil didaftarkan! Silakan masuk menggunakan akun baru Anda.",
+        }),
+        failure: (failed) => ({
+          type: "error",
+          // Bukan "akun belum terdaftar": server bisa sudah membuat akunnya lalu gagal di profil.
+          title: "Pendaftaran belum selesai",
+          description: failed.error || "Gagal mendaftarkan akun",
+        }),
+        isSafeToRetry: true,
+      });
 
       if (!result.success) {
         if (result.fieldErrors) {
@@ -71,13 +86,9 @@ export default function RegisterPage() {
             password: result.fieldErrors.password?.[0],
           });
         }
-        toast.error(result.error || "Gagal mendaftarkan akun");
         return;
       }
 
-      toast.success(
-        "Akun berhasil didaftarkan! Silakan masuk menggunakan akun baru Anda."
-      );
       router.push("/login?registered=1");
       router.refresh();
     });
