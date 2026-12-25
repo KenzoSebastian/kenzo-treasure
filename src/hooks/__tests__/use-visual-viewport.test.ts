@@ -1,5 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { computeViewportInsets, isKeyboardOpen } from "@/hooks/use-visual-viewport";
+import {
+  computeViewportInsets,
+  isEditableElement,
+  isKeyboardOpen,
+} from "@/hooks/use-visual-viewport";
 
 /**
  * PLANAUDITUI F1 (M2–M5, K11): drawer dan dialog menempel di atas keyboard memakai angka
@@ -46,17 +50,50 @@ describe("computeViewportInsets", () => {
 
 /**
  * Footer drawer/dialog (Batal & Simpan) menyingkir hanya saat keyboard virtual benar-benar
- * terbuka, bukan karena bilah kecil keyboard fisik atau toolbar browser.
+ * terbuka. Uji HP 25 Des 2026: Safari iOS ikut mengecilkan `innerHeight`, jadi deteksi tidak
+ * boleh bergantung pada selisih `innerHeight` dengan area terlihat.
  */
 describe("isKeyboardOpen", () => {
-  it("keypad angka dan keyboard huruf dianggap terbuka", () => {
-    expect(isKeyboardOpen(260)).toBe(true);
-    expect(isKeyboardOpen(330)).toBe(true);
+  const typing = { baselineHeight: 760, scale: 1, isTouch: true, hasEditableFocus: true };
+
+  it("area terlihat menyusut setinggi keypad angka atau keyboard huruf: terbuka", () => {
+    expect(isKeyboardOpen({ ...typing, visualHeight: 500 })).toBe(true);
+    expect(isKeyboardOpen({ ...typing, visualHeight: 430 })).toBe(true);
   });
 
-  it("tanpa keyboard atau hanya bilah kecil dianggap tertutup", () => {
-    expect(isKeyboardOpen(0)).toBe(false);
-    expect(isKeyboardOpen(60)).toBe(false);
-    expect(isKeyboardOpen(119)).toBe(false);
+  it("perubahan kecil (toolbar browser, bilah keyboard fisik): tertutup", () => {
+    expect(isKeyboardOpen({ ...typing, visualHeight: 760 })).toBe(false);
+    expect(isKeyboardOpen({ ...typing, visualHeight: 680 })).toBe(false);
+  });
+
+  it("keyboard diturunkan tanpa melepas fokus (Back Android): tertutup", () => {
+    expect(isKeyboardOpen({ ...typing, visualHeight: 758 })).toBe(false);
+  });
+
+  it("laptop, tanpa kolom fokus, atau sedang cubit-zoom: tidak pernah dianggap keyboard", () => {
+    expect(isKeyboardOpen({ ...typing, visualHeight: 430, isTouch: false })).toBe(false);
+    expect(isKeyboardOpen({ ...typing, visualHeight: 430, hasEditableFocus: false })).toBe(false);
+    expect(isKeyboardOpen({ ...typing, visualHeight: 380, scale: 2 })).toBe(false);
+  });
+});
+
+describe("isEditableElement", () => {
+  const el = (tagName: string, extra: Record<string, unknown> = {}) =>
+    ({ tagName, ...extra }) as unknown as Element;
+
+  it("kolom teks, angka, textarea, dan contenteditable memunculkan keyboard", () => {
+    expect(isEditableElement(el("INPUT", { type: "text" }))).toBe(true);
+    expect(isEditableElement(el("INPUT", { type: "" }))).toBe(true);
+    expect(isEditableElement(el("INPUT", { type: "number" }))).toBe(true);
+    expect(isEditableElement(el("TEXTAREA"))).toBe(true);
+    expect(isEditableElement(el("DIV", { isContentEditable: true }))).toBe(true);
+  });
+
+  it("tombol, checkbox, file, dan elemen biasa tidak", () => {
+    expect(isEditableElement(el("INPUT", { type: "checkbox" }))).toBe(false);
+    expect(isEditableElement(el("INPUT", { type: "file" }))).toBe(false);
+    expect(isEditableElement(el("BUTTON"))).toBe(false);
+    expect(isEditableElement(el("DIV"))).toBe(false);
+    expect(isEditableElement(null)).toBe(false);
   });
 });

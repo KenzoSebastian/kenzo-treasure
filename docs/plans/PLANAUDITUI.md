@@ -208,6 +208,7 @@ flowchart TD
 - **No 57:** `.brutal-input` memakai `border` `!important` di `@layer components`. Selektor `.brutal-input[aria-invalid="true"]` di layer yang sama memberi bingkai `--destructive`.
 - **M8:** `Input` menambah `max-md:text-base` hanya bila `className` pemakai mengecilkan teks (`text-xs`, `text-sm`, `text-[≤15px]`), sehingga kolom Nominal `text-lg` tidak ikut mengecil.
 - **Perbaikan setelah uji HP pertama (Ken, 2026-12-25 13:15 WIB):** keluhan "tombol Batal & Simpan ikut naik saat keyboard muncul, jadi sempit". `VisualViewportSync` kini memasang `<html data-keyboard="open">` bila sisipan keyboard ≥ 120 px (fungsi `isKeyboardOpen`, 2 test baru). `DrawerFooter` dan `DialogFooter` memakai `in-data-[keyboard=open]:sr-only`. Dipilih `sr-only`, bukan `hidden`, supaya tombol submit tetap ada untuk Enter/Go dan pembaca layar.
+- **Perbaikan uji HP kedua (Ken, Safari iOS dari tautan Kamera, screenshot 13.16):** footer masih tampil dan drawer sempit. Penyebabnya, Safari iOS ikut mengecilkan `innerHeight` saat keyboard muncul, sehingga sisipan berbasis `innerHeight` tetap 0 dan tanda keyboard tidak pernah terpasang. Deteksi diganti menjadi: area terlihat menyusut ≥ 120 px dibanding tinggi terbesar pada lebar layar yang sama, di perangkat sentuh, saat kolom ketik fokus (`isKeyboardOpen`, `isEditableElement`, ditambah pendengar `focusin`/`focusout`). Saat keyboard terbuka, drawer juga dipadatkan: jarak atas 3 rem → 0,75 rem, label "Sub-Second Quick Add" disembunyikan, judul diperkecil, dan deskripsi menjadi `sr-only`.
 - **Verifikasi:**
   - typecheck PASS.
   - lint 0 error / 48 warning, dengan himpunan warning sama persis dengan baseline.
@@ -366,4 +367,5 @@ flowchart TD
 | F1 | Lead | `988e5cf` | typecheck PASS, lint 0 error / 48 warning, unit 286/91/0, build PASS, Tailwind 0/0 di 9 berkas; uji HP menunggu gate STOP |
 | F2 | Worker Claude `claude-opus-5-5` (effort high) + lead (`globals.css` hover, hapus guard lokal) | `deba841` | typecheck PASS, lint 0 error / 48 warning, unit 286/91/0, build PASS, Tailwind 0/0 di 6 berkas; uji HP menunggu Ken |
 | Gate STOP | Lead, 2026-12-25 | - | Gelombang 2 (F1, F2, F4) selesai; menunggu Ken menguji checklist keyboard F1 di HP sebelum gelombang 3 |
-| F1 (perbaikan uji HP) | Lead, 2026-12-25 13:15 WIB | (commit F1b) | Footer drawer/dialog menyingkir saat keyboard terbuka (permintaan Ken). typecheck PASS, lint = baseline, unit 288/91/0, build PASS, Tailwind 0/0 |
+| F1 (perbaikan uji HP) | Lead, 2026-12-25 13:15 WIB | `91ee87d` | Footer drawer/dialog menyingkir saat keyboard terbuka (permintaan Ken). typecheck PASS, lint = baseline, unit 288/91/0, build PASS, Tailwind 0/0 |
+| F1 (perbaikan uji HP kedua) | Lead, 2026-12-25 | (commit F1c) | Deteksi keyboard tidak lagi bergantung pada `innerHeight` (Safari iOS), drawer dipadatkan saat keyboard terbuka. typecheck PASS, lint = baseline, unit 292/91/0, build PASS, Tailwind 0/0 |

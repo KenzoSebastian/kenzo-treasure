@@ -426,15 +426,17 @@ export function QuickTransactionDrawer({
       </DrawerTrigger>
 
       <DrawerContent className="flex flex-col p-0 sm:max-w-lg sm:mx-auto">
-        <DrawerHeader className="px-6 pt-4 pb-2 text-left shrink-0 space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
+        {/* Saat keyboard HP terbuka, header dipadatkan (label kecil disembunyikan, judul
+            diperkecil) agar kolom isian dapat ruang lebih (permintaan Ken, uji HP 25 Des 2026). */}
+        <DrawerHeader className="px-6 pt-4 in-data-[keyboard=open]:pt-2 pb-2 text-left shrink-0 space-y-1">
+          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary in-data-[keyboard=open]:hidden">
             <Zap className="size-3.5" />
             <span>Sub-Second Quick Add</span>
           </div>
-          <DrawerTitle className="text-xl font-bold tracking-tight text-foreground">
+          <DrawerTitle className="text-xl in-data-[keyboard=open]:text-base font-bold tracking-tight text-foreground">
             Catat Pengeluaran Harian
           </DrawerTitle>
-          <DrawerDescription className="text-xs text-muted-foreground leading-relaxed">
+          <DrawerDescription className="text-xs text-muted-foreground leading-relaxed in-data-[keyboard=open]:sr-only">
             Masukkan nominal, pilih pos anggaran, dan simpan dalam hitungan detik.
           </DrawerDescription>
         </DrawerHeader>

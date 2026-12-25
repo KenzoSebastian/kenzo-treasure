@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { prefersTouchInput } from "@/lib/overlay-guards";
 
 /**
  * ==============================================================================
@@ -54,14 +55,61 @@ export interface ViewportInsets {
 const KEYBOARD_THRESHOLD_PX = 1;
 
 /**
- * Batas bawah tinggi yang dianggap keyboard virtual. Keyboard HP paling pendek (keypad angka)
- * sekitar 200–260 px; bilah kecil di atas keyboard fisik/iPad sekitar 50–70 px tidak dihitung.
+ * Batas bawah penyusutan area terlihat yang dianggap keyboard virtual. Keyboard HP paling
+ * pendek (keypad angka) sekitar 200–260 px; perubahan toolbar browser dan bilah kecil di atas
+ * keyboard fisik/iPad sekitar 50–90 px tidak dihitung.
  */
 const KEYBOARD_OPEN_MIN_PX = 120;
 
-/** `true` bila sisipan bawah cukup tinggi untuk dianggap keyboard virtual yang terbuka. */
-export function isKeyboardOpen(keyboardInset: number): boolean {
-  return keyboardInset >= KEYBOARD_OPEN_MIN_PX;
+export interface KeyboardSignals {
+  /** Tinggi area terlihat terbesar yang tercatat pada lebar layar saat ini (tanpa keyboard). */
+  baselineHeight: number;
+  visualHeight: number;
+  scale: number;
+  /** Perangkat ber-pointer jari; keyboard virtual tidak ada di laptop/desktop. */
+  isTouch: boolean;
+  /** Ada kolom ketik yang sedang fokus; keyboard virtual hanya muncul untuk kolom seperti itu. */
+  hasEditableFocus: boolean;
+}
+
+/**
+ * Keyboard virtual dianggap terbuka bila area terlihat menyusut ≥ 120 px dibanding tinggi
+ * tanpa keyboard, di perangkat sentuh, saat kolom ketik fokus.
+ *
+ * Dibandingkan dengan tinggi terbesar yang pernah tercatat, bukan dengan `innerHeight`,
+ * karena tidak semua browser sama: ada yang hanya mengecilkan *visual viewport*
+ * (`innerHeight` tetap), ada juga yang ikut mengecilkan layout (`innerHeight` turun bersama
+ * keyboard, seperti Safari iOS di uji HP Ken 25 Des 2026). Area terlihat selalu menyusut di
+ * keduanya. Syarat fokus mencegah jendela desktop yang diperkecil dianggap keyboard.
+ * Keyboard yang diturunkan tanpa melepas fokus (tombol Back Android) tetap terdeteksi
+ * tertutup karena area terlihat kembali penuh.
+ */
+export function isKeyboardOpen({
+  baselineHeight,
+  visualHeight,
+  scale,
+  isTouch,
+  hasEditableFocus,
+}: KeyboardSignals): boolean {
+  if (!isTouch || !hasEditableFocus || scale > 1.01) return false;
+  return baselineHeight - visualHeight >= KEYBOARD_OPEN_MIN_PX;
+}
+
+/** Jenis `<input>` yang tidak memunculkan keyboard virtual. */
+const NON_TEXT_INPUT_TYPES = new Set([
+  "button", "checkbox", "color", "file", "hidden", "image", "radio", "range", "reset", "submit",
+]);
+
+/** `true` untuk elemen yang memunculkan keyboard saat fokus (kolom teks, textarea, contenteditable). */
+export function isEditableElement(element: Element | null): boolean {
+  if (!element) return false;
+  const tag = element.tagName;
+  if (tag === "TEXTAREA") return true;
+  if (tag === "INPUT") {
+    const type = ((element as HTMLInputElement).type || "text").toLowerCase();
+    return !NON_TEXT_INPUT_TYPES.has(type);
+  }
+  return (element as HTMLElement).isContentEditable === true;
 }
 
 /**
@@ -111,9 +159,18 @@ export function useVisualViewportVars(): void {
 
     const root = document.documentElement;
     let frame = 0;
+    // Tinggi area terlihat tanpa keyboard, per lebar layar (dicatat ulang saat HP diputar).
+    let baseline = { width: window.innerWidth, height: viewport.height };
 
     const apply = () => {
       frame = 0;
+      if (viewport.scale <= 1.01) {
+        if (window.innerWidth !== baseline.width) {
+          baseline = { width: window.innerWidth, height: viewport.height };
+        } else if (viewport.height > baseline.height) {
+          baseline.height = viewport.height;
+        }
+      }
       const insets = computeViewportInsets({
         layoutHeight: window.innerHeight,
         visualHeight: viewport.height,
@@ -123,7 +180,14 @@ export function useVisualViewportVars(): void {
       root.style.setProperty(CSS_VARS.height, `${insets.height}px`);
       root.style.setProperty(CSS_VARS.top, `${insets.top}px`);
       root.style.setProperty(CSS_VARS.keyboardInset, `${insets.keyboardInset}px`);
-      if (isKeyboardOpen(insets.keyboardInset)) root.dataset.keyboard = "open";
+      const keyboardOpen = isKeyboardOpen({
+        baselineHeight: baseline.height,
+        visualHeight: viewport.height,
+        scale: viewport.scale,
+        isTouch: prefersTouchInput(),
+        hasEditableFocus: isEditableElement(document.activeElement),
+      });
+      if (keyboardOpen) root.dataset.keyboard = "open";
       else delete root.dataset.keyboard;
     };
     const schedule = () => {
@@ -135,12 +199,17 @@ export function useVisualViewportVars(): void {
     viewport.addEventListener("scroll", schedule);
     // Rotasi layar dan toolbar browser mengubah tinggi layout, bukan hanya area terlihat.
     window.addEventListener("resize", schedule);
+    // Fokus pindah/lepas (misal tombol Selesai di keyboard) mengubah status keyboard.
+    document.addEventListener("focusin", schedule);
+    document.addEventListener("focusout", schedule);
 
     return () => {
       if (frame !== 0) window.cancelAnimationFrame(frame);
       viewport.removeEventListener("resize", schedule);
       viewport.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      document.removeEventListener("focusin", schedule);
+      document.removeEventListener("focusout", schedule);
       for (const name of Object.values(CSS_VARS)) root.style.removeProperty(name);
       delete root.dataset.keyboard;
     };
