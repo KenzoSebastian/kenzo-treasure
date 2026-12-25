@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { logout, type UserSessionData } from "@/actions/auth";
 import { useSlidingIndicator } from "@/hooks/use-sliding-indicator";
+import { broadcastLogout } from "@/hooks/use-auth-sync";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -90,6 +91,8 @@ export function AppHeader({ user }: AppHeaderProps) {
       setIsLoggingOut(true);
       const res = await logout();
       if (res.success) {
+        // Audit No 60: beri tahu tab lain hanya setelah sesi benar-benar dilepas server.
+        broadcastLogout();
         toast.success("Berhasil keluar dari sesi akun");
         router.push("/login");
         router.refresh();

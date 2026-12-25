@@ -7,6 +7,7 @@ import {
 import { AppHeader } from "@/components/layout/AppHeader";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { NetworkStatusBanner } from "@/components/common/NetworkStatusBanner";
+import { AuthSync } from "@/components/layout/AuthSync";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -36,6 +37,9 @@ export async function DashboardLayout({
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
+      {/* Logout lintas tab & cek ulang sesi saat tab kembali aktif (audit No 60) */}
+      <AuthSync />
+
       {/* Banner Konektivitas Offline/Online (Fase F18) */}
       <NetworkStatusBanner userId={currentUser?.userId} />
 
