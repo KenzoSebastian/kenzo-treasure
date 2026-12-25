@@ -72,25 +72,24 @@ kenzo-treasure/
 │   │   │           └── loading.tsx   # SettingsSkeleton (1 layout terdedikasi)
 │   │   ├── globals.css               # Tailwind v4 / theme / global CSS
 │   │   ├── layout.tsx                # Root layout & PWA metadata/viewport
-│   │   └── providers.tsx             # Komposisi provider (Theme + TanStack Query)
+│   │   └── providers.tsx             # Komposisi provider (Theme + VisualViewportSync keyboard HP)
 │   ├── actions/                      # Mutasi server terotorisasi (Write Layer)
-│   │   ├── auth.ts                   # Fase B2 & R3: login, register, logout, getCurrentUser
-│   │   ├── onboarding.ts             # Fase R3 & R10: completeOnboarding, skipOnboarding, step actions
+│   │   ├── auth.ts                   # Fase B2 & R3: login, register, logout
+│   │   ├── onboarding.ts             # Fase R3 & R10: completeOnboarding, skipOnboarding, saveOnboardingVaultAndLiability
 │   │   ├── settings.ts               # Fase R3, R4 & R10: updateFinanceDefaults, upsertBudgetTemplate, deleteBudgetTemplate
 │   │   ├── months.ts                 # Fase B5 & R3: createMonthlyCycle, closeMonth, reopenMonth
 │   │   ├── incomes.ts                # Fase B6: addIncome, updateIncome, deleteIncome
-│   │   ├── liabilities.ts            # Fase B7 & R8: createLiability, recordInstallmentPayment, updateLiability, deleteLiability
-│   │   ├── categories.ts             # Fase B8 & R4: updateCategoryTarget, addCustomCategory, reorderCategories, deleteCategory
-│   │   ├── transactions.ts           # Fase B9 & R8: createTransaction, softDeleteTransaction, restoreTransaction, hardDeleteExpiredTransactions
+│   │   ├── liabilities.ts            # Fase B7 & R8: createLiability, recordInstallmentPayment, updateLiability, deleteLiability (isi transaksi di lib/liability-*)
+│   │   ├── categories.ts             # Fase B8 & R4: updateCategoryTarget, addCustomCategory, reorderCategories, deleteCategory (isi transaksi di lib/category-*-tx)
+│   │   ├── transactions.ts           # Fase B9 & R8: createTransaction, softDeleteTransaction, restoreTransaction
 │   │   ├── wishlists.ts              # Fase B10 & R1: createWishlist, allocateSavings, withdrawFromWishlist, markWishlistAsPurchased
-│   │   ├── savings.ts                # Fase B11: transferToEmergencyFund, withdrawFromEmergencyFund, updateEmergencyFundTarget, topUpFreeSavings
-│   │   ├── analytics.ts              # Fase B12: Server Action wrapper analitik
+│   │   ├── savings.ts                # Fase B11: transferToEmergencyFund, withdrawFromEmergencyFund, topUpFreeSavings
 │   │   ├── ai-review.ts              # Fase B13: generateMonthlyReview (Gemini + Deterministic Fallback)
-│   │   ├── export.ts                 # Fase B13 & R1: exportFinancialData (CSV, Excel, JSON)
+│   │   ├── export.ts                 # Fase B13 & R1: exportFinancialData (CSV & Cadangan JSON; data dibaca lib/queries/export.ts)
 │   │   └── __tests__/                # Unit test actions + helpers/integration-env.ts & 8 suite *.integration.test.ts
 │   ├── components/
 │   │   ├── ui/                       # Primitif/reusable Shadcn UI
-│   │   ├── layout/                   # AppHeader, MobileBottomNav, DashboardLayout, DashboardSkeleton, VaultSkeleton, WishlistsSkeleton, AnalyticsSkeleton, SettingsSkeleton, PageSectionSkeleton, DashboardErrorBoundary, ThemeToggle
+│   │   ├── layout/                   # AppHeader, MobileBottomNav, DashboardLayout, DashboardSkeleton, VaultSkeleton, WishlistsSkeleton, AnalyticsSkeleton, SettingsSkeleton, DashboardErrorBoundary, ThemeToggle, AuthSync (logout lintas tab)
 │   │   ├── common/
 │   │   │   ├── AppCategoryIcon.tsx   # Fase R1: Komponen ikon pos/cicilan/wishlist berbasis Lucide
 │   │   │   ├── DatePicker.tsx        # Pemilih tanggal Shadcn (nilai YYYY-MM-DD)
@@ -101,16 +100,16 @@ kenzo-treasure/
 │   │   │   └── index.ts
 │   │   └── features/
 │   │       ├── __tests__/            # frontend-phases-f7-f18.test.tsx
-│   │       ├── auth/                 # AuthBackground (DotGrid), PasswordInput (reveal toggle)
-│   │       ├── landing/              # Komponen Halaman Depan Publik + HeroBackground (ShapeGrid) (Fase F3 & R2)
-│   │       ├── onboarding/           # OnboardingWizard (+ recalculatePercentTemplates), __tests__/, index.ts (Fase R3 & R10)
+│   │       ├── auth/                 # AuthBackground (DotGrid), PasswordInput (reveal toggle), index.ts
+│   │       ├── landing/              # Komponen Halaman Depan Publik + HeroBackground (ShapeGrid), index.ts (Fase F3 & R2)
+│   │       ├── onboarding/           # OnboardingWizard (+ recalculatePercentTemplates), OnboardingStepSalary/Templates/Liabilities, use-onboarding-wizard.ts, __tests__/, index.ts (Fase R3, R10 & PLANAUDITUI F7)
 │   │       ├── months/               # MonthSelector, CreateMonthDialog, MonthNavigationContext, DashboardMonthShell, index.ts (Fase F5, R5 & R10)
-│   │       ├── dashboard/            # ExecutiveSummaryCard, CashflowSummaryCard, DashboardHubCard, __tests__/, index.ts (Fase F6 & R9)
+│   │       ├── dashboard/            # DashboardHubCard, CashflowCockpitCard, WealthHeroCard, WealthTrajectoryChart, DashboardOverviewHeader, DashboardHubSection, DashboardSetupNotices, __tests__/, index.ts
 │   │       ├── categories/           # BudgetCategoryCard, BudgetCategoryList, index.ts (Fase F7, R4 & R7)
 │   │       ├── transactions/         # QuickTransactionDrawer, TransactionSubList, index.ts (Fase F8, F9, R6 & R7)
 │   │       ├── incomes/              # IncomeSection, index.ts (Fase F10 & R6)
-│   │       ├── liabilities/          # LiabilityTrackerCard, index.ts (Fase F11 & R8)
-│   │       ├── wishlists/            # WishlistCard (+ WishlistGrid), AllocateWishlistDrawer, index.ts (Fase F12, F13 & R1)
+│   │       ├── liabilities/          # LiabilityTrackerCard, LiabilityItemCard, LiabilityFormFields (isian bersama tambah/ubah), LiabilityAdd/Edit/Pay/DeleteDialog, index.ts (Fase F11, R8 & PLANAUDITUI F7)
+│   │       ├── wishlists/            # WishlistCard (+ WishlistGrid), WishlistAdd/Edit/Delete/PurchaseDialog, WishlistPhotoField, AllocateWishlistDrawer, index.ts (Fase F12, F13, R1 & PLANAUDITUI F7)
 │   │       ├── savings/              # EmergencyVaultCard, index.ts (Fase F14 & R6)
 │   │       ├── analytics/            # AnalyticsDashboard, index.ts (Fase F15 & R6)
 │   │       ├── ai/                   # AiMonthlyReviewModal, index.ts (Fase F16 & R1)
@@ -120,10 +119,11 @@ kenzo-treasure/
 │   │   ├── schema.ts                 # Skema 10 Tabel Drizzle ORM (termasuk user_budget_templates)
 │   │   └── migrations/               # Migrasi SQL (0000 init, 0001 RLS, 0002 onboarding, 0003 cleanup emojis, 0004 swept_amount, 0005 ensure RLS, 0006 payday cycle, 0007 revoke data api grants & ai quota)
 │   ├── hooks/                        # Hook React (Fase F18, R6 & R10)
-│   │   ├── use-mobile.ts
 │   │   ├── use-offline-sync.ts       # Status jaringan & pengiriman otomatis antrean offline
-│   │   ├── use-countdown.ts
 │   │   ├── use-sliding-indicator.ts  # Fase R6 & R10: Kalkulasi indikator geser ResizeObserver
+│   │   ├── use-visual-viewport.ts    # Area layar terlihat & deteksi keyboard HP (drawer/dialog, auto-scroll kolom)
+│   │   ├── use-auth-sync.ts          # Logout lintas tab (BroadcastChannel) & cek ulang sesi saat tab aktif
+│   │   ├── __tests__/                # use-visual-viewport.test.ts, use-auth-sync.test.ts
 │   │   └── index.ts
 │   ├── lib/
 │   │   ├── queries/                  # Read-Only Data Access Layer untuk Server Components
@@ -138,6 +138,7 @@ kenzo-treasure/
 │   │   │   ├── transactions.ts
 │   │   │   ├── wishlists.ts
 │   │   │   ├── savings.ts
+│   │   │   ├── export.ts             # getUserExportData: data ekspor CSV & Cadangan JSON milik akun
 │   │   │   ├── analytics.ts          # Termasuk resolveAnalyticsCategoryTarget (target Uang Bebas + bonus, sama dengan Dashboard)
 │   │   │   ├── __tests__/            # savings-snapshots.test.ts, analytics-target.test.ts, read-failures.test.ts
 │   │   │   └── index.ts
@@ -145,17 +146,28 @@ kenzo-treasure/
 │   │   │   ├── gemini.ts             # Fase B13 & R1: Google GenAI SDK client & deterministic evaluator
 │   │   │   ├── review-quota.ts       # Batas harian WIB evaluasi AI & plafon percobaan provider
 │   │   │   └── __tests__/            # gemini.test.ts, review-quota.test.ts
-│   │   ├── supabase/                 # Helper SSR/browser Supabase Auth
+│   │   ├── supabase/                 # Helper SSR Supabase Auth (server.ts)
 │   │   ├── category-icons.ts         # Fase R1: Registry 36 ikon kurasi Lucide & fallback emoji historis
 │   │   ├── category-transaction-tx.ts# Fase R8: Helper atomik transaksi pos + cicilan dengan FOR UPDATE
+│   │   ├── category-target-tx.ts     # Isi transaksi ubah target & tambah pos (dipanggil actions/categories)
+│   │   ├── category-delete-tx.ts     # Isi transaksi hapus/hentikan pos (dipanggil actions/categories)
+│   │   ├── liability-locks.ts        # Kunci & verifikasi Uang Bebas untuk aksi cicilan
+│   │   ├── liability-installment-tx.ts # Isi transaksi bayar cicilan (dipanggil actions/liabilities)
+│   │   ├── liability-mutations-tx.ts # Isi transaksi ubah & hapus utang (dipanggil actions/liabilities)
 │   │   ├── connection-error.ts       # Membedakan server tidak terjangkau dari data yang ditolak
 │   │   ├── csv.ts                    # Escape sel CSV anti-formula injection
+│   │   ├── export-builder.ts         # Penyusun berkas CSV & Cadangan JSON
+│   │   ├── overlay-guards.ts         # Pengaman dialog/drawer: klik toast & deteksi layar sentuh
+│   │   ├── numeric-input.ts          # Kolom angka bulat (tenor/tahun) yang bisa diketik ulang
+│   │   ├── month-labels.ts           # Singkatan bulan Indonesia ("Agu") satu sumber
+│   │   ├── month-search-param.ts     # Validasi ?month= Dashboard & pemberitahuan bulan tidak ditemukan
+│   │   ├── wishlist-milestone.ts     # Deteksi setoran melewati 50% / lunas untuk confetti
+│   │   ├── savings-snapshots.ts      # Pencatatan snapshot saldo tabungan
 │   │   ├── offline-transaction-queue.ts # Antrean transaksi offline per akun (localStorage)
 │   │   ├── row-locks.ts              # Penguncian baris users, months, budget_categories & savings_account dalam transaksi DB
 │   │   ├── revalidate.ts             # Fase R10: revalidateDashboardRoutes terpusat 5 rute
 │   │   ├── month-cycle.ts            # Rentang tanggal siklus gajian (pure functions)
 │   │   ├── month-generator.ts        # Generator pos anggaran bulanan dinamis dari DB, inheritance ZBB & capping cicilan akhir (SC-05)
-│   │   ├── query-client.ts
 │   │   ├── financial-calculations.ts # Single Source of Truth rumus finansial murni
 │   │   ├── image-compressor.ts       # Fase F12: Kompresor foto HTML5 Canvas ke WebP <200KB
 │   │   └── utils.ts
@@ -183,6 +195,8 @@ kenzo-treasure/
 │   │   ├── savings.ts
 │   │   ├── analytics.ts
 │   │   ├── ai-review.ts
+│   │   ├── savings-snapshots.ts
+│   │   ├── chart.ts                  # ChartTooltipProps untuk tooltip Recharts
 │   │   └── index.ts
 │   └── proxy.ts                      # Next.js 16 Edge Proxy (Session Refresh & Route Protection)
 ├── .oxlintrc.json                    # Konfigurasi lint (bun run lint)

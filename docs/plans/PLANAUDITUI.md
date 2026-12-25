@@ -1,10 +1,10 @@
 # PLANAUDITUI — Tampilan, Aksesibilitas & Bersih-Bersih Kode (Audit 11 Des 2026)
 
-> **Status:** IMPLEMENTED — AWAITING APPROVAL (plan disetujui Ken 2026-12-25 12:52 WIB; semua fase & penutupan selesai 2026-12-25 14:24 WIB)
+> **Status:** COMPLETED ✅ — Approved by Kenzo (2026-12-25 14:33 WIB). Plan disetujui 12:52 WIB; semua fase & penutupan selesai 14:24 WIB.
 > **Goal:** Form transaksi dan dialog tetap rapi dan bisa dipencet saat keyboard HP muncul maupun setelah ditutup (tanpa perlu refresh), form tidak tertutup tak sengaja, tombol mudah dipencet di HP, teks terbaca di mode gelap, aplikasi ramah aksesibilitas, kode mati dan library tak terpakai hilang, dan file raksasa dipecah tanpa mengubah perilaku.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-12)
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
-> **Sumber temuan:** [`docs/review/AUDIT_CODEBASE.md`](../review/AUDIT_CODEBASE.md), nomor 34–42, 55–64; ditambah **audit mobile 25 Des 2026** (M1–M9) atas laporan Ken: saat mengisi transaksi di HP dan keyboard muncul, tampilan rusak dan tidak bisa dipencet sampai halaman di-refresh.
+> **Sumber temuan:** `docs/review/AUDIT_CODEBASE.md` (dihapus 2026-12-25 setelah keempat plan audit disetujui; isinya tetap ada di riwayat git), nomor 34–42, 55–64; ditambah **audit mobile 25 Des 2026** (M1–M9) atas laporan Ken: saat mengisi transaksi di HP dan keyboard muncul, tampilan rusak dan tidak bisa dipencet sampai halaman di-refresh.
 > **Urutan antar-plan:** plan terakhir, dimulai setelah [`PLANAUDITLANDING.md`](PLANAUDITLANDING.md) di-review Ken. Pemecahan file besar (No 40) sengaja paling akhir supaya tidak bentrok dengan perbaikan bug di tiga plan sebelumnya.
 
 ---
@@ -430,7 +430,7 @@ flowchart TD
 - [x] Verifikasi akhir: lint 0 error / 44 warning, typecheck PASS, unit 308/91/0, integration `kenzo_test` 83 pass / 0 fail, build PASS, audit Tailwind seluruh `src/` 0/0, `font-mono` baru = 0.
 - [x] 1 entri changelog (`.changelog/2026-12-25_audit_ui.md`), `laporan.md` (termasuk stack), commit `docs:` terpisah. `docs/PROJECT-STRUCTURE.md` disinkronkan saat Ken approve, mengikuti aturan dokumentasi perubahan.
 - [x] Laporan ke Ken beserta checklist uji manual gabungan: keyboard HP di drawer dan dialog (checklist F1), tombol melayang, dialog dan toast, tombol di HP, mode gelap, zoom, pengelola kata sandi, ketik tenor, ganti foto wishlist, confetti, `?month=` salah, logout dua tab, header solid.
-- [ ] Hapus `docs/review/` setelah keempat plan disetujui Ken.
+- [x] Hapus `docs/review/` setelah keempat plan disetujui Ken (2026-12-25 14:33 WIB).
 - [x] Status plan → `IMPLEMENTED — AWAITING APPROVAL`.
 
 ---
@@ -460,7 +460,7 @@ flowchart TD
 - [x] Tidak ada file fitur > 600 baris di daftar No 40.
 - [x] Lint, typecheck, unit, integration lokal, build lulus; audit Tailwind 0 temuan dan 0 `cssConflict`.
 - [x] Review silang selesai, changelog, `laporan.md`, dan `AGENTS.md` diperbarui.
-- [ ] `docs/review/` dihapus setelah keempat plan disetujui.
+- [x] `docs/review/` dihapus setelah keempat plan disetujui.
 
 ---
 
@@ -484,4 +484,5 @@ flowchart TD
 | F7 | Worker Claude `claude-opus-5-5` (effort high), diverifikasi lead | `998ab73` | typecheck PASS, lint 0 error / 44 warning, unit 308/91/0, integration `kenzo_test` 83/0 (worker), build PASS (worker), Tailwind seluruh src 0/0 |
 | Review silang | 2 reviewer Claude `claude-opus-5-5` (effort high), read-only | - | A: 0 blocker / 3 major / 3 nit; B: 0 blocker / 1 major / 4 nit |
 | Perbaikan review | Lead | `421bff5` | typecheck PASS, lint 0 error / 44 warning, unit 308/91/0, Tailwind 0/0, build PASS |
-| Verifikasi akhir | Lead, 2026-12-25 14:24 WIB | (commit docs) | integration `kenzo_test` 83 pass / 0 fail (482 detik), build PASS, typecheck PASS, lint 0 error / 44 warning, unit 308/91/0, Tailwind seluruh `src/` 0/0 |
+| Verifikasi akhir | Lead, 2026-12-25 14:24 WIB | `3ea8e8c` | integration `kenzo_test` 83 pass / 0 fail (482 detik), build PASS, typecheck PASS, lint 0 error / 44 warning, unit 308/91/0, Tailwind seluruh `src/` 0/0 |
+| Approval | Ken, 2026-12-25 14:33 WIB ("okee") | - | Hasil akhir disetujui. Posisi toast di HP dibiarkan (opsi rekomendasi). `docs/PROJECT-STRUCTURE.md` disinkronkan dan `docs/review/` dihapus |
