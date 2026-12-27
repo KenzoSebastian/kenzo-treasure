@@ -66,6 +66,13 @@ const CONNECTION_LOST_RETRY_TOAST: ToastContent = {
   description: "Periksa internet, lalu coba lagi.",
 };
 
+const REPLAY_ALREADY_RECORDED_TOAST: ToastContent = {
+  type: "info",
+  title: "Sudah tercatat sebelumnya",
+  description:
+    "Kiriman sebelumnya ternyata sudah masuk, jadi tidak dicatat dua kali.",
+};
+
 /** Pesan yang sama untuk ditampilkan di dalam form (di luar toast). */
 export const CONNECTION_LOST_ERROR = `${CONNECTION_LOST_TOAST.title}. ${CONNECTION_LOST_TOAST.description}`;
 export const CONNECTION_LOST_RETRY_ERROR = `${CONNECTION_LOST_RETRY_TOAST.title}. ${CONNECTION_LOST_RETRY_TOAST.description}`;
@@ -184,7 +191,9 @@ export async function runWithActionToast<T>({
   let content: ToastContent | null = null;
   try {
     if (response.success) {
-      content = success(response.data, actionToast);
+      content = response.isReplay
+        ? REPLAY_ALREADY_RECORDED_TOAST
+        : success(response.data, actionToast);
     } else if (typeof failure === "string") {
       content = { type: "error", title: failure };
     } else {

@@ -16,7 +16,7 @@
  * dapat melakukan type-narrowing dengan aman berdasarkan properti `success`.
  */
 export type ActionResponse<T = void> =
-  | { success: true; data: T }
+  | { success: true; data: T; isReplay?: boolean }
   | {
       success: false;
       error: string;

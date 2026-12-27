@@ -202,6 +202,39 @@ describe("runWithActionToast", () => {
       "B tersimpan",
     ]);
   });
+
+  it("menampilkan toast info jujur saat jawaban sukses bertanda isReplay tanpa memanggil builder sukses", async () => {
+    let successCalled = false;
+    const res = await runWithActionToast({
+      loading: "Menyimpan…",
+      loadingDescription: "Setor Rp100.000",
+      run: async () => ({
+        success: true,
+        data: { balance: 100_000 },
+        isReplay: true,
+      }),
+      success: () => {
+        successCalled = true;
+        return { type: "success", title: "Dana dipindahkan" };
+      },
+      failure: "Gagal",
+    });
+
+    expect(res).toEqual({
+      success: true,
+      data: { balance: 100_000 },
+      isReplay: true,
+    });
+    expect(successCalled).toBe(false);
+    expect(only()).toMatchObject({
+      type: "info",
+      title: "Sudah tercatat sebelumnya",
+      description:
+        "Kiriman sebelumnya ternyata sudah masuk, jadi tidak dicatat dua kali.",
+    });
+    expect(only().duration).toBeUndefined();
+    expect(only().action).toBeUndefined();
+  });
 });
 
 describe("createActionToast: hanya satu tawaran Batal/Undo", () => {
