@@ -31,7 +31,9 @@ kenzo-treasure/
 │   ├── plans/
 │   │   ├── PLANBACKEND.md            # Roadmap dan checklist backend (B1–B13)
 │   │   ├── PLANFRONTEND.md           # Roadmap dan checklist frontend (F1–F18)
-│   │   └── PLANREVISI.md             # Backlog & rencana kerja revisi terkumpul (Fase R*)
+│   │   ├── PLANREVISI.md             # Backlog & rencana kerja revisi terkumpul (Fase R*)
+│   │   ├── PLANINTEGRITASUANG.md     # Idempotensi mutasi uang, antrean offline & Batal eksplisit
+│   │   └── PLANWISHLISTWEALTH.md     # Total Simpanan 3 kantong (Tabungan Bebas, Dana Darurat, Dana Impian)
 │   ├── PROJECT-STRUCTURE.md          # Dokumentasi arsitektur & struktur direktori ini
 │   ├── DESIGN-SYSTEM.md              # Identitas visual yang disepakati
 │   ├── REVIEW-AUDIT.md               # Audit teknis
@@ -82,11 +84,11 @@ kenzo-treasure/
 │   │   ├── liabilities.ts            # Fase B7 & R8: createLiability, recordInstallmentPayment, updateLiability, deleteLiability (isi transaksi di lib/liability-*)
 │   │   ├── categories.ts             # Fase B8 & R4: updateCategoryTarget, addCustomCategory, reorderCategories, deleteCategory (isi transaksi di lib/category-*-tx)
 │   │   ├── transactions.ts           # Fase B9, R8 & PLANINTEGRITASUANG: createTransaction, softDeleteTransaction, cancelClientTransaction, restoreTransaction
-│   │   ├── wishlists.ts              # Fase B10 & R1: createWishlist, allocateSavings, withdrawFromWishlist, markWishlistAsPurchased
-│   │   ├── savings.ts                # Fase B11: transferToEmergencyFund, withdrawFromEmergencyFund, topUpFreeSavings
+│   │   ├── wishlists.ts              # Fase B10, R1 & PLANWISHLISTWEALTH: createWishlist, allocateSavings, withdrawFromWishlist, markWishlistAsPurchased (snapshot `wishlist_purchased`), updateWishlist, deleteWishlist
+│   │   ├── savings.ts                # Fase B11 & PLANWISHLISTWEALTH: transferToEmergencyFund, withdrawFromEmergencyFund, topUpFreeSavings (3 kantong)
 │   │   ├── ai-review.ts              # Fase B13: generateMonthlyReview (Gemini + Deterministic Fallback)
 │   │   ├── export.ts                 # Fase B13 & R1: exportFinancialData (CSV & Cadangan JSON; data dibaca lib/queries/export.ts)
-│   │   └── __tests__/                # Unit test actions + helpers/integration-env.ts & 12 suite *.integration.test.ts
+│   │   └── __tests__/                # Unit test actions + helpers/integration-env.ts & 13 suite *.integration.test.ts (termasuk wishlist-wealth.integration.test.ts)
 │   ├── components/
 │   │   ├── ui/                       # Primitif/reusable Shadcn UI
 │   │   ├── layout/                   # AppHeader, MobileBottomNav, DashboardLayout, DashboardSkeleton, VaultSkeleton, WishlistsSkeleton, AnalyticsSkeleton, SettingsSkeleton, DashboardErrorBoundary, ThemeToggle, AuthSync (logout lintas tab)
@@ -137,7 +139,8 @@ kenzo-treasure/
 │   │   │   ├── categories.ts
 │   │   │   ├── transactions.ts
 │   │   │   ├── wishlists.ts
-│   │   │   ├── savings.ts
+│   │   │   ├── savings.ts            # getSavingsAccount (1 query MVCC 3 kantong: bebas, darurat, dana impian)
+│   │   │   ├── savings-snapshots.ts  # getAllTimeframeSnapshots & builder time-series 4 timeframe (3 kantong)
 │   │   │   ├── export.ts             # getUserExportData: data ekspor CSV & Cadangan JSON milik akun
 │   │   │   ├── analytics.ts          # Termasuk resolveAnalyticsCategoryTarget (target Uang Bebas + bonus, sama dengan Dashboard)
 │   │   │   ├── __tests__/            # savings-snapshots.test.ts, analytics-target.test.ts, read-failures.test.ts
@@ -164,7 +167,7 @@ kenzo-treasure/
 │   │   ├── month-labels.ts           # Singkatan bulan Indonesia ("Agu") satu sumber
 │   │   ├── month-search-param.ts     # Validasi ?month= Dashboard & pemberitahuan bulan tidak ditemukan
 │   │   ├── wishlist-milestone.ts     # Deteksi setoran melewati 50% / lunas untuk confetti
-│   │   ├── savings-snapshots.ts      # Pencatatan snapshot saldo tabungan
+│   │   ├── savings-snapshots.ts      # Pencatatan snapshot saldo 3 kantong (`getActiveWishlistSavingsSum`, `clock_timestamp()` WIB)
 │   │   ├── offline-transaction-queue.ts # Antrean transaksi offline per akun (localStorage) + status `cancelled` eksplisit & `neverSent`
 │   │   ├── row-locks.ts              # Penguncian baris users, months, budget_categories & savings_account dalam transaksi DB
 │   │   ├── revalidate.ts             # Fase R10: revalidateDashboardRoutes terpusat 5 rute

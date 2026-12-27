@@ -1,6 +1,6 @@
 # PLANWISHLISTWEALTH — Dana Wishlist Tetap di Total Simpanan Hingga Ditandai Terbeli
 
-> **Status:** IMPLEMENTED — AWAITING APPROVAL (2026-12-27 21:19 WIB; commit awal `01ed713`, kode selesai pada `76d535f`, menunggu review akhir & persetujuan Kenzo)
+> **Status:** COMPLETED ✅ — Approved by Kenzo (2026-12-27 21:51 WIB; commit implementasi `d3a4481..53c79fc`; K2 data produksi menunggu keputusan terpisah)
 > **Goal:** Dana yang disisihkan ke wishlist (`is_purchased = false`) tetap dihitung sebagai bagian dari **Total Simpanan** dan **Grafik Tren Simpanan**, tidak berkurang saat alokasi/tarik/hapus wishlist belum dibeli, dan baru berkurang tepat ketika pengguna menekan **"Tandai Terbeli"**.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-27)
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
@@ -89,7 +89,7 @@ flowchart TD
 
 ## 3. Rincian Fase & Checklist Eksekusi
 
-### [ ] Preflight
+### [x] Preflight
 > Delegasi: tidak
 
 - [x] `git status --short` bersih pada berkas yang dipegang plan; catat commit awal (`01ed713`).
@@ -97,7 +97,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 1 — Kontrak, Snapshot Engine & Query 3-Kantong
+### [x] Fase 1 — Kontrak, Snapshot Engine & Query 3-Kantong
 > Delegasi: tidak
 
 ```ts
@@ -135,7 +135,7 @@ interface WealthSnapshotPoint {
 
 ---
 
-### [ ] Fase 2 — Mutasi Wishlist & Snapshot Purchased
+### [x] Fase 2 — Mutasi Wishlist & Snapshot Purchased
 > Delegasi: worker
 
 - [x] Test dulu (`src/actions/__tests__/wishlist-wealth.integration.test.ts` & pembaruan No 44 di `money-integrity.integration.test.ts`):
@@ -158,7 +158,7 @@ interface WealthSnapshotPoint {
 
 ---
 
-### [ ] Fase 3 — UI Kartu `WealthHeroCard` & Tooltip Grafik
+### [x] Fase 3 — UI Kartu `WealthHeroCard` & Tooltip Grafik
 > Delegasi: worker
 
 - [x] Perbarui `src/components/features/dashboard/WealthHeroCard.tsx`:
@@ -174,7 +174,7 @@ interface WealthSnapshotPoint {
 
 ---
 
-### [ ] Fase 4 — Penutupan, Review Silang & Opsi K2 Produksi
+### [x] Fase 4 — Penutupan, Review Silang & Opsi K2 Produksi
 > Delegasi: review silang
 
 - [x] Hitung ulang besar diff (`01ed713..43933d0`: 16 file, +1.032/-94 baris), lalu jalankan 2 reviewer paralel (Reviewer A: F1+F2; Reviewer B: F3). Perbaiki temuan valid dengan commit `fix:` (`76d535f`).
@@ -199,10 +199,10 @@ interface WealthSnapshotPoint {
 
 ## 5. Definition of Done
 
-- [ ] Mengalokasi, menarik, atau menghapus wishlist yang belum dibeli **tidak mengubah** angka "Total simpanan Anda saat ini" maupun garis `totalWealth` di grafik (`deltaAmount = 0`).
-- [ ] Menekan **"Tandai Terbeli"** menurunkan "Total simpanan Anda saat ini" & grafik sebesar `savedAmount` tepat sekali (`sourceEvent: "wishlist_purchased"`), idempoten saat diklik ulang.
-- [ ] `WealthHeroCard` dan tooltip `WealthTrajectoryChart` menampilkan 3 kantong (*Tabungan Bebas*, *Dana Darurat*, *Dana Impian*) yang jumlahnya persis sama dengan *Total Simpanan*.
-- [ ] Typecheck, lint (0 warning baru), unit test, seluruh integration test di `kenzo_test`, build produksi, dan audit Tailwind v4 PASS.
+- [x] Mengalokasi, menarik, atau menghapus wishlist yang belum dibeli **tidak mengubah** angka "Total simpanan Anda saat ini" maupun garis `totalWealth` di grafik (`deltaAmount = 0`).
+- [x] Menekan **"Tandai Terbeli"** menurunkan "Total simpanan Anda saat ini" & grafik sebesar `savedAmount` tepat sekali (`sourceEvent: "wishlist_purchased"`), idempoten saat diklik ulang.
+- [x] `WealthHeroCard` dan tooltip `WealthTrajectoryChart` menampilkan 3 kantong (*Tabungan Bebas*, *Dana Darurat*, *Dana Impian*) yang jumlahnya persis sama dengan *Total Simpanan*.
+- [x] Typecheck, lint (0 warning baru), unit test, seluruh integration test di `kenzo_test`, build produksi, dan audit Tailwind v4 PASS.
 
 ---
 
@@ -216,4 +216,5 @@ interface WealthSnapshotPoint {
 | F3 UI Kartu & Grafik | Worker B, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `2f2003a` | typecheck PASS, lint 0 error / 43 warning, unit 343 pass / 137 skip / 0 fail, audit Tailwind v4 PASS |
 | F1/F2 Fix `clock_timestamp()` + Uji Integrasi Terarah | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `43933d0` | typecheck PASS, lint 0 error / 43 warning, 4 suite `kenzo_test` (`wishlist-wealth`, `money-integrity`, `savings-idempotency`, `income-wishlist-idempotency`): 60 pass / 0 fail |
 | F4 Review Silang (2 Reviewer Paralel) & Fix | Lead + Reviewer A & B, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `76d535f` | typecheck PASS, lint 0 error / 42 warning, unit 481 test / 0 fail, build PASS, Tailwind v4 0 temuan, 13 suite `kenzo_test` 126/126 PASS (125 pass + 1 `ETIMEDOUT` diulang 16/16 pass) |
-| F4 Penutupan Dokumen & Preview K2 | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit docs)* | `.agents/rules/financial-domain.md` §5, `.changelog/2026-12-27_wishlist_wealth.md`, `laporan.md`, `PLANWISHLISTWEALTH.md` (`IMPLEMENTED — AWAITING APPROVAL`); K2 read-only preview siap |
+| F4 Penutupan Dokumen & Preview K2 | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `53c79fc` | `.agents/rules/financial-domain.md` §5, `.changelog/2026-12-27_wishlist_wealth.md`, `laporan.md`, `PLANWISHLISTWEALTH.md` (`IMPLEMENTED — AWAITING APPROVAL`); K2 read-only preview siap |
+| Persetujuan Akhir | Approved by Kenzo (2026-12-27 21:51 WIB) | *(commit manual Ken)* | Checklist plan, changelog, `laporan.md`, dan `docs/PROJECT-STRUCTURE.md` disinkronkan; K2 menunggu keputusan terpisah |
