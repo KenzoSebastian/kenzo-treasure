@@ -91,6 +91,9 @@ export async function recordSavingsSnapshot(
   const totalBalance = freeSavings + emergencyFund + wishlistSavings;
   const snapshotDate = params.snapshotDate || getJakartaToday();
 
+  // Pakai `clock_timestamp()` (bukan `DEFAULT now()`/`transaction_timestamp()`) agar urutan
+  // `created_at` selalu mengikuti waktu eksekusi INSERT di bawah `lockSavingsAccount`,
+  // bukan waktu `BEGIN` transaksi yang bisa terbalik saat dua mutasi paralel antre kunci.
   const [inserted] = await txOrDb
     .insert(savingsSnapshots)
     .values({
@@ -102,6 +105,7 @@ export async function recordSavingsSnapshot(
       totalBalance,
       deltaAmount: params.deltaAmount ?? 0,
       sourceEvent: params.sourceEvent,
+      createdAt: sql`clock_timestamp()`,
     })
     .returning();
 
