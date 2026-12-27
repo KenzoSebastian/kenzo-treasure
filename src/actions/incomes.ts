@@ -167,6 +167,25 @@ async function validateIncomeDate(
     : describeCycleDateError(date, month.name, cycle);
 }
 
+/**
+ * Memastikan baris pemasukan yang sudah tersimpan dengan `clientId` yang sama benar-benar
+ * berasal dari kiriman ulang permintaan yang identik (bukan akun, bulan, atau isian lain).
+ */
+function isMatchingIncomeReplay(
+  existing: Income,
+  userId: string,
+  data: CreateIncomeInput
+): boolean {
+  return (
+    existing.userId === userId &&
+    existing.monthId === data.monthId &&
+    existing.amount === data.amount &&
+    existing.isBaseSalary === data.isBaseSalary &&
+    existing.source.trim() === data.source &&
+    existing.date === data.date
+  );
+}
+
 /* ══════════════════════════════════════════════════════════════════════════════
    1. SERVER ACTION: addIncome
    ══════════════════════════════════════════════════════════════════════════════ */
@@ -247,8 +266,25 @@ export async function addIncome(
       return { success: false, error: dateError, fieldErrors: { date: [dateError] } };
     }
 
-    const newIncome = await db.transaction(async (tx) => {
+    const { income: newIncome, isReplay } = await db.transaction(async (tx) => {
       await lockOpenMonthForUpdate(tx, parsed.data.monthId, userId);
+
+      // B7 + R4: cek idempotensi `clientId` setelah bulan terkunci `FOR UPDATE` dan SEBELUM
+      // validasi gaji pokok ganda, supaya kiriman ulang (termasuk gaji pokok) dibalas replay.
+      if (parsed.data.clientId) {
+        const [existing] = await tx
+          .select()
+          .from(incomes)
+          .where(eq(incomes.id, parsed.data.clientId))
+          .limit(1);
+
+        if (existing) {
+          if (!isMatchingIncomeReplay(existing, userId, parsed.data)) {
+            throw new Error("CLIENT_ID_CONFLICT");
+          }
+          return { income: existing, isReplay: true as const };
+        }
+      }
 
       // Audit No 19: cek "sudah ada gaji pokok" di bawah kunci bulan `FOR UPDATE` (bukan
       // `lockOpenMonth`/`FOR SHARE` yang tidak saling menahan antar-permintaan), sehingga
@@ -275,6 +311,7 @@ export async function addIncome(
       const [inserted] = await tx
         .insert(incomes)
         .values({
+          ...(parsed.data.clientId ? { id: parsed.data.clientId } : {}),
           monthId: parsed.data.monthId,
           userId,
           source: parsed.data.source,
@@ -282,8 +319,29 @@ export async function addIncome(
           date: parsed.data.date,
           isBaseSalary: parsed.data.isBaseSalary,
         })
+        .onConflictDoNothing({ target: incomes.id })
         .returning();
-      return inserted;
+
+      if (!inserted) {
+        // Konflik PK saat dua permintaan ber-`clientId` sama menyentuh bulan/akun berbeda serentak.
+        if (parsed.data.clientId) {
+          const [existingAfterConflict] = await tx
+            .select()
+            .from(incomes)
+            .where(eq(incomes.id, parsed.data.clientId))
+            .limit(1);
+
+          if (
+            existingAfterConflict &&
+            isMatchingIncomeReplay(existingAfterConflict, userId, parsed.data)
+          ) {
+            return { income: existingAfterConflict, isReplay: true as const };
+          }
+        }
+        throw new Error("CLIENT_ID_CONFLICT");
+      }
+
+      return { income: inserted, isReplay: false as const };
     });
 
     revalidateDashboardRoutes();
@@ -291,8 +349,15 @@ export async function addIncome(
     return {
       success: true,
       data: newIncome,
+      ...(isReplay ? { isReplay: true } : {}),
     };
   } catch (error) {
+    if (error instanceof Error && error.message === "CLIENT_ID_CONFLICT") {
+      return {
+        success: false,
+        error: "ID pengiriman pemasukan tidak valid atau sudah digunakan.",
+      };
+    }
     if (error instanceof Error && error.message === "MONTH_CLOSED") {
       return {
         success: false,

@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/dialog";
 import { DatePicker } from "@/components/common/DatePicker";
 import { runWithActionToast } from "@/lib/action-toast";
+import { createRequestIdKeeper } from "@/lib/request-id";
 import {
   formatRupiah,
   parseRupiah,
@@ -86,6 +87,7 @@ export function IncomeSection({
     amount?: string;
   }>({});
   const [isPending, startTransition] = React.useTransition();
+  const requestIdKeeperRef = React.useRef(createRequestIdKeeper());
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const [incomeToDelete, setIncomeToDelete] = React.useState<{
     id: string;
@@ -123,7 +125,7 @@ export function IncomeSection({
 
   const handleAddFreelance = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!monthId) return;
+    if (!monthId || isPending) return;
 
     const trimmedSource = source.trim();
     const numericAmount = parseRupiah(amountRaw);
@@ -141,17 +143,28 @@ export function IncomeSection({
       return;
     }
 
+    const isBaseSalary = false;
+    const signature = JSON.stringify([
+      monthId,
+      trimmedSource,
+      numericAmount,
+      date,
+      isBaseSalary,
+    ]);
+    const clientId = requestIdKeeperRef.current.idFor(signature);
+
     setFieldErrors({});
     startTransition(async () => {
       const res = await runWithActionToast({
         loading: "Menyimpan pemasukan…",
         run: () =>
           addIncome({
+            clientId,
             monthId,
             source: trimmedSource,
             amount: numericAmount,
             date,
-            isBaseSalary: false,
+            isBaseSalary,
           }),
         success: () => ({
           type: "success",
@@ -169,6 +182,7 @@ export function IncomeSection({
         return;
       }
 
+      requestIdKeeperRef.current.confirm();
       setSource("");
       setAmountRaw("");
       setOpenModal(false);

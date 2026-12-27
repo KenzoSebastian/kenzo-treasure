@@ -213,12 +213,12 @@ function cancelClientTransaction(
 ### [ ] Fase 5 — Pemasukan & Barang Impian (B7, sebagian B8)
 > Delegasi: worker
 
-- [ ] Test dulu: kirim ulang tambah pemasukan, alokasi, dan tarik dengan ID sama; alokasi yang tepat memenuhi target lalu dikirim ulang; R4.
-- [ ] `addIncome` menerima `clientId` sebagai ID baris `incomes`, dicek setelah bulan dikunci.
-- [ ] `allocateSavings` dan `withdrawFromWishlist` menerima `requestId` sebagai ID baris `wishlist_allocations`, dicek setelah barang dikunci dan sebelum validasi "sudah terbeli", "sudah terpenuhi", dan saldo.
-- [ ] `markWishlistAsPurchased`: riwayat alokasi dibaca di dalam transaksi (B8).
-- [ ] `IncomeSection.tsx` dan `AllocateWishlistDrawer.tsx` memakai `createRequestIdKeeper`. Confetti tidak muncul untuk jawaban `isReplay`.
-- [ ] Verifikasi: typecheck, lint, unit test. Integration dijalankan lead.
+- [x] Test dulu: kirim ulang tambah pemasukan, alokasi, dan tarik dengan ID sama; alokasi yang tepat memenuhi target lalu dikirim ulang; R4.
+- [x] `addIncome` menerima `clientId` sebagai ID baris `incomes`, dicek setelah bulan dikunci.
+- [x] `allocateSavings` dan `withdrawFromWishlist` menerima `requestId` sebagai ID baris `wishlist_allocations`, dicek setelah barang dikunci dan sebelum validasi "sudah terbeli", "sudah terpenuhi", dan saldo.
+- [x] `markWishlistAsPurchased`: riwayat alokasi dibaca di dalam transaksi (B8).
+- [x] `IncomeSection.tsx` dan `AllocateWishlistDrawer.tsx` memakai `createRequestIdKeeper`. Confetti tidak muncul untuk jawaban `isReplay`.
+- [x] Verifikasi: typecheck, lint, unit test. Integration dijalankan lead.
 
 ---
 
@@ -264,4 +264,5 @@ function cancelClientTransaction(
 | F1 Fondasi anti-dobel | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `089b35f` | typecheck PASS, lint 0 error / 44 warning, unit 421 pass / 0 fail |
 | F2 Antrean offline & Batal | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `91ff730` | typecheck PASS, lint 0 error / 44 warning, unit 432 pass / 0 fail, build PASS, integration 8 pass / 0 fail (`kenzo_test`), K6 read-only 2 baris |
 | F3 Dana Darurat & baca setelah simpan | Worker A, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `8c1027d` | typecheck PASS, lint 0 error / 44 warning, unit PASS; integration dijalankan Lead sesudah Gelombang 2 |
-| F4 Bayar cicilan | Worker B, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit F4)* | typecheck PASS, lint 0 error / 44 warning, unit PASS; integration dijalankan Lead sesudah Gelombang 2 |
+| F4 Bayar cicilan | Worker B, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `1d79345` | typecheck PASS, lint 0 error / 44 warning, unit PASS; integration dijalankan Lead sesudah Gelombang 2 |
+| F5 Pemasukan & barang impian | Worker C, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit F5)* | typecheck PASS, lint 0 error / 44 warning, unit PASS; integration dijalankan Lead sesudah Gelombang 2 |

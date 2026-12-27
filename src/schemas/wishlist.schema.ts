@@ -74,6 +74,14 @@ export const updateWishlistSchema = z.object({
  * Validasi mutasi setor atau tarik dana tabungan impian (Sinking Fund Ledger).
  */
 export const allocateWishlistSchema = z.object({
+  /**
+   * ID pengiriman yang dibuat perangkat. Pengiriman ulang dengan ID yang sama
+   * tidak memindahkan dana atau mencatat mutasi alokasi dua kali.
+   */
+  requestId: z
+    .string()
+    .uuid({ message: "Format ID pengiriman alokasi tidak valid" })
+    .optional(),
   wishlistId: z
     .string({ message: "ID wishlist wajib diisi" })
     .uuid({ message: "Format ID wishlist tidak valid" }),

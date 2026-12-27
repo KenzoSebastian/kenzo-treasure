@@ -43,6 +43,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { SlidingSegmentedControl } from "@/components/common/SlidingSegmentedControl";
 import { runWithActionToast } from "@/lib/action-toast";
+import { createRequestIdKeeper } from "@/lib/request-id";
 import { formatRupiah, parseRupiah } from "@/lib/financial-calculations";
 import { getWishlistMilestoneCrossing } from "@/lib/wishlist-milestone";
 import { allocateSavings, withdrawFromWishlist } from "@/actions/wishlists";
@@ -83,6 +84,7 @@ export function AllocateWishlistDrawer({
   const [note, setNote] = React.useState("");
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [isPending, startTransition] = React.useTransition();
+  const requestIdKeeperRef = React.useRef(createRequestIdKeeper());
 
   const remainingNeeded = Math.max(
     0,
@@ -119,6 +121,7 @@ export function AllocateWishlistDrawer({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPending) return;
     if (wishlist.id.startsWith("preview-")) {
       setErrorMsg(
         "Buat barang impian terlebih dahulu untuk mulai mengalokasikan dana."
@@ -153,6 +156,15 @@ export function AllocateWishlistDrawer({
       return;
     }
 
+    const trimmedNote = note.trim();
+    const signature = JSON.stringify([
+      mode,
+      wishlist.id,
+      numericAmount,
+      trimmedNote,
+    ]);
+    const requestId = requestIdKeeperRef.current.idFor(signature);
+
     setErrorMsg(null);
     startTransition(async () => {
       if (mode === "allocate") {
@@ -172,10 +184,11 @@ export function AllocateWishlistDrawer({
           loading: "Mengalokasikan dana…",
           run: () =>
             allocateSavings({
+              requestId,
               wishlistId: wishlist.id,
               amount: numericAmount,
               direction: "deposit",
-              notes: note.trim() || "Alokasi Sinking Fund",
+              notes: trimmedNote || "Alokasi Sinking Fund",
             }),
           success: (data) => {
             const milestone = resolveMilestone(data);
@@ -204,16 +217,19 @@ export function AllocateWishlistDrawer({
           return;
         }
 
-        if (resolveMilestone(res.data)) fireCelebrationConfetti();
+        if (!res.isReplay && resolveMilestone(res.data)) {
+          fireCelebrationConfetti();
+        }
       } else {
         const res = await runWithActionToast({
           loading: "Mengembalikan dana…",
           run: () =>
-            withdrawFromWishlist(
-              wishlist.id,
-              numericAmount,
-              note.trim() || "Tarik balik ke Tabungan Bebas"
-            ),
+            withdrawFromWishlist({
+              requestId,
+              wishlistId: wishlist.id,
+              amount: numericAmount,
+              notes: trimmedNote || "Tarik balik ke Tabungan Bebas",
+            }),
           success: () => ({
             type: "success",
             title: `${formatRupiah(numericAmount)} dikembalikan ke Saldo Tabungan Bebas`,
@@ -227,6 +243,7 @@ export function AllocateWishlistDrawer({
         }
       }
 
+      requestIdKeeperRef.current.confirm();
       setAmountRaw("");
       setNote("");
       setOpen(false);

@@ -18,6 +18,14 @@ import { MAX_RUPIAH_AMOUNT, MAX_RUPIAH_MESSAGE } from "./money";
  * Validasi pembuatan pemasukan baru.
  */
 export const createIncomeSchema = z.object({
+  /**
+   * ID pemasukan yang dibuat perangkat. Pengiriman ulang dengan ID yang sama
+   * (respons terputus, klik ganda) tidak mencatat pemasukan kedua.
+   */
+  clientId: z
+    .string()
+    .uuid({ message: "Format ID pengiriman pemasukan tidak valid" })
+    .optional(),
   monthId: z
     .string({ message: "ID bulan wajib diisi" })
     .uuid({ message: "Format ID bulan tidak valid" }),

@@ -40,6 +40,67 @@ import type { ActionResponse, WishlistWithProgress } from "@/types";
 
 export { getWishlists };
 
+type WishlistTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+type WithdrawWishlistInput = Omit<AllocateWishlistInput, "direction"> & {
+  direction?: "withdraw";
+};
+
+async function getWishlistAllocationsTx(
+  tx: WishlistTx,
+  wishlistId: string,
+  userId: string
+) {
+  return tx
+    .select()
+    .from(wishlistAllocations)
+    .where(
+      and(
+        eq(wishlistAllocations.wishlistId, wishlistId),
+        eq(wishlistAllocations.userId, userId)
+      )
+    )
+    .orderBy(desc(wishlistAllocations.createdAt));
+}
+
+/**
+ * Mengecek apakah `requestId` sudah pernah tersimpan di `wishlist_allocations` (1 lookup PK).
+ * - Belum ada → `false` (lanjutkan mutasi baru).
+ * - Sudah ada dan cocok (akun, wishlist, arah & nominal bertanda) → `true` (replay).
+ * - Sudah ada tapi tidak cocok → lempar `REQUEST_ID_CONFLICT`.
+ */
+async function checkAllocationReplayTx(
+  tx: WishlistTx,
+  params: {
+    requestId: string;
+    userId: string;
+    wishlistId: string;
+    expectedSignedAmount: number;
+  }
+): Promise<boolean> {
+  const [existing] = await tx
+    .select({
+      userId: wishlistAllocations.userId,
+      wishlistId: wishlistAllocations.wishlistId,
+      amount: wishlistAllocations.amount,
+    })
+    .from(wishlistAllocations)
+    .where(eq(wishlistAllocations.id, params.requestId))
+    .limit(1);
+
+  if (!existing) return false;
+
+  if (
+    existing.userId !== params.userId ||
+    existing.wishlistId !== params.wishlistId ||
+    existing.amount !== params.expectedSignedAmount
+  ) {
+    throw new Error("REQUEST_ID_CONFLICT");
+  }
+
+  return true;
+}
+
 /* ══════════════════════════════════════════════════════════════════════════════
    1. SERVER ACTION: createWishlist
    ══════════════════════════════════════════════════════════════════════════════ */
@@ -107,20 +168,29 @@ export async function createWishlist(
  */
 export async function allocateSavings(
   inputOrWishlistId: string | AllocateWishlistInput,
-  amountArg?: number,
+  amountOrUserId?: number | string,
   notesArg?: string | null,
-  explicitUserId?: string
+  explicitUserId?: string,
+  requestIdArg?: string
 ): Promise<ActionResponse<WishlistWithProgress>> {
   try {
     const rawPayload =
       typeof inputOrWishlistId === "string"
         ? {
             wishlistId: inputOrWishlistId,
-            amount: amountArg,
+            amount:
+              typeof amountOrUserId === "number" ? amountOrUserId : undefined,
             direction: "deposit" as const,
             notes: notesArg ?? null,
+            requestId: requestIdArg,
           }
         : inputOrWishlistId;
+    const targetUserId =
+      typeof inputOrWishlistId === "string"
+        ? explicitUserId
+        : typeof amountOrUserId === "string"
+          ? amountOrUserId
+          : explicitUserId;
 
     const parsed = allocateWishlistSchema.safeParse(rawPayload);
     if (!parsed.success) {
@@ -134,14 +204,17 @@ export async function allocateSavings(
 
     if (parsed.data.direction === "withdraw") {
       return withdrawFromWishlist(
-        parsed.data.wishlistId,
-        parsed.data.amount,
-        parsed.data.notes ?? undefined,
-        explicitUserId
+        {
+          wishlistId: parsed.data.wishlistId,
+          amount: parsed.data.amount,
+          notes: parsed.data.notes ?? null,
+          requestId: parsed.data.requestId,
+        },
+        targetUserId
       );
     }
 
-    const userId = await resolveAuthenticatedUserId(explicitUserId);
+    const userId = await resolveAuthenticatedUserId(targetUserId);
     if (!userId) {
       return {
         success: false,
@@ -149,7 +222,7 @@ export async function allocateSavings(
       };
     }
 
-    const { wishlistId, amount, notes } = parsed.data;
+    const { wishlistId, amount, notes, requestId } = parsed.data;
 
     const result = await db.transaction(async (tx) => {
       const [targetWishlist] = await tx
@@ -160,6 +233,28 @@ export async function allocateSavings(
 
       if (!targetWishlist) {
         throw new Error("WISHLIST_NOT_FOUND");
+      }
+
+      // B7 + R4: cek idempotensi setelah baris wishlist terkunci dan SEBELUM validasi
+      // status terbeli, batas target, dan kecukupan saldo tabungan bebas.
+      if (
+        requestId &&
+        (await checkAllocationReplayTx(tx, {
+          requestId,
+          userId,
+          wishlistId,
+          expectedSignedAmount: amount,
+        }))
+      ) {
+        const allocations = await getWishlistAllocationsTx(
+          tx,
+          wishlistId,
+          userId
+        );
+        return {
+          wishlist: enrichWishlist(targetWishlist, allocations),
+          isReplay: true as const,
+        };
       }
 
       // Invarian SC-07: Hard freeze barang impian yang sudah terbeli
@@ -216,34 +311,49 @@ export async function allocateSavings(
         .returning();
 
       // 3. Catat riwayat di wishlist_allocations (+)
-      await tx.insert(wishlistAllocations).values({
+      const [insertedAllocation] = await tx
+        .insert(wishlistAllocations)
+        .values({
+          ...(requestId ? { id: requestId } : {}),
+          wishlistId,
+          userId,
+          amount,
+          notes: notes || "Setoran alokasi dari tabungan bebas",
+        })
+        .onConflictDoNothing({ target: wishlistAllocations.id })
+        .returning({ id: wishlistAllocations.id });
+
+      if (!insertedAllocation) {
+        // Konflik PK lintas-wishlist/lintas-akun serentak → rollback seluruh mutasi saldo.
+        throw new Error("REQUEST_ID_CONFLICT");
+      }
+
+      const allocations = await getWishlistAllocationsTx(
+        tx,
         wishlistId,
-        userId,
-        amount,
-        notes: notes || "Setoran alokasi dari tabungan bebas",
-      });
+        userId
+      );
 
-      const allocations = await tx
-        .select()
-        .from(wishlistAllocations)
-        .where(
-          and(
-            eq(wishlistAllocations.wishlistId, wishlistId),
-            eq(wishlistAllocations.userId, userId)
-          )
-        )
-        .orderBy(desc(wishlistAllocations.createdAt));
-
-      return enrichWishlist(updatedWishlist, allocations);
+      return {
+        wishlist: enrichWishlist(updatedWishlist, allocations),
+        isReplay: false as const,
+      };
     });
 
     revalidateDashboardRoutes();
 
     return {
       success: true,
-      data: result,
+      data: result.wishlist,
+      ...(result.isReplay ? { isReplay: true } : {}),
     };
   } catch (err) {
+    if (err instanceof Error && err.message === "REQUEST_ID_CONFLICT") {
+      return {
+        success: false,
+        error: "ID pengiriman alokasi tidak valid atau sudah digunakan.",
+      };
+    }
     if (err instanceof Error && err.message === "WISHLIST_NOT_FOUND") {
       return {
         success: false,
@@ -293,18 +403,35 @@ export async function allocateSavings(
  * Menarik kembali dana dari Wishlist ke Saldo Tabungan Bebas (`savings_account.balance`).
  */
 export async function withdrawFromWishlist(
-  wishlistId: string,
-  amount: number,
-  notes?: string,
-  explicitUserId?: string
+  inputOrWishlistId: string | WithdrawWishlistInput,
+  amountOrUserId?: number | string,
+  notesArg?: string | null,
+  explicitUserId?: string,
+  requestIdArg?: string
 ): Promise<ActionResponse<WishlistWithProgress>> {
   try {
-    const parsed = allocateWishlistSchema.safeParse({
-      wishlistId,
-      amount,
-      direction: "withdraw",
-      notes: notes ?? null,
-    });
+    const rawPayload =
+      typeof inputOrWishlistId === "string"
+        ? {
+            wishlistId: inputOrWishlistId,
+            amount:
+              typeof amountOrUserId === "number" ? amountOrUserId : undefined,
+            direction: "withdraw" as const,
+            notes: notesArg ?? null,
+            requestId: requestIdArg,
+          }
+        : {
+            ...inputOrWishlistId,
+            direction: "withdraw" as const,
+          };
+    const targetUserId =
+      typeof inputOrWishlistId === "string"
+        ? explicitUserId
+        : typeof amountOrUserId === "string"
+          ? amountOrUserId
+          : explicitUserId;
+
+    const parsed = allocateWishlistSchema.safeParse(rawPayload);
 
     if (!parsed.success) {
       return {
@@ -316,7 +443,7 @@ export async function withdrawFromWishlist(
       };
     }
 
-    const userId = await resolveAuthenticatedUserId(explicitUserId);
+    const userId = await resolveAuthenticatedUserId(targetUserId);
     if (!userId) {
       return {
         success: false,
@@ -324,20 +451,39 @@ export async function withdrawFromWishlist(
       };
     }
 
+    const { wishlistId, amount, notes, requestId } = parsed.data;
+
     const result = await db.transaction(async (tx) => {
       const [targetWishlist] = await tx
         .select()
         .from(wishlists)
-        .where(
-          and(
-            eq(wishlists.id, parsed.data.wishlistId),
-            eq(wishlists.userId, userId)
-          )
-        )
+        .where(and(eq(wishlists.id, wishlistId), eq(wishlists.userId, userId)))
         .for("update");
 
       if (!targetWishlist) {
         throw new Error("WISHLIST_NOT_FOUND");
+      }
+
+      // B7 + R4: cek idempotensi setelah baris wishlist terkunci dan SEBELUM validasi
+      // status terbeli dan kecukupan `savedAmount` (termasuk saat saldo wishlist sudah 0).
+      if (
+        requestId &&
+        (await checkAllocationReplayTx(tx, {
+          requestId,
+          userId,
+          wishlistId,
+          expectedSignedAmount: -amount,
+        }))
+      ) {
+        const allocations = await getWishlistAllocationsTx(
+          tx,
+          wishlistId,
+          userId
+        );
+        return {
+          wishlist: enrichWishlist(targetWishlist, allocations),
+          isReplay: true as const,
+        };
       }
 
       // Invarian SC-07: Hard freeze barang impian yang sudah terbeli (anti-penciptaan uang fiktif)
@@ -345,7 +491,7 @@ export async function withdrawFromWishlist(
         throw new Error("WISHLIST_ALREADY_PURCHASED");
       }
 
-      if (targetWishlist.savedAmount < parsed.data.amount) {
+      if (targetWishlist.savedAmount < amount) {
         throw new Error("INSUFFICIENT_WISHLIST_BALANCE");
       }
 
@@ -355,14 +501,14 @@ export async function withdrawFromWishlist(
       const [updatedWishlist] = await tx
         .update(wishlists)
         .set({
-          savedAmount: targetWishlist.savedAmount - parsed.data.amount,
+          savedAmount: targetWishlist.savedAmount - amount,
           updatedAt: new Date(),
         })
-        .where(eq(wishlists.id, parsed.data.wishlistId))
+        .where(eq(wishlists.id, wishlistId))
         .returning();
 
       // 2. Kembalikan ke saldo tabungan bebas
-      const newFreeBalance = savingsRow.balance + parsed.data.amount;
+      const newFreeBalance = savingsRow.balance + amount;
       const currentEmergency = savingsRow.emergencyFundBalance;
 
       await tx
@@ -377,39 +523,54 @@ export async function withdrawFromWishlist(
         userId,
         freeSavingsBalance: newFreeBalance,
         emergencyFundBalance: currentEmergency,
-        deltaAmount: parsed.data.amount,
+        deltaAmount: amount,
         sourceEvent: "wishlist_withdraw",
       });
 
       // 3. Catat entri negatif (-) di wishlist_allocations
-      await tx.insert(wishlistAllocations).values({
-        wishlistId: parsed.data.wishlistId,
-        userId,
-        amount: -parsed.data.amount,
-        notes: parsed.data.notes || "Penarikan kembali ke tabungan bebas",
-      });
+      const [insertedAllocation] = await tx
+        .insert(wishlistAllocations)
+        .values({
+          ...(requestId ? { id: requestId } : {}),
+          wishlistId,
+          userId,
+          amount: -amount,
+          notes: notes || "Penarikan kembali ke tabungan bebas",
+        })
+        .onConflictDoNothing({ target: wishlistAllocations.id })
+        .returning({ id: wishlistAllocations.id });
 
-      const allocations = await tx
-        .select()
-        .from(wishlistAllocations)
-        .where(
-          and(
-            eq(wishlistAllocations.wishlistId, parsed.data.wishlistId),
-            eq(wishlistAllocations.userId, userId)
-          )
-        )
-        .orderBy(desc(wishlistAllocations.createdAt));
+      if (!insertedAllocation) {
+        // Konflik PK lintas-wishlist/lintas-akun serentak → rollback seluruh mutasi saldo.
+        throw new Error("REQUEST_ID_CONFLICT");
+      }
 
-      return enrichWishlist(updatedWishlist, allocations);
+      const allocations = await getWishlistAllocationsTx(
+        tx,
+        wishlistId,
+        userId
+      );
+
+      return {
+        wishlist: enrichWishlist(updatedWishlist, allocations),
+        isReplay: false as const,
+      };
     });
 
     revalidateDashboardRoutes();
 
     return {
       success: true,
-      data: result,
+      data: result.wishlist,
+      ...(result.isReplay ? { isReplay: true } : {}),
     };
   } catch (err) {
+    if (err instanceof Error && err.message === "REQUEST_ID_CONFLICT") {
+      return {
+        success: false,
+        error: "ID pengiriman penarikan tidak valid atau sudah digunakan.",
+      };
+    }
     if (err instanceof Error && err.message === "WISHLIST_NOT_FOUND") {
       return {
         success: false,
@@ -472,7 +633,8 @@ export async function markWishlistAsPurchased(
     }
 
     // Dikunci agar penarikan dana bersamaan tidak mengosongkan barang yang sedang ditandai terbeli.
-    const updated = await db.transaction(async (tx) => {
+    // B8: riwayat alokasi dibaca di dalam transaksi agar tidak ada query baca ulang sesudah commit.
+    const result = await db.transaction(async (tx) => {
       const [targetWishlist] = await tx
         .select()
         .from(wishlists)
@@ -501,25 +663,20 @@ export async function markWishlistAsPurchased(
         .where(eq(wishlists.id, parsed.data.wishlistId))
         .returning();
 
-      return row;
-    });
+      const allocations = await getWishlistAllocationsTx(
+        tx,
+        parsed.data.wishlistId,
+        userId
+      );
 
-    const allocations = await db
-      .select()
-      .from(wishlistAllocations)
-      .where(
-        and(
-          eq(wishlistAllocations.wishlistId, parsed.data.wishlistId),
-          eq(wishlistAllocations.userId, userId)
-        )
-      )
-      .orderBy(desc(wishlistAllocations.createdAt));
+      return enrichWishlist(row, allocations);
+    });
 
     revalidateDashboardRoutes();
 
     return {
       success: true,
-      data: enrichWishlist(updated, allocations),
+      data: result,
     };
   } catch (err) {
     if (err instanceof Error && err.message === "WISHLIST_NOT_FOUND") {
