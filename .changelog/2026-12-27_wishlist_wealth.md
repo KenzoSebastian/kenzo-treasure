@@ -69,10 +69,10 @@ Melaksanakan seluruh fase `docs/plans/PLANWISHLISTWEALTH.md` (F1–F4) dalam mod
 
 ## Kendala & Tindak Lanjut Terpisah
 
-- **K2 (Gerbang Izin Produksi Terpisah):** Preview baca-saja DB produksi mengonfirmasi hanya 1 dari 4 baris `savings_snapshots` (`4194c647-f55e-45dc-adfe-5f390af4be1f`, `2026-12-11`, `wishlist_allocate`) yang masih menyimpan `total_balance = 18.750.000, delta_amount = -1.250.000` alih-alih `20.000.000, 0`. Tidak diubah otomatis; menunggu izin eksplisit Kenzo.
+- **K2 (Gerbang Izin Produksi Terpisah — Selesai `2026-12-27 21:59 WIB`):** Atas izin eksplisit Kenzo, 1 baris `savings_snapshots` (`4194c647-f55e-45dc-adfe-5f390af4be1f`, tanggal `2026-12-11`, `wishlist_allocate`, milik akun `testing`) pada DB produksi (`postgres`) telah diperbarui dalam transaksi terproteksi (`1 row updated`): `total_balance` `18.750.000` → `20.000.000` dan `delta_amount` `-1.250.000` → `0`. Akun utama (`Kenzo Sebastian`) memiliki 0 snapshot terdampak.
 
 ## Status
 
 `COMPLETED ✅ — Approved by Kenzo (2026-12-27 21:51 WIB)`
 
-- **Catatan Approval:** Implementasi kode dan seluruh checklist `PLANWISHLISTWEALTH` disetujui pada `2026-12-27 21:51 WIB` (`docs/PROJECT-STRUCTURE.md` ikut disinkronkan). Opsi **K2** (penyelarasan 1 baris snapshot historis di DB produksi) tetap terpisah menunggu konfirmasi akun & izin eksplisit Kenzo.
+- **Catatan Approval & K2:** Implementasi kode dan seluruh checklist `PLANWISHLISTWEALTH` disetujui pada `2026-12-27 21:51 WIB` (`docs/PROJECT-STRUCTURE.md` ikut disinkronkan). Eksekusi K2 pada 1 baris `savings_snapshots` akun `testing` selesai dengan izin eksplisit pada `2026-12-27 21:59 WIB`.

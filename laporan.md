@@ -42,14 +42,14 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 ## 📝 Log Checkpoint Terbaru (Maksimal 5 Checkpoint Aktif)
 
 ### Checkpoint 1: PLANWISHLISTWEALTH — Dana Wishlist Tetap di Total Simpanan Hingga Ditandai Terbeli (2026-12-27 21:19 WIB)
-- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-27 21:51 WIB)` (plan disetujui 2026-12-27; 6 commit lokal `d3a4481..53c79fc`, belum di-push; K2 data produksi menunggu keputusan terpisah)
+- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-27 21:51 WIB)` (plan disetujui 2026-12-27; 6 commit lokal `d3a4481..53c79fc`, belum di-push; K2 1 baris snapshot akun `testing` selesai `21:59 WIB`)
 - **Agent:** Antigravity (Lead + 2 worker paralel F2–F3 + 2 reviewer paralel read-only F4, semua `antigravity/gemini-4-neon` `thought_level: xhigh`)
 - **Capaian Utama:**
   1. **Total Simpanan 3 Kantong tanpa migrasi DB (F1–F2):** `totalVaultBalance` & `savings_snapshots.total_balance` kini menjumlah `Tabungan Bebas + Dana Darurat + Dana Impian Aktif` (`is_purchased = false`). Alokasi, tarik, dan hapus wishlist belum dibeli mencatat `deltaAmount: 0`, sedangkan `markWishlistAsPurchased` menurunkan Total Simpanan tepat sekali (`wishlist_purchased`, `deltaAmount: -savedAmount`, idempoten).
   2. **Tampilan 3 Kantong lintas halaman (F3 & perbaikan F4):** `WealthHeroCard`, `WealthChartCustomTooltip`, dan `/dashboard/vault` (`EmergencyVaultCard`) kini menampilkan 3 kantong (*Tabungan Bebas*, *Dana Darurat*, *Dana Impian*) yang menjumlah persis ke Total Simpanan, diselaraskan dengan `DashboardSkeleton`, `VaultSkeleton`, dan copy `WishlistPurchaseDialog`.
   3. **Review 2 reviewer paralel (`76d535f`):** perbaikan `clock_timestamp()` WIB, baseline `allSorted[0]` & `delta = 0` pada bucket kosong, 1 MVCC statement di `getSavingsAccount`, skip 2 query fallback di `getAllTimeframeSnapshots`, perbaikan `XAxis`/`YAxis`/`handleMouseMove`/aksesibilitas mobile grafik, dan kontras badge WCAG AA ≥ 4.5:1.
   4. **Verifikasi:** typecheck PASS, lint 0 error / 42 warning (-2 dari baseline), unit 481 test / 0 fail, build PASS, audit Tailwind v4 0 temuan (`font-mono = 0`), seluruh 13 suite integration `kenzo_test` **126/126 PASS**.
-- **Berikutnya:** commit dokumen approval dan push sendiri oleh Kenzo, serta keputusan terpisah K2 (1 baris `savings_snapshots` produksi).
+- **Berikutnya:** commit dokumen approval + K2 dan push sendiri oleh Kenzo.
 - **File Changelog:** [`2026-12-27_wishlist_wealth.md`](.changelog/2026-12-27_wishlist_wealth.md).
 
 ### Checkpoint 2: PLANINTEGRITASUANG — Antrean Offline Anti-Hapus, Batal Eksplisit & Idempotensi Mutasi Uang (2026-12-27 19:58 WIB)

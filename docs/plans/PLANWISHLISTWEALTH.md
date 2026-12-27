@@ -1,6 +1,6 @@
 # PLANWISHLISTWEALTH — Dana Wishlist Tetap di Total Simpanan Hingga Ditandai Terbeli
 
-> **Status:** COMPLETED ✅ — Approved by Kenzo (2026-12-27 21:51 WIB; commit implementasi `d3a4481..53c79fc`; K2 data produksi menunggu keputusan terpisah)
+> **Status:** COMPLETED ✅ — Approved by Kenzo (2026-12-27 21:51 WIB; commit implementasi `d3a4481..53c79fc`; K2 selesai dieksekusi dengan izin pada 2026-12-27 21:59 WIB)
 > **Goal:** Dana yang disisihkan ke wishlist (`is_purchased = false`) tetap dihitung sebagai bagian dari **Total Simpanan** dan **Grafik Tren Simpanan**, tidak berkurang saat alokasi/tarik/hapus wishlist belum dibeli, dan baru berkurang tepat ketika pengguna menekan **"Tandai Terbeli"**.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-27)
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
@@ -181,7 +181,7 @@ interface WealthSnapshotPoint {
 - [x] Verifikasi akhir: typecheck, lint (0 error, 42 warning), unit test (481 test / 0 fail), **seluruh** 13 suite integration test di `kenzo_test` (126/126 pass), production build, dan audit kanonikal Tailwind v4 + `font-mono` = 0.
 - [x] Perbarui `.agents/rules/financial-domain.md` §5 (mencatat bahwa dana wishlist aktif tetap bagian dari Total Simpanan hingga `is_purchased = true`, dan `markWishlistAsPurchased` mencatat snapshot pengeluaran kekayaan).
 - [x] Buat 1 entri `.changelog/2026-12-27_wishlist_wealth.md`, perbarui `laporan.md` (Rolling Window ≤ 5 checkpoint), ubah status plan ke `IMPLEMENTED — AWAITING APPROVAL`, dan sertakan checklist uji manual.
-- [ ] K2 (opsional, terpisah): tampilkan 4 baris `savings_snapshots` produksi (baca-saja) + rencana SQL update 1 kali + rollback untuk minta izin eksplisit Kenzo bila ingin merapikan titik grafik lama. *(Preview baca-saja sudah disajikan; eksekusi menunggu izin eksplisit Kenzo.)*
+- [x] K2 (opsional, terpisah): tampilkan 4 baris `savings_snapshots` produksi (baca-saja) + rencana SQL update 1 kali + rollback untuk minta izin eksplisit Kenzo bila ingin merapikan titik grafik lama. *(Dieksekusi atas izin eksplisit Kenzo `2026-12-27 21:59 WIB`: 1 baris `4194c647-f55e-45dc-adfe-5f390af4be1f` milik akun `testing` diperbarui dari `total_balance=18.750.000, delta_amount=-1.250.000` → `20.000.000, 0`.)*
 
 ---
 
@@ -217,4 +217,5 @@ interface WealthSnapshotPoint {
 | F1/F2 Fix `clock_timestamp()` + Uji Integrasi Terarah | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `43933d0` | typecheck PASS, lint 0 error / 43 warning, 4 suite `kenzo_test` (`wishlist-wealth`, `money-integrity`, `savings-idempotency`, `income-wishlist-idempotency`): 60 pass / 0 fail |
 | F4 Review Silang (2 Reviewer Paralel) & Fix | Lead + Reviewer A & B, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `76d535f` | typecheck PASS, lint 0 error / 42 warning, unit 481 test / 0 fail, build PASS, Tailwind v4 0 temuan, 13 suite `kenzo_test` 126/126 PASS (125 pass + 1 `ETIMEDOUT` diulang 16/16 pass) |
 | F4 Penutupan Dokumen & Preview K2 | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `53c79fc` | `.agents/rules/financial-domain.md` §5, `.changelog/2026-12-27_wishlist_wealth.md`, `laporan.md`, `PLANWISHLISTWEALTH.md` (`IMPLEMENTED — AWAITING APPROVAL`); K2 read-only preview siap |
-| Persetujuan Akhir | Approved by Kenzo (2026-12-27 21:51 WIB) | *(commit manual Ken)* | Checklist plan, changelog, `laporan.md`, dan `docs/PROJECT-STRUCTURE.md` disinkronkan; K2 menunggu keputusan terpisah |
+| Persetujuan Akhir | Approved by Kenzo (2026-12-27 21:51 WIB) | *(commit manual Ken)* | Checklist plan, changelog, `laporan.md`, dan `docs/PROJECT-STRUCTURE.md` disinkronkan |
+| K2 Penyelarasan 1 Baris Snapshot Produksi | Lead atas izin eksplisit Kenzo (2026-12-27 21:59 WIB) | - | `UPDATE savings_snapshots` (`4194c647-f55e-45dc-adfe-5f390af4be1f`, akun `testing`): tepat 1 baris terbarui (`18.750.000 / -1.250.000` → `20.000.000 / 0`) |
