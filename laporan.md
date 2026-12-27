@@ -42,14 +42,14 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 ## 📝 Log Checkpoint Terbaru (Maksimal 5 Checkpoint Aktif)
 
 ### Checkpoint 1: PLANINTEGRITASUANG — Antrean Offline Anti-Hapus, Batal Eksplisit & Idempotensi Mutasi Uang (2026-12-27 19:58 WIB)
-- **Status:** `IMPLEMENTED — AWAITING APPROVAL` (plan disetujui 2026-12-27; gate STOP F2 lulus; 6 commit kode lokal `089b35f`..`621026a` + docs penutupan, belum di-push)
+- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-27 20:06 WIB)` (plan disetujui 2026-12-27; gate STOP F2 lulus; 7 commit lokal `089b35f`..`f15ba9d`, belum di-push)
 - **Agent:** Antigravity (Lead + 3 worker paralel F3–F5 + 3 reviewer paralel read-only F6, semua `antigravity/gemini-4-neon` `thought_level: xhigh`)
 - **Capaian Utama:**
   1. **Antrean offline lintas tab & Batal eksplisit (B1–B3, R1/R2/R5):** status `cancelled` eksplisit + `neverSent` dihapus sebelum kirim + `cancelClientTransaction` (tombstone bila belum tiba, soft-delete + rekonsiliasi cicilan bila sudah ada), serta hitungan `"pembatalan menunggu server"` di banner.
   2. **Idempotensi menyeluruh tanpa migrasi DB (B4–B8, R3/R4):** `createRequestIdKeeper()` + toast K4 `"Sudah tercatat sebelumnya"` di pengeluaran, Dana Darurat, Tabungan Bebas, bayar cicilan reguler & Bayar Ekstra, pemasukan, dan alokasi/tarik barang impian; query baca ulang pasca-commit dihapus di tabungan (`buildVaultSummaryInTx`), `updateFinanceDefaults`, dan `markWishlistAsPurchased`.
   3. **Review 3 reviewer paralel & K6:** seluruh temuan valid diperbaiki (`621026a`), aturan baru dicatat di `.agents/rules/financial-domain.md` §7, 3 worktree sementara dibersihkan, dan K6 read-only produksi (2 baris < 1 menit) dilaporkan ke Kenzo.
   4. **Verifikasi:** typecheck PASS, lint 0 error / 44 warning, unit 466 pass / 0 fail, build PASS, audit Tailwind 0 temuan, seluruh integration `kenzo_test` **118 pass / 0 fail** (12 berkas).
-- **Berikutnya:** uji manual gabungan dan approval Kenzo, lalu push sendiri oleh Kenzo (dan muat ulang tab lama sesudah deploy).
+- **Berikutnya:** commit dokumen approval dan push sendiri oleh Kenzo (muat ulang tab lama sesudah deploy); backlog opsional: temuan form lama Reviewer C di `IncomeSection` & `AllocateWishlistDrawer`.
 - **File Changelog:** [`2026-12-27_integritas_uang.md`](.changelog/2026-12-27_integritas_uang.md).
 
 ### Checkpoint 2: PLANTOASTLOADING — Status "Menyimpan…" di Semua Form & Hapus Refresh Dobel (2026-12-25 22:09 WIB)

@@ -1,6 +1,6 @@
 # PLANTOASTLOADING — Status "Sedang Menyimpan" di Semua Form & Hapus Refresh Dobel
 
-> **Status:** IMPLEMENTED — AWAITING APPROVAL. Plan disetujui Ken 2026-12-25 21:52 WIB; F1 lulus gate STOP 21:56 WIB; F2–F6 selesai 22:09 WIB
+> **Status:** COMPLETED ✅ — Approved by Kenzo (2026-12-25 22:14 WIB). Plan disetujui Ken 2026-12-25 21:52 WIB; F1 lulus gate STOP 21:56 WIB; F2–F6 selesai 22:09 WIB
 > **Goal:** Begitu tombol simpan/hapus/bayar ditekan, toast "Menyimpan…" langsung muncul, lalu toast yang sama berubah jadi berhasil atau gagal, sehingga pengguna selalu tahu datanya masuk atau tidak. Halaman juga berhenti memuat ulang data dua kali setelah setiap simpan.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-25)
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
@@ -119,7 +119,7 @@ Path tanpa awalan berada di `src/components/features/`.
 
 ## 3. Rincian Fase & Checklist Eksekusi
 
-### [ ] Preflight
+### [x] Preflight
 > Delegasi: tidak
 
 - [x] `git status --short` bersih pada berkas yang dipegang plan; catat commit awal.
@@ -127,7 +127,7 @@ Path tanpa awalan berada di `src/components/features/`.
 
 ---
 
-### [ ] Fase 1 — Helper Toast & Form Transaksi (Grup A)
+### [x] Fase 1 — Helper Toast & Form Transaksi (Grup A)
 > Delegasi: tidak
 
 **Kontrak `src/lib/action-toast.ts`:**
@@ -180,7 +180,7 @@ function runWithActionToast<T>(options: {
 - [x] Verifikasi: typecheck, lint, unit test, build.
 - [x] Commit fase, lalu **STOP**: kirim checklist uji HP ke Ken.
 
-**Checklist uji Ken di gate STOP (Safari HP):**
+**Checklist uji Ken di gate STOP (Safari HP):** gate dinyatakan lulus oleh Ken 21:56 WIB, tanpa rincian per poin.
 
 - [ ] Catat pengeluaran: drawer menutup, toast "Menyimpan pengeluaran…" langsung muncul, lalu berubah jadi "Pengeluaran tersimpan" dan hilang sendiri setelah 5 detik.
 - [ ] Tekan **Batal** di toast itu: berubah jadi "Membatalkan pengeluaran…", lalu "Pengeluaran dibatalkan."
@@ -190,7 +190,7 @@ function runWithActionToast<T>(options: {
 
 ---
 
-### [ ] Fase 2 — Pemasukan, Pos Anggaran, Cicilan, Dana Darurat (12 aksi)
+### [x] Fase 2 — Pemasukan, Pos Anggaran, Cicilan, Dana Darurat (12 aksi)
 > Delegasi: worker
 
 Semua memakai `runWithActionToast`. Teks sukses tetap. Judul gagal memakai pola "<Benda> belum <selesai>" (misal "Pemasukan belum tersimpan") supaya tidak mengulang kalimat alasan dari server. `router.refresh()` belum disentuh (milik F5).
@@ -209,7 +209,7 @@ Semua memakai `runWithActionToast`. Teks sukses tetap. Judul gagal memakai pola 
 
 ---
 
-### [ ] Fase 3 — Barang Impian, Pengaturan, Bulan (13 aksi)
+### [x] Fase 3 — Barang Impian, Pengaturan, Bulan (13 aksi)
 > Delegasi: worker
 
 | Berkas | Aksi → teks loading | Saat gagal |
@@ -229,7 +229,7 @@ Semua memakai `runWithActionToast`. Teks sukses tetap. Judul gagal memakai pola 
 
 ---
 
-### [ ] Fase 4 — Login, Daftar, Logout, Onboarding (5 aksi)
+### [x] Fase 4 — Login, Daftar, Logout, Onboarding (5 aksi)
 > Delegasi: worker
 
 | Berkas | Aksi → teks loading | Saat gagal |
@@ -246,7 +246,7 @@ Semua memakai `runWithActionToast`. Teks sukses tetap. Judul gagal memakai pola 
 
 ---
 
-### [ ] Fase 5 — Hapus 24 Refresh Dobel
+### [x] Fase 5 — Hapus 24 Refresh Dobel
 > Delegasi: tidak
 
 | Dihapus (24) | Jumlah |
@@ -274,7 +274,7 @@ Semua memakai `runWithActionToast`. Teks sukses tetap. Judul gagal memakai pola 
 
 ---
 
-### [ ] Fase 6 — Penutupan
+### [x] Fase 6 — Penutupan
 > Delegasi: review silang
 
 - [x] Hitung ulang `git diff --shortstat <commit-awal>..HEAD`, lalu jalankan reviewer A dan B paralel. Temuan valid diperbaiki dengan commit `fix:`.
@@ -302,11 +302,11 @@ Semua memakai `runWithActionToast`. Teks sukses tetap. Judul gagal memakai pola 
 
 ## 5. Definition of Done
 
-- [ ] 35 aksi menampilkan toast loading yang berubah jadi hasil, dan tidak ada spinner yang bisa menempel.
-- [ ] Koneksi putus tidak lagi mengganti halaman dengan layar error dari form mana pun di plan ini.
-- [ ] Tinggal 11 panggilan `router.refresh()`, dijaga test.
-- [ ] Typecheck, lint, unit, integration, dan build PASS tanpa peringatan baru.
-- [ ] Ken menguji di HP: form transaksi (gate STOP), satu form per halaman, serta angka yang ter-update setelah simpan.
+- [x] 35 aksi menampilkan toast loading yang berubah jadi hasil, dan tidak ada spinner yang bisa menempel.
+- [x] Koneksi putus tidak lagi mengganti halaman dengan layar error dari form mana pun di plan ini.
+- [x] Tinggal 11 panggilan `router.refresh()`, dijaga test.
+- [x] Typecheck, lint, unit, integration, dan build PASS tanpa peringatan baru.
+- [x] Ken menguji form transaksi di HP (gate STOP) dan menyetujui hasil akhir. Hasil per poin checklist form lain tidak dilaporkan.
 
 ---
 
@@ -327,3 +327,4 @@ Semua memakai `runWithActionToast`. Teks sukses tetap. Judul gagal memakai pola 
 | Review silang | 2 reviewer Codex `gpt-6.2-astra` (effort high), read-only | - | A: 1 blocker (bug lama) / 5 major / 2 nit; B: 0 blocker / 5 major / 3 nit |
 | Perbaikan review | Lead | `2cb126f` | typecheck PASS, lint 0 error / 44 warning, unit 324/91/0, build PASS, Tailwind 0/0 |
 | Verifikasi akhir | Lead, 2026-12-25 | - | integration `kenzo_test` 83 pass / 0 fail (471 detik, pada `f495814`), build PASS |
+| Approval | Ken, 2026-12-25 22:14 WIB ("approve") | - | Hasil akhir disetujui |

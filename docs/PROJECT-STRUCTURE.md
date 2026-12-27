@@ -81,12 +81,12 @@ kenzo-treasure/
 │   │   ├── incomes.ts                # Fase B6: addIncome, updateIncome, deleteIncome
 │   │   ├── liabilities.ts            # Fase B7 & R8: createLiability, recordInstallmentPayment, updateLiability, deleteLiability (isi transaksi di lib/liability-*)
 │   │   ├── categories.ts             # Fase B8 & R4: updateCategoryTarget, addCustomCategory, reorderCategories, deleteCategory (isi transaksi di lib/category-*-tx)
-│   │   ├── transactions.ts           # Fase B9 & R8: createTransaction, softDeleteTransaction, restoreTransaction
+│   │   ├── transactions.ts           # Fase B9, R8 & PLANINTEGRITASUANG: createTransaction, softDeleteTransaction, cancelClientTransaction, restoreTransaction
 │   │   ├── wishlists.ts              # Fase B10 & R1: createWishlist, allocateSavings, withdrawFromWishlist, markWishlistAsPurchased
 │   │   ├── savings.ts                # Fase B11: transferToEmergencyFund, withdrawFromEmergencyFund, topUpFreeSavings
 │   │   ├── ai-review.ts              # Fase B13: generateMonthlyReview (Gemini + Deterministic Fallback)
 │   │   ├── export.ts                 # Fase B13 & R1: exportFinancialData (CSV & Cadangan JSON; data dibaca lib/queries/export.ts)
-│   │   └── __tests__/                # Unit test actions + helpers/integration-env.ts & 8 suite *.integration.test.ts
+│   │   └── __tests__/                # Unit test actions + helpers/integration-env.ts & 12 suite *.integration.test.ts
 │   ├── components/
 │   │   ├── ui/                       # Primitif/reusable Shadcn UI
 │   │   ├── layout/                   # AppHeader, MobileBottomNav, DashboardLayout, DashboardSkeleton, VaultSkeleton, WishlistsSkeleton, AnalyticsSkeleton, SettingsSkeleton, DashboardErrorBoundary, ThemeToggle, AuthSync (logout lintas tab)
@@ -96,7 +96,7 @@ kenzo-treasure/
 │   │   │   ├── PaydayField.tsx       # Field tanggal gajian untuk onboarding & Pengaturan
 │   │   │   ├── IconPicker.tsx        # Fase R1: Pemilih 36 ikon kurasi Lucide ramah mobile (grid simetris 6x6)
 │   │   │   ├── SlidingSegmentedControl.tsx # Fase R6 & R10: Segmented control taktil dengan indikator geser
-│   │   │   ├── NetworkStatusBanner.tsx # Fase F18 & R10: Banner Offline, jumlah antrean, kirim ulang & hapus
+│   │   │   ├── NetworkStatusBanner.tsx # Fase F18, R10 & PLANINTEGRITASUANG: Banner Offline, antrean tertunda, pembatalan menunggu server, kirim ulang & hapus
 │   │   │   └── index.ts
 │   │   └── features/
 │   │       ├── __tests__/            # frontend-phases-f7-f18.test.tsx
@@ -157,13 +157,15 @@ kenzo-treasure/
 │   │   ├── connection-error.ts       # Membedakan server tidak terjangkau dari data yang ditolak
 │   │   ├── csv.ts                    # Escape sel CSV anti-formula injection
 │   │   ├── export-builder.ts         # Penyusun berkas CSV & Cadangan JSON
+│   │   ├── action-toast.ts           # Toast status aksi: "Menyimpan…" → hasil & info isReplay, satu pintu semua form
+│   │   ├── request-id.ts             # Pengelola ID pengiriman anti-dobel per isian (createRequestIdKeeper)
 │   │   ├── overlay-guards.ts         # Pengaman dialog/drawer: klik toast & deteksi layar sentuh
 │   │   ├── numeric-input.ts          # Kolom angka bulat (tenor/tahun) yang bisa diketik ulang
 │   │   ├── month-labels.ts           # Singkatan bulan Indonesia ("Agu") satu sumber
 │   │   ├── month-search-param.ts     # Validasi ?month= Dashboard & pemberitahuan bulan tidak ditemukan
 │   │   ├── wishlist-milestone.ts     # Deteksi setoran melewati 50% / lunas untuk confetti
 │   │   ├── savings-snapshots.ts      # Pencatatan snapshot saldo tabungan
-│   │   ├── offline-transaction-queue.ts # Antrean transaksi offline per akun (localStorage)
+│   │   ├── offline-transaction-queue.ts # Antrean transaksi offline per akun (localStorage) + status `cancelled` eksplisit & `neverSent`
 │   │   ├── row-locks.ts              # Penguncian baris users, months, budget_categories & savings_account dalam transaksi DB
 │   │   ├── revalidate.ts             # Fase R10: revalidateDashboardRoutes terpusat 5 rute
 │   │   ├── month-cycle.ts            # Rentang tanggal siklus gajian (pure functions)

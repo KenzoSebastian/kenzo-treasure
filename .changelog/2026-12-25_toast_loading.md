@@ -5,7 +5,7 @@ timezone: Asia/Jakarta
 task: Eksekusi PLANTOASTLOADING (ORKESTRASI) — status "Menyimpan…" di semua form & hapus refresh dobel
 prompt: "begitu aku klik simpan, hrs ada status loadingnya, mungkin tambahin aja di toastnya, nnti pas udah masuk, langsung berubah toast nya ... ini belaku di semua form yaa", lalu "bikin plannya, grup B ikut, hapus refresh dobel juga"
 author: Claude Code
-status: IMPLEMENTED — AWAITING APPROVAL
+status: COMPLETED ✅ — Approved by Kenzo (2026-12-25 22:14 WIB)
 ---
 
 # Changelog — PLANTOASTLOADING: Status Aksi di Toast & Refresh Dobel
@@ -60,3 +60,7 @@ status: IMPLEMENTED — AWAITING APPROVAL
   - Bayar cicilan tidak punya ID pengiriman anti-dobel.
   - Onboarding yang sudah dilewati dari tab lain menjawab sukses padahal isian barunya dibuang.
   - Menutup editor template saat menyimpan lalu membuka editor lain: hasil simpan pertama menutup editor kedua.
+
+## Status
+
+`COMPLETED ✅ — Approved by Kenzo (2026-12-25 22:14 WIB)`. Bug lama yang menyangkut uang dilanjutkan di plan terpisah atas permintaan Ken. Push dilakukan Ken sendiri.
