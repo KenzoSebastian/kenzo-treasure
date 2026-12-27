@@ -58,6 +58,7 @@ export interface ExecuteCategoryTransactionTxParams {
 export interface ExecuteCategoryTransactionTxResult {
   transaction: Transaction;
   updatedLiability: Liability | null;
+  isReplay?: boolean;
 }
 
 /**
@@ -103,12 +104,13 @@ export async function executeCategoryTransactionTx({
     const [existing] = await tx
       .select()
       .from(transactions)
-      .where(
-        and(eq(transactions.id, transactionId), eq(transactions.userId, userId))
-      )
+      .where(eq(transactions.id, transactionId))
       .limit(1);
     if (existing) {
-      return { transaction: existing, updatedLiability: null };
+      if (existing.userId !== userId) {
+        throw new Error("CLIENT_ID_CONFLICT");
+      }
+      return { transaction: existing, updatedLiability: null, isReplay: true };
     }
   }
 

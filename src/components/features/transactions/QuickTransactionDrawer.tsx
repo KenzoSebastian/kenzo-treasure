@@ -43,14 +43,18 @@ import {
   createTransactionSchema,
   type CreateTransactionInput,
 } from "@/schemas/transaction.schema";
-import { createTransaction, softDeleteTransaction } from "@/actions/transactions";
+import {
+  cancelClientTransaction,
+  createTransaction,
+  softDeleteTransaction,
+} from "@/actions/transactions";
 import {
   cancelQueuedOrSavedTransaction,
-  createClientTransactionId,
   enqueueTransaction,
   type CancelExpenseOutcome,
   type QueuedTransactionInput,
 } from "@/lib/offline-transaction-queue";
+import { createRequestIdKeeper } from "@/lib/request-id";
 import {
   runWithActionToast,
   type ActionToast,
@@ -195,6 +199,7 @@ export function QuickTransactionDrawer({
   const lastAutoDescriptionRef = React.useRef<string>(computedInitialDesc);
   const shouldSkipNextOpenResetRef = React.useRef<boolean>(false);
   const wasOpenRef = React.useRef<boolean>(defaultOpen);
+  const requestIdKeeperRef = React.useRef(createRequestIdKeeper());
 
   const form = useForm({
     resolver: zodResolver(createTransactionSchema),
@@ -282,9 +287,19 @@ export function QuickTransactionDrawer({
     setOpen(false);
     setIsSubmitting(true);
 
-    // ID dibuat di perangkat agar transaksi yang responsnya terputus tidak tercatat
-    // dua kali saat dikirim ulang dari antrean.
-    const payload = { ...values, clientId: createClientTransactionId() };
+    // ID dibuat di perangkat dan dipertahankan selama isian sama belum mendapat jawaban pasti,
+    // sehingga "Coba lagi" setelah koneksi putus & storage penuh tidak mencatat dua kali (B3).
+    const signature = JSON.stringify([
+      values.categoryId,
+      values.amount,
+      values.date,
+      values.description.trim(),
+      values.method,
+    ]);
+    const payload = {
+      ...values,
+      clientId: requestIdKeeperRef.current.idFor(signature),
+    };
     const summaryText = `${values.description} • ${formatRupiah(values.amount)}`;
 
     const res = await runWithActionToast({
@@ -300,7 +315,7 @@ export function QuickTransactionDrawer({
               duration: 5000,
               isUndo: true,
               action: buildCancelAction(actionToast, summaryText, () =>
-                cancelQueued(payload.clientId)
+                cancelQueued(payload)
               ),
             }
           : {
@@ -322,17 +337,20 @@ export function QuickTransactionDrawer({
     });
     setIsSubmitting(false);
 
-    if (!res.success) {
-      // Pertahankan input & error server saat drawer dibuka kembali
-      shouldSkipNextOpenResetRef.current = true;
-      setOpen(true);
-      if (res.fieldErrors?.date?.[0]) {
-        form.setError("date", { message: res.fieldErrors.date[0] });
-      } else {
-        form.setError("description", {
-          message: res.error || "Gagal mencatat pengeluaran.",
-        });
-      }
+    if (res.success) {
+      requestIdKeeperRef.current.confirm();
+      return;
+    }
+
+    // Pertahankan input & error server saat drawer dibuka kembali
+    shouldSkipNextOpenResetRef.current = true;
+    setOpen(true);
+    if (res.fieldErrors?.date?.[0]) {
+      form.setError("date", { message: res.fieldErrors.date[0] });
+    } else {
+      form.setError("description", {
+        message: res.error || "Gagal mencatat pengeluaran.",
+      });
     }
   }
 
@@ -343,7 +361,8 @@ export function QuickTransactionDrawer({
   async function saveOrQueue(
     payload: QueuedTransactionInput
   ): Promise<ActionResponse<SaveOutcome>> {
-    const res = navigator.onLine
+    const attemptedSend = navigator.onLine;
+    const res = attemptedSend
       ? await createTransaction(payload).catch(() => null)
       : null;
     if (res?.success) {
@@ -354,27 +373,40 @@ export function QuickTransactionDrawer({
           id: res.data.id,
           relocatedToMonth: res.data.relocatedToMonth,
         },
+        ...(res.isReplay ? { isReplay: true } : {}),
       };
     }
     if (res && !res.retryable) return res;
-    if (userId && enqueueTransaction(userId, payload)) {
+    if (
+      userId &&
+      enqueueTransaction(userId, payload, undefined, {
+        neverSent: !attemptedSend,
+      })
+    ) {
       return { success: true, data: { isQueued: true } };
     }
     return {
       success: false,
       error:
-        "Server tidak terjangkau dan transaksi gagal disimpan di perangkat. Coba lagi.",
+        "Server tidak terjangkau dan transaksi gagal disimpan di perangkat. Cek daftar transaksi dulu sebelum mencoba lagi.",
     };
   }
 
   async function cancelQueued(
-    clientId: string
+    payload: QueuedTransactionInput
   ): Promise<ActionResponse<CancelledFrom>> {
     if (!userId) return { success: false, error: "Akun tidak dikenali." };
     const res = await cancelQueuedOrSavedTransaction({
       userId,
-      clientId,
-      deleteSaved: (id) => softDeleteTransaction(id),
+      payload,
+      cancelOnServer: (itemPayload) =>
+        navigator.onLine
+          ? cancelClientTransaction(itemPayload, userId)
+          : Promise.resolve({
+              success: false,
+              error: "Perangkat sedang offline.",
+              retryable: true,
+            }),
     });
     return res.outcome === "failed"
       ? {
@@ -398,15 +430,23 @@ export function QuickTransactionDrawer({
           loading: "Membatalkan pengeluaran…",
           loadingDescription: summaryText,
           run: cancel,
-          success: (cancelledFrom) => ({
-            type: "info",
-            title: "Pengeluaran dibatalkan.",
-            description:
-              cancelledFrom === "removed_from_queue"
-                ? `${summaryText} dihapus dari antrean.`
-                : `${summaryText} telah dihapus.`,
-            duration: 3000,
-          }),
+          success: (cancelledFrom) =>
+            cancelledFrom === "pending_cancel"
+              ? {
+                  type: "info",
+                  title: "Pembatalan dikirim saat server terjangkau",
+                  description: `${summaryText} akan dibatalkan otomatis saat koneksi pulih.`,
+                  duration: 5000,
+                }
+              : {
+                  type: "info",
+                  title: "Pengeluaran dibatalkan.",
+                  description:
+                    cancelledFrom === "removed_from_queue"
+                      ? `${summaryText} dihapus dari antrean.`
+                      : `${summaryText} telah dihapus.`,
+                  duration: 3000,
+                },
           failure: (failed) => ({
             type: "error",
             title: "Tidak bisa membatalkan pengeluaran",

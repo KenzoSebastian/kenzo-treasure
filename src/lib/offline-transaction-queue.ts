@@ -10,10 +10,17 @@
  * - Kunci memuat `userId`: antrean akun lain di perangkat yang sama tidak ikut terkirim.
  * - `clientId` menjadi ID baris di server, sehingga pengiriman ulang aman dilakukan
  *   berkali-kali tanpa mencatat transaksi ganda.
+ * - Pembatalan ditulis eksplisit sebagai `status: "cancelled"` (PLANINTEGRITASUANG K1/B1),
+ *   tidak lagi ditebak dari hilangnya entri di storage (yang bisa berarti sudah diurus
+ *   tab lain).
+ * - Penanda `neverSent: true` hanya diberikan saat dicatat dalam keadaan jelas offline
+ *   dan dihapus SEBELUM pengiriman pertama dimulai, sehingga tab yang ditutup di tengah
+ *   jalan tidak meninggalkan catatan yang mengaku belum pernah dikirim.
+ * - Catatan versi lama tanpa `neverSent` diperlakukan sebagai mungkin sudah sampai server (R5).
  * - Kegagalan sementara (`retryable`: server tidak terjangkau atau sesi belum terbaca)
- *   tetap `pending` dan dicoba lagi.
- * - Penolakan server (misal bulan sudah ditutup) TIDAK menghapus catatan; statusnya
- *   menjadi `failed` sampai pengguna mencoba lagi atau menghapusnya sendiri.
+ *   tetap `pending` (atau tetap `cancelled` untuk pembatalan) dan dicoba lagi.
+ * - Penolakan server (misal bulan sudah ditutup) TIDAK menghapus catatan `pending`;
+ *   statusnya menjadi `failed` sampai pengguna mencoba lagi atau menghapusnya sendiri.
  * - Catatan yang tidak lolos validasi perangkat (misal nominal di atas batas baru Rp 2 miliar,
  *   audit No 20) gagal permanen: tampil `failed` beserta pesan validasinya dan tidak pernah
  *   dikirim, termasuk saat "Coba lagi", karena server pasti menolaknya.
@@ -34,11 +41,18 @@ export type QueuedTransactionInput = CreateTransactionInput & {
   clientId: string;
 };
 
+export type QueuedTransactionStatus = "pending" | "failed" | "cancelled";
+
 export interface QueuedTransaction {
   payload: QueuedTransactionInput;
   queuedAt: number;
-  status: "pending" | "failed";
+  status: QueuedTransactionStatus;
   error?: string;
+  /**
+   * `true` hanya saat dicatat ketika perangkat jelas offline dan belum pernah dikirim.
+   * Dihapus sebelum request pertama dikirim ke server.
+   */
+  neverSent?: boolean;
   /**
    * `true` bila payload tidak lolos `createTransactionSchema`. Isinya hanya untuk ditampilkan
    * dan dihapus pengguna; `flushQueue` tidak pernah mengirimnya.
@@ -54,13 +68,24 @@ type QueueStorage = Pick<
 type SendTransaction = (
   payload: QueuedTransactionInput
 ) => Promise<
-  | { success: true; data?: { relocatedToMonth?: string } }
+  | { success: true; data?: { relocatedToMonth?: string }; isReplay?: boolean }
+  | { success: false; error: string; retryable?: boolean }
+>;
+
+type CancelTransaction = (
+  payload: QueuedTransactionInput
+) => Promise<
+  | { success: true; data?: { outcome: "deleted" | "never_saved" } }
   | { success: false; error: string; retryable?: boolean }
 >;
 
 export interface FlushResult {
   sent: number;
   failed: number;
+  cancelled: number;
+  /** Pembatalan menunggu yang ditolak permanen oleh server (misal bulan sudah ditutup). */
+  cancelFailed: number;
+  cancelFailureReasons: string[];
   /** `true` bila pengiriman terhenti karena koneksi/server tidak terjangkau. */
   interrupted: boolean;
   /**
@@ -129,17 +154,60 @@ function writeItem(
   }
 }
 
+function parseStoredItem(rawText: string | null): QueuedTransaction | null {
+  if (rawText === null) return null;
+  try {
+    const raw = JSON.parse(rawText);
+    const parsed = createTransactionSchema.safeParse(raw?.payload);
+    if (!parsed.success) {
+      // Audit No 20: dulu entri seperti ini dilewati diam-diam, sehingga transaksi lama di atas
+      // batas nominal baru hilang dari daftar tapi tetap tertinggal di localStorage. Tampilkan
+      // sebagai gagal agar pengguna melihat alasannya dan bisa menghapusnya.
+      return toInvalidItem(raw, parsed.error.issues[0]?.message);
+    }
+    if (!parsed.data.clientId) return null;
+    const status: QueuedTransactionStatus =
+      raw.status === "cancelled"
+        ? "cancelled"
+        : raw.status === "failed"
+          ? "failed"
+          : "pending";
+    return {
+      payload: { ...parsed.data, clientId: parsed.data.clientId },
+      queuedAt: Number(raw.queuedAt) || 0,
+      status,
+      error: typeof raw.error === "string" ? raw.error : undefined,
+      ...(status !== "cancelled" && raw.neverSent === true
+        ? { neverSent: true }
+        : {}),
+    };
+  } catch {
+    // Entri rusak dilewati agar tidak menghalangi transaksi lain.
+    return null;
+  }
+}
+
+function readSingleItem(
+  storage: QueueStorage,
+  userId: string,
+  clientId: string
+): QueuedTransaction | null {
+  return parseStoredItem(storage.getItem(itemKey(userId, clientId)));
+}
+
 /** Mengembalikan `false` bila perangkat menolak menyimpan (penuh atau diblokir). */
 export function enqueueTransaction(
   userId: string,
   payload: QueuedTransactionInput,
-  storage: QueueStorage | null = browserStorage()
+  storage: QueueStorage | null = browserStorage(),
+  options: { neverSent?: boolean } = {}
 ): boolean {
   if (!storage) return false;
   const saved = writeItem(storage, userId, {
     payload,
     queuedAt: Date.now(),
     status: "pending",
+    ...(options.neverSent ? { neverSent: true } : {}),
   });
   if (saved) notifyQueueChanged();
   return saved;
@@ -156,27 +224,8 @@ export function readQueue(
   for (let i = 0; i < storage.length; i++) {
     const key = storage.key(i);
     if (!key?.startsWith(prefix)) continue;
-    try {
-      const raw = JSON.parse(storage.getItem(key) ?? "null");
-      const parsed = createTransactionSchema.safeParse(raw?.payload);
-      if (!parsed.success) {
-        // Audit No 20: dulu entri seperti ini dilewati diam-diam, sehingga transaksi lama di atas
-        // batas nominal baru hilang dari daftar tapi tetap tertinggal di localStorage. Tampilkan
-        // sebagai gagal agar pengguna melihat alasannya dan bisa menghapusnya.
-        const invalidItem = toInvalidItem(raw, parsed.error.issues[0]?.message);
-        if (invalidItem) items.push(invalidItem);
-        continue;
-      }
-      if (!parsed.data.clientId) continue;
-      items.push({
-        payload: { ...parsed.data, clientId: parsed.data.clientId },
-        queuedAt: Number(raw.queuedAt) || 0,
-        status: raw.status === "failed" ? "failed" : "pending",
-        error: typeof raw.error === "string" ? raw.error : undefined,
-      });
-    } catch {
-      // Entri rusak dilewati agar tidak menghalangi transaksi lain.
-    }
+    const item = parseStoredItem(storage.getItem(key));
+    if (item) items.push(item);
   }
 
   return items.sort((a, b) => a.queuedAt - b.queuedAt);
@@ -228,8 +277,9 @@ export function removeQueuedTransactions(
 }
 
 /**
- * Mengeluarkan satu transaksi dari antrean offline jika masih tersimpan di perangkat.
- * Mengembalikan `false` bila entri sudah tidak ada di antrean (misal sudah terkirim).
+ * Mengeluarkan satu transaksi `neverSent` dari antrean offline bila memang belum pernah
+ * dikirim ke server. Mengembalikan `false` bila entri sudah tidak ada atau sudah/mungkin
+ * pernah dikirim (wajib lewat pembatalan server).
  */
 export function cancelQueuedTransaction(
   userId: string,
@@ -237,9 +287,11 @@ export function cancelQueuedTransaction(
   storage: QueueStorage | null = browserStorage()
 ): boolean {
   if (!storage) return false;
-  const key = itemKey(userId, clientId);
-  if (storage.getItem(key) === null) return false;
-  storage.removeItem(key);
+  const existing = readSingleItem(storage, userId, clientId);
+  if (!existing || !existing.neverSent || existing.status === "cancelled") {
+    return false;
+  }
+  storage.removeItem(itemKey(userId, clientId));
   notifyQueueChanged();
   return true;
 }
@@ -247,38 +299,126 @@ export function cancelQueuedTransaction(
 export type CancelExpenseOutcome =
   | { outcome: "removed_from_queue" }
   | { outcome: "deleted_from_server" }
+  | { outcome: "pending_cancel" }
   | { outcome: "failed"; error?: string };
 
 /**
- * Membatalkan pengeluaran yang sempat masuk antrean offline: hapus dari antrean bila
- * belum terkirim, atau hapus di server jika sinkronisasi sudah lebih dulu menyimpannya.
+ * Membatalkan pengeluaran yang sempat masuk antrean offline:
+ * - `neverSent: true` -> cukup hapus dari perangkat tanpa menyentuh server.
+ * - Tanpa `neverSent` (pernah dikirim atau versi lama R5) -> tandai eksplisit `cancelled`,
+ *   lalu batalkan di server. Bila server belum terjangkau, tetap `cancelled` (`pending_cancel`).
+ * - Tidak ada di perangkat (sudah diurus tab lain) -> batalkan di server; bila server belum
+ *   terjangkau, simpan `cancelled` agar dikirim ulang saat koneksi pulih.
  */
 export async function cancelQueuedOrSavedTransaction(params: {
   userId: string;
-  clientId: string;
+  payload: QueuedTransactionInput;
   storage?: QueueStorage | null;
-  deleteSaved: (
-    transactionId: string
-  ) => Promise<{ success: boolean; error?: string }>;
+  cancelOnServer: CancelTransaction;
 }): Promise<CancelExpenseOutcome> {
   const storage =
     params.storage === undefined ? browserStorage() : params.storage;
-  if (cancelQueuedTransaction(params.userId, params.clientId, storage)) {
+  const { userId, payload } = params;
+  const key = itemKey(userId, payload.clientId);
+
+  if (cancelQueuedTransaction(userId, payload.clientId, storage)) {
     return { outcome: "removed_from_queue" };
   }
 
+  const existing = storage
+    ? readSingleItem(storage, userId, payload.clientId)
+    : null;
+
+  if (storage && existing) {
+    writeItem(storage, userId, {
+      payload: existing.payload,
+      queuedAt: existing.queuedAt,
+      status: "cancelled",
+    });
+    notifyQueueChanged();
+  }
+
+  let res: Awaited<ReturnType<CancelTransaction>>;
   try {
-    const res = await params.deleteSaved(params.clientId);
-    if (res.success) return { outcome: "deleted_from_server" };
-    return { outcome: "failed", error: res.error };
+    res = await params.cancelOnServer(existing?.payload ?? payload);
   } catch {
+    res = { success: false, error: "Server tidak terjangkau.", retryable: true };
+  }
+
+  if (res.success) {
+    if (storage && storage.getItem(key) !== null) {
+      storage.removeItem(key);
+      notifyQueueChanged();
+    }
+    return { outcome: "deleted_from_server" };
+  }
+
+  if (res.retryable) {
+    if (storage) {
+      const saved = writeItem(storage, userId, {
+        payload: existing?.payload ?? payload,
+        queuedAt: existing?.queuedAt ?? Date.now(),
+        status: "cancelled",
+      });
+      if (saved) {
+        notifyQueueChanged();
+        return { outcome: "pending_cancel" };
+      }
+    }
     return { outcome: "failed" };
   }
+
+  // Penolakan permanen server (misal bulan sudah ditutup): hapus status `cancelled` agar
+  // tidak dicoba ulang terus-menerus.
+  if (storage && storage.getItem(key) !== null) {
+    storage.removeItem(key);
+    notifyQueueChanged();
+  }
+  return { outcome: "failed", error: res.error };
+}
+
+async function processPendingCancel(
+  storage: QueueStorage,
+  userId: string,
+  item: QueuedTransaction,
+  cancel: CancelTransaction,
+  result: FlushResult
+): Promise<boolean> {
+  const key = itemKey(userId, item.payload.clientId);
+  let cancelResponse: Awaited<ReturnType<CancelTransaction>>;
+  try {
+    cancelResponse = await cancel(item.payload);
+  } catch {
+    result.interrupted = true;
+    return false;
+  }
+
+  // Tab lain mungkin sudah menuntaskan pembatalan yang sama saat request ini menunggu.
+  if (readSingleItem(storage, userId, item.payload.clientId) === null) {
+    return true;
+  }
+
+  if (!cancelResponse.success && cancelResponse.retryable) {
+    result.interrupted = true;
+    return false;
+  }
+
+  storage.removeItem(key);
+  if (cancelResponse.success) {
+    result.cancelled++;
+  } else {
+    result.cancelFailed++;
+    if (cancelResponse.error) {
+      result.cancelFailureReasons.push(cancelResponse.error);
+    }
+  }
+  return true;
 }
 
 /**
- * Mengirim antrean berurutan. Berhenti saat gagal sementara (sisanya tetap `pending`),
- * tetapi lanjut ke transaksi berikutnya bila satu transaksi ditolak server.
+ * Mengirim antrean berurutan (termasuk pembatalan `status: "cancelled"`). Berhenti saat
+ * gagal sementara (sisanya tetap menunggu), tetapi lanjut ke transaksi berikutnya bila
+ * satu transaksi ditolak server.
  */
 export async function flushQueue(
   userId: string,
@@ -286,7 +426,7 @@ export async function flushQueue(
   options: {
     includeFailed?: boolean;
     storage?: QueueStorage | null;
-    onCancelInFlight?: (payload: QueuedTransactionInput) => Promise<void>;
+    cancel?: CancelTransaction;
   } = {}
 ): Promise<FlushResult> {
   const storage =
@@ -294,6 +434,9 @@ export async function flushQueue(
   const result: FlushResult = {
     sent: 0,
     failed: 0,
+    cancelled: 0,
+    cancelFailed: 0,
+    cancelFailureReasons: [],
     interrupted: false,
     relocatedMonths: [],
   };
@@ -301,33 +444,72 @@ export async function flushQueue(
 
   for (const item of readQueue(userId, storage)) {
     if (item.invalid) continue;
-    if (item.status === "failed" && !options.includeFailed) continue;
 
-    const key = itemKey(userId, item.payload.clientId);
-    // Bisa dibatalkan pengguna ("Batal") saat item sebelumnya sedang menunggu respons server.
-    if (storage.getItem(key) === null) continue;
+    const current = readSingleItem(storage, userId, item.payload.clientId);
+    // Bisa sudah diurus tab lain atau dihapus pengguna (neverSent) saat item sebelumnya dikirim.
+    if (!current) continue;
+
+    if (current.status === "cancelled") {
+      if (!options.cancel) continue;
+      const shouldContinue = await processPendingCancel(
+        storage,
+        userId,
+        current,
+        options.cancel,
+        result
+      );
+      if (!shouldContinue) break;
+      continue;
+    }
+
+    if (current.status === "failed" && !options.includeFailed) continue;
+
+    const key = itemKey(userId, current.payload.clientId);
+
+    // Hapus penanda `neverSent` SEBELUM request berangkat, sehingga tab yang ditutup di
+    // tengah jalan tidak meninggalkan catatan yang mengaku belum pernah dikirim.
+    if (current.neverSent) {
+      writeItem(storage, userId, {
+        payload: current.payload,
+        queuedAt: current.queuedAt,
+        status: current.status,
+        error: current.error,
+      });
+    }
 
     let response: Awaited<ReturnType<SendTransaction>>;
     try {
-      response = await send(item.payload);
+      response = await send(current.payload);
     } catch {
       result.interrupted = true;
       break;
     }
 
-    // Jika pengguna menekan "Batal" saat request sedang dikirim, jangan hidupkan lagi
-    // entri di localStorage dan batalkan hasil yang terlanjur tersimpan di server.
-    if (storage.getItem(key) === null) {
-      if (response.success && options.onCancelInFlight) {
-        await options.onCancelInFlight(item.payload).catch(() => {});
-      }
+    // Baca ulang status terbaru:
+    // - Tidak ada -> tab lain sudah mengurusnya (B1: JANGAN kirim pembatalan).
+    // - `cancelled` -> pengguna menekan Batal saat request sedang dikirim; jangan pernah
+    //   menimpa kembali menjadi `pending` atau `failed`, proses pembatalannya ke server.
+    const latest = readSingleItem(storage, userId, current.payload.clientId);
+    if (!latest) continue;
+
+    if (latest.status === "cancelled") {
+      if (!options.cancel) continue;
+      const shouldContinue = await processPendingCancel(
+        storage,
+        userId,
+        latest,
+        options.cancel,
+        result
+      );
+      if (!shouldContinue) break;
       continue;
     }
 
     if (!response.success && response.retryable) {
       // Yang sebelumnya ditolak kembali `pending` agar ikut pengiriman otomatis.
       writeItem(storage, userId, {
-        ...item,
+        payload: latest.payload,
+        queuedAt: latest.queuedAt,
         status: "pending",
         error: undefined,
       });
@@ -342,7 +524,8 @@ export async function flushQueue(
       if (relocatedToMonth) result.relocatedMonths.push(relocatedToMonth);
     } else {
       writeItem(storage, userId, {
-        ...item,
+        payload: latest.payload,
+        queuedAt: latest.queuedAt,
         status: "failed",
         error: response.error,
       });

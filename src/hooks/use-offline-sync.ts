@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { createTransaction, softDeleteTransaction } from "@/actions/transactions";
+import { cancelClientTransaction, createTransaction } from "@/actions/transactions";
 import {
   OFFLINE_QUEUE_EVENT,
   OFFLINE_TOAST_ID,
@@ -30,6 +30,7 @@ export interface OfflineSyncState {
   isSyncing: boolean;
   lastSyncedAt: Date | null;
   pendingCount: number;
+  pendingCancelCount: number;
   failedItems: QueuedTransaction[];
   /** Mengirim ulang seluruh antrean, termasuk yang pernah ditolak server. */
   retryAll: () => Promise<void>;
@@ -52,6 +53,9 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
   const [retryAttempt, setRetryAttempt] = React.useState(0);
   const isFlushingRef = React.useRef(false);
   const pendingCount = queue.filter((item) => item.status === "pending").length;
+  const pendingCancelCount = queue.filter(
+    (item) => item.status === "cancelled"
+  ).length;
 
   const flush = React.useCallback(
     async (includeFailed = false) => {
@@ -71,19 +75,7 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
           (payload) => createTransaction(payload, userId),
           {
             includeFailed,
-            onCancelInFlight: async (payload) => {
-              const deleteRes = await softDeleteTransaction(
-                payload.clientId,
-                userId
-              ).catch(() => null);
-              if (!deleteRes?.success) {
-                toast.error(
-                  deleteRes?.error ||
-                    "Pengeluaran sempat terkirim dan gagal dibatalkan otomatis."
-                );
-              }
-              router.refresh();
-            },
+            cancel: (payload) => cancelClientTransaction(payload, userId),
           }
         );
         const relocationNote = describeRelocatedTransactions(
@@ -116,7 +108,29 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
             description: relocationNote,
           });
         }
+        if (result.cancelFailed > 0) {
+          toast.error(
+            result.cancelFailed === 1
+              ? "Pembatalan pengeluaran ditolak server"
+              : `${result.cancelFailed} pembatalan pengeluaran ditolak server`,
+            {
+              description: result.cancelFailureReasons[0] || undefined,
+            }
+          );
+        } else if (
+          result.cancelled > 0 &&
+          result.sent === 0 &&
+          result.failed === 0
+        ) {
+          toast.info(
+            result.cancelled === 1
+              ? "1 pembatalan pengeluaran selesai diproses"
+              : `${result.cancelled} pembatalan pengeluaran selesai diproses`,
+            OFFLINE_TOAST
+          );
+        }
         if (result.sent > 0) router.refresh();
+        else if (result.cancelled > 0) router.refresh();
         return result;
       } finally {
         isFlushingRef.current = false;
@@ -164,7 +178,10 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
         router.refresh();
         setLastSyncedAt(new Date());
         // `null` berarti pengiriman lain masih berjalan dan akan memberi kabar sendiri.
-        if (result && result.sent + result.failed === 0) {
+        if (
+          result &&
+          result.sent + result.failed + result.cancelled + result.cancelFailed === 0
+        ) {
           toast.success("Koneksi pulih — Data diperbarui", OFFLINE_TOAST);
         }
       } finally {
@@ -182,7 +199,7 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
   }, [flush, router]);
 
   React.useEffect(() => {
-    if (!isOnline || pendingCount === 0) return;
+    if (!isOnline || pendingCount + pendingCancelCount === 0) return;
     const delay =
       RETRY_DELAYS_MS[Math.min(retryAttempt, RETRY_DELAYS_MS.length - 1)];
     const timer = setTimeout(async () => {
@@ -192,7 +209,7 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
       );
     }, delay);
     return () => clearTimeout(timer);
-  }, [flush, isOnline, pendingCount, retryAttempt]);
+  }, [flush, isOnline, pendingCancelCount, pendingCount, retryAttempt]);
 
   const retryAll = React.useCallback(async () => {
     setIsSyncing(true);
@@ -200,7 +217,7 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
       const result = await flush(true);
       if (result?.interrupted) {
         toast.error(
-          "Server belum terjangkau. Transaksi tetap tersimpan di perangkat.",
+          "Server belum terjangkau. Antrean tetap tersimpan di perangkat.",
           OFFLINE_TOAST
         );
       }
@@ -227,6 +244,7 @@ export function useOfflineSync(userId?: string): OfflineSyncState {
     isSyncing,
     lastSyncedAt,
     pendingCount,
+    pendingCancelCount,
     failedItems,
     retryAll,
     discardFailed,

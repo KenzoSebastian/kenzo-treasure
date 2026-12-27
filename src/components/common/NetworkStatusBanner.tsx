@@ -38,33 +38,54 @@ export function NetworkStatusBanner({ userId }: NetworkStatusBannerProps) {
     isOnline,
     isSyncing,
     pendingCount,
+    pendingCancelCount,
     failedItems,
     retryAll,
     discardFailed,
   } = useOfflineSync(userId);
 
   const failedCount = failedItems.length;
-  if (isOnline && !isSyncing && pendingCount + failedCount === 0) {
+  if (
+    isOnline &&
+    !isSyncing &&
+    pendingCount + pendingCancelCount + failedCount === 0
+  ) {
     return null;
   }
 
   const hasFailed = isOnline && !isSyncing && failedCount > 0;
   const canRetry = isOnline && !isSyncing;
 
+  const pendingParts: string[] = [];
+  if (pendingCount > 0) {
+    pendingParts.push(
+      isOnline
+        ? `${pendingCount} transaksi tersimpan di perangkat, belum terkirim`
+        : `${pendingCount} transaksi tersimpan di perangkat`
+    );
+  }
+  if (pendingCancelCount > 0) {
+    pendingParts.push(`${pendingCancelCount} pembatalan menunggu server`);
+  }
+
   let Icon = CloudUpload;
-  let message = `${pendingCount} transaksi tersimpan di perangkat, belum terkirim`;
+  let message = pendingParts.join(" • ");
   if (!isOnline) {
     Icon = WifiOff;
     message =
-      pendingCount > 0
-        ? `Mode Offline: ${pendingCount} transaksi tersimpan di perangkat`
+      pendingParts.length > 0
+        ? `Mode Offline: ${pendingParts.join(" • ")}`
         : "Mode Offline: pengeluaran baru disimpan di perangkat";
   } else if (isSyncing) {
     Icon = RefreshCw;
     message = "Menyinkronkan data ke server...";
   } else if (hasFailed) {
     Icon = AlertCircle;
-    message = `${failedCount} transaksi offline ditolak server: ${failedItems[0].error ?? "penyebab tidak diketahui"}`;
+    const cancelSuffix =
+      pendingCancelCount > 0
+        ? ` • ${pendingCancelCount} pembatalan menunggu server`
+        : "";
+    message = `${failedCount} transaksi offline ditolak server: ${failedItems[0].error ?? "penyebab tidak diketahui"}${cancelSuffix}`;
   }
 
   return (

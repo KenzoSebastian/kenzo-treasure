@@ -24,6 +24,12 @@ function memoryStorage() {
   };
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => (resolve = r));
+  return { promise, resolve };
+}
+
 const transaction = (description: string): QueuedTransactionInput => ({
   clientId: createClientTransactionId(),
   categoryId: "3f2b8c1e-4a5d-4e6f-8a9b-0c1d2e3f4a5b",
@@ -115,6 +121,9 @@ describe("offline-transaction-queue", () => {
     expect(result).toEqual({
       sent: 1,
       failed: 1,
+      cancelled: 0,
+      cancelFailed: 0,
+      cancelFailureReasons: [],
       interrupted: false,
       relocatedMonths: [],
     });
@@ -133,7 +142,7 @@ describe("offline-transaction-queue", () => {
   it("mempertahankan antrean dan ID yang sama saat koneksi putus di tengah pengiriman", async () => {
     const storage = memoryStorage();
     const payload = transaction("Kopi");
-    enqueueTransaction("user-a", payload, storage);
+    enqueueTransaction("user-a", payload, storage, { neverSent: true });
 
     const result = await flushQueue(
       "user-a",
@@ -147,6 +156,8 @@ describe("offline-transaction-queue", () => {
     const [item] = readQueue("user-a", storage);
     expect(item.status).toBe("pending");
     expect(item.payload.clientId).toBe(payload.clientId);
+    // Penanda `neverSent` sudah dihapus sebelum pengiriman dimulai.
+    expect(item.neverSent).toBeUndefined();
   });
 
   it("tidak menandai ditolak saat sesi atau database belum terjangkau", async () => {
@@ -164,6 +175,9 @@ describe("offline-transaction-queue", () => {
     expect(await flushQueue("user-a", unavailable, { storage })).toEqual({
       sent: 0,
       failed: 0,
+      cancelled: 0,
+      cancelFailed: 0,
+      cancelFailureReasons: [],
       interrupted: true,
       relocatedMonths: [],
     });
@@ -253,95 +267,283 @@ describe("offline-transaction-queue", () => {
     }
   });
 
-  it("membatalkan transaksi di antrean sebelum terkirim tanpa menyentuh server (audit No 13)", async () => {
+  it("membatalkan transaksi neverSent di antrean sebelum terkirim tanpa menyentuh server (audit No 13)", async () => {
     const storage = memoryStorage();
     const itemA = transaction("Bakso");
     const itemB = transaction("Teh");
-    enqueueTransaction("user-a", itemA, storage);
-    enqueueTransaction("user-b", itemB, storage);
+    enqueueTransaction("user-a", itemA, storage, { neverSent: true });
+    enqueueTransaction("user-b", itemB, storage, { neverSent: true });
 
     expect(cancelQueuedTransaction("user-b", itemA.clientId, storage)).toBe(false);
 
-    let deleteCalls = 0;
+    let cancelCalls = 0;
     const outcome = await cancelQueuedOrSavedTransaction({
       userId: "user-a",
-      clientId: itemA.clientId,
+      payload: itemA,
       storage,
-      deleteSaved: async () => {
-        deleteCalls++;
-        return { success: true };
+      cancelOnServer: async () => {
+        cancelCalls++;
+        return { success: true, data: { outcome: "deleted" } };
       },
     });
 
     expect(outcome).toEqual({ outcome: "removed_from_queue" });
-    expect(deleteCalls).toBe(0);
+    expect(cancelCalls).toBe(0);
     expect(readQueue("user-a", storage)).toHaveLength(0);
     expect(readQueue("user-b", storage)).toHaveLength(1);
   });
 
-  it("menghapus transaksi di server lewat jalur Batal bila antrean sudah terlanjur terkirim", async () => {
-    const storage = memoryStorage();
-    const item = transaction("Kopi");
-    enqueueTransaction("user-a", item, storage);
-    await flushQueue("user-a", async () => ({ success: true }), { storage });
+  it("R1: dua tab mengirim antrean yang sama (tab 1 selesai dulu maupun tab 2 selesai dulu) tidak mengirim pembatalan", async () => {
+    for (const order of ["first-then-second", "second-then-first"] as const) {
+      const storage = memoryStorage();
+      const item = transaction(`Kopi-${order}`);
+      enqueueTransaction("user-a", item, storage, { neverSent: true });
 
-    const deletedIds: string[] = [];
-    const ok = await cancelQueuedOrSavedTransaction({
-      userId: "user-a",
-      clientId: item.clientId,
-      storage,
-      deleteSaved: async (id) => {
-        deletedIds.push(id);
-        return { success: true };
-      },
-    });
-    expect(ok).toEqual({ outcome: "deleted_from_server" });
-    expect(deletedIds).toEqual([item.clientId]);
+      const tab1Send = deferred<{ success: true }>();
+      const tab2Send = deferred<{ success: true }>();
+      const cancelCalls: string[] = [];
 
-    const rejected = await cancelQueuedOrSavedTransaction({
-      userId: "user-a",
-      clientId: item.clientId,
-      storage,
-      deleteSaved: async () => ({ success: false, error: "Bulan sudah ditutup" }),
-    });
-    expect(rejected).toEqual({ outcome: "failed", error: "Bulan sudah ditutup" });
+      const flush1 = flushQueue("user-a", () => tab1Send.promise, {
+        storage,
+        cancel: async (payload) => {
+          cancelCalls.push(payload.clientId);
+          return { success: true, data: { outcome: "deleted" } };
+        },
+      });
+      const flush2 = flushQueue("user-a", () => tab2Send.promise, {
+        storage,
+        cancel: async (payload) => {
+          cancelCalls.push(payload.clientId);
+          return { success: true, data: { outcome: "deleted" } };
+        },
+      });
 
-    const crashed = await cancelQueuedOrSavedTransaction({
-      userId: "user-a",
-      clientId: item.clientId,
-      storage,
-      deleteSaved: async () => {
-        throw new Error("network");
-      },
-    });
-    expect(crashed).toEqual({ outcome: "failed" });
+      if (order === "first-then-second") {
+        tab1Send.resolve({ success: true });
+        await flush1;
+        tab2Send.resolve({ success: true });
+        const res2 = await flush2;
+        expect(res2.sent).toBe(0);
+      } else {
+        tab2Send.resolve({ success: true });
+        await flush2;
+        tab1Send.resolve({ success: true });
+        const res1 = await flush1;
+        expect(res1.sent).toBe(0);
+      }
+
+      expect(cancelCalls).toEqual([]);
+      expect(readQueue("user-a", storage)).toHaveLength(0);
+    }
   });
 
-  it("membatalkan di server bila pengguna menekan Batal saat pengiriman antrean sedang berjalan", async () => {
+  it("B2: Batal saat jawaban server hilang menandai cancelled dan membatalkan di server atau menunggu server terjangkau", async () => {
     const storage = memoryStorage();
-    const item = transaction("Parkir");
+    const item = transaction("Makan Siang");
+    // Tanpa `neverSent`: pernah dikirim, jawabannya hilang di jalan.
     enqueueTransaction("user-a", item, storage);
 
-    const cancelledInFlight: string[] = [];
-    const flushRes = await flushQueue(
+    // Server belum terjangkau -> status menjadi `cancelled` dan tetap di antrean (K2).
+    const pending = await cancelQueuedOrSavedTransaction({
+      userId: "user-a",
+      payload: item,
+      storage,
+      cancelOnServer: async () => ({
+        success: false,
+        error: "Server tidak terjangkau",
+        retryable: true,
+      }),
+    });
+    expect(pending).toEqual({ outcome: "pending_cancel" });
+    expect(readQueue("user-a", storage)).toMatchObject([
+      { status: "cancelled", payload: { clientId: item.clientId } },
+    ]);
+
+    // Saat koneksi pulih, `flushQueue` memproses status `cancelled` lewat `cancel`.
+    const cancelledIds: string[] = [];
+    const flushed = await flushQueue(
       "user-a",
-      async (payload) => {
-        // Pengguna menekan Batal sebelum respons server kembali.
-        expect(cancelQueuedTransaction("user-a", payload.clientId, storage)).toBe(
-          true
-        );
-        return { success: true };
+      async () => {
+        throw new Error("tidak boleh mengirim ulang transaksi yang dibatalkan");
       },
       {
         storage,
-        onCancelInFlight: async (payload) => {
-          cancelledInFlight.push(payload.clientId);
+        cancel: async (payload) => {
+          cancelledIds.push(payload.clientId);
+          return { success: true, data: { outcome: "deleted" } };
         },
       }
     );
+    expect(flushed).toMatchObject({ sent: 0, cancelled: 1, interrupted: false });
+    expect(cancelledIds).toEqual([item.clientId]);
+    expect(readQueue("user-a", storage)).toHaveLength(0);
+  });
 
-    expect(flushRes.sent).toBe(0);
-    expect(cancelledInFlight).toEqual([item.clientId]);
+  it("R5: catatan antrean versi lama (tanpa field neverSent) diperlakukan sebagai mungkin sudah sampai server", async () => {
+    const storage = memoryStorage();
+    const legacy = transaction("Catatan Lama");
+    storage.setItem(
+      `kenzo:offline-tx:user-a:${legacy.clientId}`,
+      JSON.stringify({ payload: legacy, queuedAt: 100, status: "pending" })
+    );
+
+    const cancelledOnServer: string[] = [];
+    const outcome = await cancelQueuedOrSavedTransaction({
+      userId: "user-a",
+      payload: legacy,
+      storage,
+      cancelOnServer: async (payload) => {
+        cancelledOnServer.push(payload.clientId);
+        return { success: true, data: { outcome: "never_saved" } };
+      },
+    });
+
+    expect(outcome).toEqual({ outcome: "deleted_from_server" });
+    expect(cancelledOnServer).toEqual([legacy.clientId]);
+    expect(readQueue("user-a", storage)).toHaveLength(0);
+  });
+
+  it("menghapus di server bila antrean sudah diurus tab lain, menolak permanen, atau menyimpan pending_cancel saat jaringan putus", async () => {
+    const storage = memoryStorage();
+    const item = transaction("Kopi");
+    enqueueTransaction("user-a", item, storage, { neverSent: true });
+    await flushQueue("user-a", async () => ({ success: true }), { storage });
+
+    const cancelledIds: string[] = [];
+    const ok = await cancelQueuedOrSavedTransaction({
+      userId: "user-a",
+      payload: item,
+      storage,
+      cancelOnServer: async (payload) => {
+        cancelledIds.push(payload.clientId);
+        return { success: true, data: { outcome: "deleted" } };
+      },
+    });
+    expect(ok).toEqual({ outcome: "deleted_from_server" });
+    expect(cancelledIds).toEqual([item.clientId]);
+
+    const rejected = await cancelQueuedOrSavedTransaction({
+      userId: "user-a",
+      payload: item,
+      storage,
+      cancelOnServer: async () => ({
+        success: false,
+        error: "Bulan sudah ditutup",
+      }),
+    });
+    expect(rejected).toEqual({ outcome: "failed", error: "Bulan sudah ditutup" });
+    expect(readQueue("user-a", storage)).toHaveLength(0);
+
+    // Koneksi putus saat membatalkan item yang sudah keluar dari antrean -> masuk `cancelled`.
+    const offlineAgain = await cancelQueuedOrSavedTransaction({
+      userId: "user-a",
+      payload: item,
+      storage,
+      cancelOnServer: async () => {
+        throw new Error("network");
+      },
+    });
+    expect(offlineAgain).toEqual({ outcome: "pending_cancel" });
+    expect(readQueue("user-a", storage)).toMatchObject([
+      { status: "cancelled", payload: { clientId: item.clientId } },
+    ]);
+
+    // Tanpa storage (diblokir), kegagalan jaringan melapor `failed`.
+    const noStorage = await cancelQueuedOrSavedTransaction({
+      userId: "user-a",
+      payload: item,
+      storage: null,
+      cancelOnServer: async () => {
+        throw new Error("network");
+      },
+    });
+    expect(noStorage).toEqual({ outcome: "failed" });
+  });
+
+  it("membatalkan di server bila pengguna menekan Batal saat pengiriman berjalan dan tidak pernah menimpa status cancelled", async () => {
+    for (const sendResponse of [
+      { success: true as const },
+      { success: false as const, error: "Sesi belum siap", retryable: true },
+      { success: false as const, error: "Bulan ditutup" },
+    ]) {
+      const storage = memoryStorage();
+      const item = transaction("Parkir");
+      enqueueTransaction("user-a", item, storage, { neverSent: true });
+
+      const cancelledInFlight: string[] = [];
+      const flushRes = await flushQueue(
+        "user-a",
+        async (payload) => {
+          // `neverSent` wajib sudah dihapus sebelum request berangkat.
+          expect(readQueue("user-a", storage)[0]?.neverSent).toBeUndefined();
+          // Pengguna menekan Batal saat request sedang dikirim (server belum terjangkau).
+          const cancelRes = await cancelQueuedOrSavedTransaction({
+            userId: "user-a",
+            payload,
+            storage,
+            cancelOnServer: async () => ({
+              success: false,
+              error: "Offline",
+              retryable: true,
+            }),
+          });
+          expect(cancelRes).toEqual({ outcome: "pending_cancel" });
+          return sendResponse;
+        },
+        {
+          storage,
+          cancel: async (payload) => {
+            cancelledInFlight.push(payload.clientId);
+            return { success: false, error: "Masih offline", retryable: true };
+          },
+        }
+      );
+
+      expect(flushRes.sent).toBe(0);
+      expect(flushRes.failed).toBe(0);
+      expect(flushRes.interrupted).toBe(true);
+      expect(cancelledInFlight).toEqual([item.clientId]);
+      // Status `cancelled` tidak boleh tertimpa kembali jadi `pending` atau `failed`.
+      expect(readQueue("user-a", storage)).toMatchObject([
+        { status: "cancelled", payload: { clientId: item.clientId } },
+      ]);
+    }
+  });
+
+  it("melaporkan alasan saat pembatalan menunggu ditolak permanen oleh server", async () => {
+    const storage = memoryStorage();
+    const item = transaction("Cicilan");
+    enqueueTransaction("user-a", item, storage);
+    await cancelQueuedOrSavedTransaction({
+      userId: "user-a",
+      payload: item,
+      storage,
+      cancelOnServer: async () => ({
+        success: false,
+        error: "Offline",
+        retryable: true,
+      }),
+    });
+
+    const flushed = await flushQueue(
+      "user-a",
+      async () => ({ success: true }),
+      {
+        storage,
+        cancel: async () => ({
+          success: false,
+          error: "Tidak dapat menghapus transaksi pada siklus bulan yang telah ditutup.",
+        }),
+      }
+    );
+
+    expect(flushed).toMatchObject({
+      cancelled: 0,
+      cancelFailed: 1,
+      cancelFailureReasons: [
+        "Tidak dapat menghapus transaksi pada siklus bulan yang telah ditutup.",
+      ],
+    });
     expect(readQueue("user-a", storage)).toHaveLength(0);
   });
 
@@ -349,8 +551,8 @@ describe("offline-transaction-queue", () => {
     const storage = memoryStorage();
     const first = transaction("Satu");
     const second = transaction("Dua");
-    enqueueTransaction("user-a", first, storage);
-    enqueueTransaction("user-a", second, storage);
+    enqueueTransaction("user-a", first, storage, { neverSent: true });
+    enqueueTransaction("user-a", second, storage, { neverSent: true });
 
     const sent: string[] = [];
     const flushRes = await flushQueue(

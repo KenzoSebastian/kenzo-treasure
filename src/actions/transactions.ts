@@ -59,7 +59,7 @@ import {
   getTransactionsByCategory,
 } from "@/lib/queries/transactions";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
-import { lockOpenMonth } from "@/lib/row-locks";
+import { lockCategoriesWithLiability, lockOpenMonth } from "@/lib/row-locks";
 import type {
   ActionResponse,
   CreateTransactionResult,
@@ -163,14 +163,15 @@ export async function createTransaction(
       const [alreadySaved] = await db
         .select()
         .from(transactions)
-        .where(
-          and(
-            eq(transactions.id, parsed.data.clientId),
-            eq(transactions.userId, userId)
-          )
-        )
+        .where(eq(transactions.id, parsed.data.clientId))
         .limit(1);
       if (alreadySaved) {
+        if (alreadySaved.userId !== userId) {
+          return {
+            success: false,
+            error: "ID transaksi tidak valid atau tidak dapat digunakan.",
+          };
+        }
         let relocatedToMonth: string | undefined;
         if (alreadySaved.categoryId !== parsed.data.categoryId) {
           const [[savedCat], [originCat]] = await Promise.all([
@@ -206,6 +207,7 @@ export async function createTransaction(
           data: relocatedToMonth
             ? { ...alreadySaved, relocatedToMonth }
             : alreadySaved,
+          isReplay: true,
         };
       }
     }
@@ -274,7 +276,7 @@ export async function createTransaction(
     }
 
     // 3. Eksekusi mutasi atomik terpusat (insert transactions + update liabilities FOR UPDATE)
-    const { transaction: createdTx } = await db.transaction(async (tx) => {
+    const { transaction: createdTx, isReplay } = await db.transaction(async (tx) => {
       await lockOpenMonth(tx, targetCategory.monthId, userId);
       return executeCategoryTransactionTx({
         tx,
@@ -300,9 +302,16 @@ export async function createTransaction(
             ? targetCategory.monthName
             : undefined,
       },
+      ...(isReplay ? { isReplay: true } : {}),
     };
   } catch (err) {
     if (err instanceof Error) {
+      if (err.message === "CLIENT_ID_CONFLICT") {
+        return {
+          success: false,
+          error: "ID transaksi tidak valid atau tidak dapat digunakan.",
+        };
+      }
       if (err.message === "MONTH_CLOSED") {
         return {
           success: false,
@@ -366,6 +375,66 @@ function paymentLiabilityId(linkedLiabilityId: string | null, description: strin
   return linkedLiabilityId ?? description.match(/\[ref:liability:([0-9a-fA-F-]{36})\]\s*$/)?.[1];
 }
 
+/**
+ * Menandai baris transaksi terhapus dan mengembalikan `liabilities.paidAmount` secara
+ * atomik di dalam transaksi yang sudah mengunci bulan dan baris transaksi.
+ */
+async function softDeleteLockedTransactionTx(
+  tx: TransactionTx,
+  userId: string,
+  existing: { txRow: Transaction; category: { liabilityId: string | null } }
+): Promise<Transaction> {
+  if (existing.txRow.isDeleted) {
+    return existing.txRow;
+  }
+
+  const [softDeleted] = await tx
+    .update(transactions)
+    .set({
+      isDeleted: true,
+      updatedAt: new Date(),
+    })
+    .where(eq(transactions.id, existing.txRow.id))
+    .returning();
+
+  const targetLiabilityId = paymentLiabilityId(
+    existing.category.liabilityId,
+    existing.txRow.description
+  );
+
+  if (targetLiabilityId) {
+    const [liabilityRow] = await tx
+      .select()
+      .from(liabilities)
+      .where(
+        and(
+          eq(liabilities.id, targetLiabilityId),
+          eq(liabilities.userId, userId)
+        )
+      )
+      .for("update");
+
+    if (liabilityRow) {
+      const nextPaid = Math.max(
+        0,
+        liabilityRow.paidAmount - existing.txRow.amount
+      );
+      const nextSettled = nextPaid >= liabilityRow.totalAmount;
+
+      await tx
+        .update(liabilities)
+        .set({
+          paidAmount: nextPaid,
+          isSettled: nextSettled,
+          updatedAt: new Date(),
+        })
+        .where(eq(liabilities.id, liabilityRow.id));
+    }
+  }
+
+  return softDeleted;
+}
+
 export async function softDeleteTransaction(
   inputOrId: string | SoftDeleteTransactionInput,
   explicitUserId?: string
@@ -394,54 +463,12 @@ export async function softDeleteTransaction(
     }
 
     const updatedTx = await db.transaction(async (tx) => {
-      const existing = await lockTransactionInOpenMonth(tx, parsed.data.transactionId, userId);
-
-      if (existing.txRow.isDeleted) {
-        return existing.txRow;
-      }
-
-      const [softDeleted] = await tx
-        .update(transactions)
-        .set({
-          isDeleted: true,
-          updatedAt: new Date(),
-        })
-        .where(eq(transactions.id, parsed.data.transactionId))
-        .returning();
-
-      const targetLiabilityId = paymentLiabilityId(existing.category.liabilityId, existing.txRow.description);
-
-      if (targetLiabilityId) {
-        const [liabilityRow] = await tx
-          .select()
-          .from(liabilities)
-          .where(
-            and(
-              eq(liabilities.id, targetLiabilityId),
-              eq(liabilities.userId, userId)
-            )
-          )
-          .for("update");
-
-        if (liabilityRow) {
-          const nextPaid = Math.max(
-            0,
-            liabilityRow.paidAmount - existing.txRow.amount
-          );
-          const nextSettled = nextPaid >= liabilityRow.totalAmount;
-
-          await tx
-            .update(liabilities)
-            .set({
-              paidAmount: nextPaid,
-              isSettled: nextSettled,
-              updatedAt: new Date(),
-            })
-            .where(eq(liabilities.id, liabilityRow.id));
-        }
-      }
-
-      return softDeleted;
+      const existing = await lockTransactionInOpenMonth(
+        tx,
+        parsed.data.transactionId,
+        userId
+      );
+      return softDeleteLockedTransactionTx(tx, userId, existing);
     });
 
     revalidateDashboardRoutes();
@@ -468,6 +495,229 @@ export async function softDeleteTransaction(
     return {
       success: false,
       error: "Gagal menghapus transaksi.",
+    };
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   2b. SERVER ACTION: cancelClientTransaction (B1, B2, R2)
+   ══════════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * Membatalkan pengeluaran dari perangkat, entah kiriman pertamanya sudah sampai server
+ * atau belum:
+ * - Sudah ada di server -> jalur hapus yang sama dengan `softDeleteTransaction`
+ *   (termasuk rekonsiliasi cicilan dan penolakan bulan tertutup).
+ * - Belum ada di server -> tulis baris ber-ID sama yang langsung `isDeleted = true`
+ *   tanpa menyentuh cicilan, sehingga kiriman pertama yang terlambat menemukan ID itu
+ *   dan tidak mencatat pengeluaran aktif (R2).
+ * - Pos bukan milik pengguna atau sudah tidak ada -> `never_saved` tanpa menulis apa pun.
+ * - ID sudah dipakai akun lain -> ditolak.
+ */
+export async function cancelClientTransaction(
+  input: CreateTransactionInput & { clientId: string },
+  explicitUserId?: string
+): Promise<ActionResponse<{ outcome: "deleted" | "never_saved" }>> {
+  try {
+    const parsed = createTransactionSchema.safeParse(input);
+    if (!parsed.success || !parsed.data.clientId) {
+      return {
+        success: false,
+        error:
+          parsed.success
+            ? "ID transaksi perangkat wajib diisi."
+            : parsed.error.issues[0]?.message ?? "Validasi data pembatalan gagal.",
+      };
+    }
+
+    const clientId = parsed.data.clientId;
+    const cleanDescription = stripLiabilityRefTags(parsed.data.description);
+    if (!cleanDescription) {
+      return {
+        success: false,
+        error: "Keterangan transaksi tidak boleh kosong.",
+      };
+    }
+
+    const userId = await resolveAuthenticatedUserId(explicitUserId);
+    if (!userId) {
+      return {
+        success: false,
+        error: "Pengguna tidak terautentikasi. Silakan login terlebih dahulu.",
+        retryable: true,
+      };
+    }
+
+    const cancelExistingRow = async (): Promise<
+      ActionResponse<{ outcome: "deleted" | "never_saved" }>
+    > => {
+      const [row] = await db
+        .select({ id: transactions.id, userId: transactions.userId, isDeleted: transactions.isDeleted })
+        .from(transactions)
+        .where(eq(transactions.id, clientId))
+        .limit(1);
+
+      if (!row) {
+        return { success: true, data: { outcome: "never_saved" } };
+      }
+      if (row.userId !== userId) {
+        return {
+          success: false,
+          error: "Transaksi tidak ditemukan atau bukan milik akun Anda.",
+        };
+      }
+
+      try {
+        await db.transaction(async (tx) => {
+          const existing = await lockTransactionInOpenMonth(tx, clientId, userId);
+          await softDeleteLockedTransactionTx(tx, userId, existing);
+        });
+      } catch (err) {
+        if (err instanceof Error && err.message === "MONTH_CLOSED" && row.isDeleted) {
+          // Sudah terhapus sebelum bulan ditutup: idempoten tanpa mutasi apa pun.
+          return { success: true, data: { outcome: "deleted" } };
+        }
+        throw err;
+      }
+
+      revalidateDashboardRoutes();
+      return { success: true, data: { outcome: "deleted" } };
+    };
+
+    // 1. Cek primary key `transactions.id` terlebih dahulu (1 lookup PK).
+    const [existingRow] = await db
+      .select({ id: transactions.id, userId: transactions.userId })
+      .from(transactions)
+      .where(eq(transactions.id, clientId))
+      .limit(1);
+
+    if (existingRow) {
+      return await cancelExistingRow();
+    }
+
+    // 2. Belum ada di server: cari pos asal milik pengguna (sama seperti `createTransaction`).
+    const [originCategory] = await db
+      .select(CATEGORY_WITH_MONTH)
+      .from(budgetCategories)
+      .innerJoin(months, eq(budgetCategories.monthId, months.id))
+      .where(
+        and(
+          eq(budgetCategories.id, parsed.data.categoryId),
+          eq(months.userId, userId)
+        )
+      )
+      .limit(1);
+
+    if (!originCategory) {
+      return { success: true, data: { outcome: "never_saved" } };
+    }
+
+    let targetCategory = originCategory;
+    let cycle = await getMonthCycle(db, userId, targetCategory);
+
+    if (!isDateWithinMonthCycle(parsed.data.date, cycle)) {
+      const relocated = await findCategoryInCycleOfDate(
+        userId,
+        originCategory,
+        parsed.data.date
+      );
+      if (relocated) {
+        targetCategory = relocated.category;
+        cycle = relocated.cycle;
+      }
+    }
+
+    // Jika di luar rentang siklus atau bulan sudah ditutup, kiriman terlambat akan ditolak
+    // `createTransaction` juga. Pastikan saja barisnya tidak baru saja masuk sebelum tutup buku.
+    if (!isDateWithinMonthCycle(parsed.data.date, cycle) || targetCategory.isClosed) {
+      return await cancelExistingRow();
+    }
+
+    // 3. Kunci bulan -> pos (urutan kanonik sama dengan `createTransaction`), lalu tulis
+    //    baris terhapus tanpa menyentuh cicilan. Bila kiriman pertama baru saja masuk
+    //    bersamaan, rollback dan delegasikan ke jalur soft-delete agar urutan kunci aman.
+    try {
+      const outcome = await db.transaction(async (tx) => {
+        await lockOpenMonth(tx, targetCategory.monthId, userId);
+        const lockedRows = await lockCategoriesWithLiability(
+          tx,
+          userId,
+          [targetCategory.categoryId],
+          targetCategory.liabilityId
+        );
+        if (!lockedRows.some((row) => row.id === targetCategory.categoryId)) {
+          return "never_saved" as const;
+        }
+
+        const [inTxExisting] = await tx
+          .select({ id: transactions.id, userId: transactions.userId, isDeleted: transactions.isDeleted })
+          .from(transactions)
+          .where(eq(transactions.id, clientId))
+          .limit(1);
+
+        if (inTxExisting) {
+          if (inTxExisting.userId !== userId) {
+            throw new Error("CLIENT_ID_CONFLICT");
+          }
+          if (inTxExisting.isDeleted) {
+            return "deleted" as const;
+          }
+          throw new Error("RACE_EXISTS_ACTIVE");
+        }
+
+        const [inserted] = await tx
+          .insert(transactions)
+          .values({
+            id: clientId,
+            userId,
+            categoryId: targetCategory.categoryId,
+            amount: parsed.data.amount,
+            date: parsed.data.date,
+            description: cleanDescription,
+            method: parsed.data.method,
+            isDeleted: true,
+          })
+          .onConflictDoNothing({ target: transactions.id })
+          .returning();
+
+        if (!inserted) {
+          throw new Error("RACE_EXISTS_ACTIVE");
+        }
+        return "never_saved" as const;
+      });
+
+      return { success: true, data: { outcome } };
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        (err.message === "RACE_EXISTS_ACTIVE" || err.message === "MONTH_CLOSED")
+      ) {
+        return await cancelExistingRow();
+      }
+      throw err;
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message === "CLIENT_ID_CONFLICT") {
+      return {
+        success: false,
+        error: "Transaksi tidak ditemukan atau bukan milik akun Anda.",
+      };
+    }
+    if (err instanceof Error && err.message === "MONTH_CLOSED") {
+      return {
+        success: false,
+        error:
+          "Tidak dapat menghapus transaksi pada siklus bulan yang telah ditutup.",
+      };
+    }
+    if (err instanceof Error && err.message === "NOT_FOUND") {
+      return { success: true, data: { outcome: "never_saved" } };
+    }
+    console.error("Gagal membatalkan transaksi perangkat:", err);
+    return {
+      success: false,
+      error: "Gagal membatalkan transaksi.",
+      retryable: isConnectionError(err),
     };
   }
 }

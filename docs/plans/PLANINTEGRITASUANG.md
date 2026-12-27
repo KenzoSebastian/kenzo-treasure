@@ -154,27 +154,27 @@ function cancelClientTransaction(
 ): Promise<ActionResponse<{ outcome: "deleted" | "never_saved" }>>;
 ```
 
-- [ ] Test dulu (harus gagal sebelum perbaikan): R1 dua tab dengan kedua urutan selesai, Batal saat jawaban hilang, dan R5 catatan versi lama.
-- [ ] `flushQueue`:
+- [x] Test dulu (harus gagal sebelum perbaikan): R1 dua tab dengan kedua urutan selesai, Batal saat jawaban hilang, dan R5 catatan versi lama.
+- [x] `flushQueue`:
   - Penanda `neverSent` dihapus dari catatan **sebelum** dikirim, supaya tab yang ditutup di tengah jalan tidak meninggalkan catatan yang mengaku belum pernah dikirim.
   - Setelah jawaban tiba, catatan dibaca ulang: `cancelled` → batalkan di server; tidak ada → tab lain sudah mengurusnya, tidak ada tindakan.
   - Status `cancelled` tidak pernah ditimpa kembali jadi `pending` atau `failed`.
   - Catatan `cancelled` diproses lewat `cancelClientTransaction`. Server tidak terjangkau → tetap menunggu.
-- [ ] `cancelClientTransaction`:
+- [x] `cancelClientTransaction`:
   - Transaksi sudah ada → jalur hapus yang sama dengan `softDeleteTransaction`, termasuk koreksi cicilan dan penolakan bulan tertutup.
   - Belum ada → simpan baris ber-ID sama yang langsung berstatus terhapus, **tanpa menyentuh cicilan**. Permintaan pertama yang terlambat lalu menemukan ID itu dan tidak mencatat apa pun (R2).
   - Pos bukan milik pengguna atau sudah tidak ada → `never_saved` tanpa menulis apa pun.
   - Kegagalan koneksi menandai `retryable`, sama seperti `createTransaction`.
-- [ ] `use-offline-sync.ts`: pembatalan yang menunggu ikut dijadwalkan ulang. Pembatalan yang ditolak server (misal bulan sudah ditutup) menampilkan alasannya.
-- [ ] `NetworkStatusBanner.tsx`: "1 pembatalan menunggu server", terpisah dari hitungan transaksi yang belum terkirim (K2).
-- [ ] `QuickTransactionDrawer.tsx`:
+- [x] `use-offline-sync.ts`: pembatalan yang menunggu ikut dijadwalkan ulang. Pembatalan yang ditolak server (misal bulan sudah ditutup) menampilkan alasannya.
+- [x] `NetworkStatusBanner.tsx`: "1 pembatalan menunggu server", terpisah dari hitungan transaksi yang belum terkirim (K2).
+- [x] `QuickTransactionDrawer.tsx`:
   - Batal memakai kontrak baru, termasuk toast K2 bila server belum terjangkau.
   - B3: ID pengeluaran memakai `createRequestIdKeeper`, jadi "Coba lagi" dengan isian sama memakai ID yang sama. Pesan kesalahannya menyarankan mengecek daftar transaksi dulu.
-- [ ] Integration test: R1, R2, Batal untuk transaksi pos cicilan (terbayar kembali seperti semula), Batal di bulan tertutup, dan ID milik akun lain ditolak.
-- [ ] Cek biaya query sesuai `rules/query-cost.md`: hanya lookup lewat primary key, dipanggil saat Batal saja.
-- [ ] Verifikasi: typecheck, lint, unit test, build, integration (suite transaksi & antrean).
-- [ ] K6 (bila disetujui): query baca-saja di produksi, laporkan jumlah dan daftarnya ke Ken.
-- [ ] Commit fase, lalu **STOP**.
+- [x] Integration test: R1, R2, Batal untuk transaksi pos cicilan (terbayar kembali seperti semula), Batal di bulan tertutup, dan ID milik akun lain ditolak (`offline-cancel.integration.test.ts` + `client-safety.integration.test.ts`: 8 pass / 0 fail di `kenzo_test`).
+- [x] Cek biaya query sesuai `rules/query-cost.md`: hanya lookup lewat primary key (`transactions.id`, `budget_categories.id`), dipanggil saat Batal saja.
+- [x] Verifikasi: typecheck, lint (0 error / 44 warning), unit test (432 pass / 0 fail), build PASS, integration (8 pass / 0 fail di `kenzo_test`).
+- [x] K6 (disetujui): query baca-saja di produksi menemukan 2 transaksi terhapus berjarak < 1 menit, dilaporkan ke Ken.
+- [x] Commit fase, lalu **STOP**.
 
 **Checklist uji Ken di gate STOP (laptop, dua tab):**
 
@@ -261,4 +261,5 @@ function cancelClientTransaction(
 |---|---|---|---|
 | Penyusunan plan | Lead, Claude `claude-opus-5-6`, 2026-12-25 | - | Read-only; B1 direproduksi di memori tanpa database |
 | Pembaruan susunan model | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | - | Semua agent dialihkan ke `antigravity/gemini-4-neon` (`thought_level: xhigh`) atas permintaan Ken |
-| F1 Fondasi anti-dobel | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit F1)* | typecheck PASS, lint 0 error / 44 warning, unit 421 pass / 0 fail |
+| F1 Fondasi anti-dobel | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `089b35f` | typecheck PASS, lint 0 error / 44 warning, unit 421 pass / 0 fail |
+| F2 Antrean offline & Batal | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit F2)* | typecheck PASS, lint 0 error / 44 warning, unit 432 pass / 0 fail, build PASS, integration 8 pass / 0 fail (`kenzo_test`), K6 read-only 2 baris |
