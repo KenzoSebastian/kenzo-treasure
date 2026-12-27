@@ -206,4 +206,58 @@ describe("R5: Dana Impian (wishlist) ikut diteruskan di seluruh 4 timeframe & co
       expect(point.totalWealth).toBe(6_250_000);
     }
   });
+
+  it("bucket sebelum snapshot pertama pada weekly, monthly, dan yearly memakai allSorted[0] bukan saldo live, serta bucket kosong pasca-mutasi ber-delta 0", () => {
+    const refDate = new Date("2026-12-27T12:00:00Z");
+    const raw = [
+      {
+        snapshotDate: "2026-11-01",
+        freeSavingsBalance: 4_000_000,
+        emergencyFundBalance: 2_000_000,
+        totalBalance: 7_250_000, // wishlistSavings = 1_250_000
+        deltaAmount: 0,
+        createdAt: new Date("2026-11-01T10:00:00Z"),
+      },
+      {
+        snapshotDate: "2026-11-15",
+        freeSavingsBalance: 4_000_000,
+        emergencyFundBalance: 2_000_000,
+        totalBalance: 6_000_000, // wishlist dibeli
+        deltaAmount: -1_250_000,
+        createdAt: new Date("2026-11-15T10:00:00Z"),
+      },
+    ];
+    const dayMap = collapseSameDaySnapshots(raw);
+
+    // Saldo live terkini (setelah pembelian) = free 4jt, emergency 2jt, wishlist 0 (total 6jt)
+    const weekly = buildWeeklyPoints(dayMap, raw, 4_000_000, 2_000_000, refDate, 0);
+    const monthly = buildMonthlyPoints(raw, 4_000_000, 2_000_000, refDate, 0);
+    const yearly = buildYearlyPoints(raw, 4_000_000, 2_000_000, refDate, 0);
+
+    // 1. Bucket sebelum snapshot pertama (2026-11-01) wajib memakai baseline allSorted[0] (7.250.000), bukan 6.000.000
+    expect(weekly[0]).toMatchObject({
+      wishlistSavings: 1_250_000,
+      totalWealth: 7_250_000,
+      delta: 0,
+    });
+    const octMonth = monthly.find((p) => p.date.startsWith("2026-10"));
+    expect(octMonth).toMatchObject({
+      wishlistSavings: 1_250_000,
+      totalWealth: 7_250_000,
+      delta: 0,
+    });
+    const prevYear = yearly.find((p) => p.label === "2025");
+    expect(prevYear).toMatchObject({
+      wishlistSavings: 1_250_000,
+      totalWealth: 7_250_000,
+      delta: 0,
+    });
+
+    // 2. Bucket yang memuat snapshot 2026-11-15 menyimpan delta -1.250.000, sedangkan bucket kosong sesudahnya delta = 0
+    const novMonth = monthly.find((p) => p.date.startsWith("2026-11"));
+    const decMonth = monthly.find((p) => p.date.startsWith("2026-12"));
+    expect(novMonth).toMatchObject({ totalWealth: 6_000_000, delta: -1_250_000 });
+    expect(decMonth).toMatchObject({ totalWealth: 6_000_000, delta: 0 });
+    expect(weekly.at(-1)).toMatchObject({ totalWealth: 6_000_000, delta: 0 });
+  });
 });

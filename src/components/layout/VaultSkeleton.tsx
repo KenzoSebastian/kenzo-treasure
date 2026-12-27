@@ -44,9 +44,18 @@ export function VaultSkeleton() {
           <Skeleton className="h-9 w-44 rounded-xl self-start sm:self-auto shrink-0" />
         </div>
 
-        {/* 3 Pilar Angka Brankas */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {[1, 2, 3].map((i) => (
+        {/* Ringkasan Total Simpanan 3 Kantong */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 bg-muted/15 px-4 py-3">
+          <div className="space-y-1">
+            <Skeleton className="h-3 w-40 rounded" />
+            <Skeleton className="h-3 w-52 max-w-full rounded" />
+          </div>
+          <Skeleton className="h-7 w-36 rounded-lg" />
+        </div>
+
+        {/* 4 Pilar Angka Brankas */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
               className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-2"
@@ -55,8 +64,8 @@ export function VaultSkeleton() {
                 <Skeleton className="size-3.5 rounded" />
                 <Skeleton className="h-3.5 w-32 rounded" />
               </div>
-              <Skeleton className="h-8 w-40 rounded-lg" />
-              <Skeleton className="h-3 w-44 rounded" />
+              <Skeleton className="h-7 w-36 max-w-full rounded-lg" />
+              <Skeleton className="h-3 w-40 max-w-full rounded" />
             </div>
           ))}
         </div>

@@ -68,7 +68,11 @@ export function WishlistPurchaseDialog({
             </div>
           </div>
           <p className="text-[11px] text-muted-foreground leading-relaxed">
-            Setelah ditandai terbeli, barang ini akan mendapatkan lencana permanen &ldquo;Sudah Terbeli&rdquo;.
+            Setelah ditandai terbeli, dana sebesar{" "}
+            <span className="font-semibold text-foreground tabular-nums">
+              {formatRupiah(wishlist.savedAmount)}
+            </span>{" "}
+            akan dicatat sebagai pengeluaran pembelian sehingga Total Simpanan dan grafik tren berkurang secara permanen, serta barang ini mendapatkan lencana &ldquo;Sudah Terbeli&rdquo;.
           </p>
         </div>
 

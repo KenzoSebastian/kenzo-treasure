@@ -23,7 +23,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { savingsSnapshots, wishlists } from "@/db/schema";
-import { getJakartaToday } from "@/lib/month-cycle";
 
 export type SnapshotSourceEvent =
   | "initial"
@@ -89,17 +88,18 @@ export async function recordSavingsSnapshot(
       ? Math.max(0, Math.round(params.wishlistSavingsBalance))
       : await getActiveWishlistSavingsSum(txOrDb, params.userId);
   const totalBalance = freeSavings + emergencyFund + wishlistSavings;
-  const snapshotDate = params.snapshotDate || getJakartaToday();
 
-  // Pakai `clock_timestamp()` (bukan `DEFAULT now()`/`transaction_timestamp()`) agar urutan
-  // `created_at` selalu mengikuti waktu eksekusi INSERT di bawah `lockSavingsAccount`,
-  // bukan waktu `BEGIN` transaksi yang bisa terbalik saat dua mutasi paralel antre kunci.
+  // Pakai `clock_timestamp()` PostgreSQL (bukan `DEFAULT now()`/`transaction_timestamp()`
+  // maupun jam lokal app server) agar `snapshot_date` (WIB) dan `created_at` selalu
+  // monotonik mengikuti waktu eksekusi INSERT di bawah `lockSavingsAccount`.
   const [inserted] = await txOrDb
     .insert(savingsSnapshots)
     .values({
       ...(params.id ? { id: params.id } : {}),
       userId: params.userId,
-      snapshotDate,
+      snapshotDate:
+        params.snapshotDate ??
+        sql<string>`(clock_timestamp() AT TIME ZONE 'Asia/Jakarta')::date`,
       freeSavingsBalance: freeSavings,
       emergencyFundBalance: emergencyFund,
       totalBalance,

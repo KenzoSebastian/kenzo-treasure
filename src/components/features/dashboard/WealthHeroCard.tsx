@@ -69,7 +69,7 @@ export function WealthHeroCard({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge
             variant="outline"
             className={cn(
@@ -124,7 +124,7 @@ export function WealthHeroCard({
             </div>
             <Badge
               variant="outline"
-              className="text-[9px] px-1 py-0 ml-1 border-primary/30 bg-primary/10 text-primary"
+              className="text-[9px] px-1 py-0 ml-1 border-primary/35 bg-card text-primary dark:text-chart-1"
             >
               Likuid
             </Badge>
@@ -142,7 +142,7 @@ export function WealthHeroCard({
             </div>
             <Badge
               variant="outline"
-              className="text-[9px] px-1 py-0 ml-1 border-warning/30 bg-warning/10 text-warning"
+              className="text-[9px] px-1 py-0 ml-1 border-warning/40 bg-warning/15 text-foreground tabular-nums"
             >
               {vault.percentageOfTarget}% Target
             </Badge>
@@ -160,7 +160,7 @@ export function WealthHeroCard({
             </div>
             <Badge
               variant="outline"
-              className="text-[9px] px-1 py-0 ml-1 border-chart-2/30 bg-chart-2/10 text-chart-2"
+              className="text-[9px] px-1 py-0 ml-1 border-chart-2/35 bg-card text-chart-2"
             >
               Wishlist
             </Badge>

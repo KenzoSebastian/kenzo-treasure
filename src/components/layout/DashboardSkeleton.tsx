@@ -75,38 +75,37 @@ export function DashboardSkeleton({
           </div>
         </div>
 
-        {/* Display Numeral & Sub-Vault Inset Chips */}
+        {/* Display Numeral & Sub-Vault Inset Chips (3 Kantong) */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="space-y-1.5">
-            <Skeleton className="h-10 w-56 rounded-xl" />
-            <Skeleton className="h-3.5 w-72 rounded-md" />
+          <div className="space-y-1.5 md:shrink-0">
+            <Skeleton className="h-10 w-56 max-w-full rounded-xl" />
+            <Skeleton className="h-3.5 w-52 max-w-full rounded-md" />
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="rounded-xl border border-border/70 bg-muted/20 px-3 py-1.5 flex items-center gap-2">
-              <Skeleton className="size-4 rounded shrink-0" />
-              <div className="space-y-1">
-                <Skeleton className="h-2.5 w-16 rounded-md" />
-                <Skeleton className="h-4 w-24 rounded-md" />
+          <div className="flex items-center gap-2 flex-wrap md:justify-end">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="rounded-xl border border-border/70 bg-muted/20 px-3 py-1.5 flex items-center gap-2"
+              >
+                <Skeleton className="size-4 rounded shrink-0" />
+                <div className="space-y-1">
+                  <Skeleton className="h-2.5 w-16 rounded-md" />
+                  <Skeleton className="h-4 w-24 rounded-md" />
+                </div>
               </div>
-            </div>
-            <div className="rounded-xl border border-border/70 bg-muted/20 px-3 py-1.5 flex items-center gap-2">
-              <Skeleton className="size-4 rounded shrink-0" />
-              <div className="space-y-1">
-                <Skeleton className="h-2.5 w-16 rounded-md" />
-                <Skeleton className="h-4 w-24 rounded-md" />
-              </div>
-            </div>
+            ))}
           </div>
         </div>
 
         {/* Chart Canvas Skeleton Area */}
         <div className="pt-2 flex-1 space-y-3">
-          <div className="flex justify-between items-center">
+          <div className="flex justify-between items-center gap-2">
             <Skeleton className="h-8 w-44 rounded-lg" />
-            <Skeleton className="h-8 w-32 rounded-lg" />
+            <Skeleton className="h-8 w-24 sm:w-32 rounded-lg" />
           </div>
-          <Skeleton className="h-55 sm:h-65 w-full rounded-xl bg-muted/20" />
+          <Skeleton className="h-5 w-56 max-w-full rounded-md" />
+          <Skeleton className="h-52.5 sm:h-65 lg:h-75 w-full rounded-xl bg-muted/20" />
         </div>
       </Card>
 

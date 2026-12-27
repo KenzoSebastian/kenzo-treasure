@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Lock,
   Wallet,
+  Target,
   ArrowUpRight,
   ArrowDownLeft,
   AlertTriangle,
@@ -427,14 +428,29 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
         </Dialog>
       </div>
 
-      {/* 3 Pilar Angka Brankas */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-1">
+      {/* Ringkasan Total Simpanan 3 Kantong (selaras dengan WealthHeroCard di Dashboard) */}
+      <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl border border-border/60 bg-muted/15 px-4 py-3">
+        <div className="space-y-0.5">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+            Total Simpanan (3 Kantong)
+          </span>
+          <span className="text-xs text-muted-foreground">
+            Tabungan bebas, dana darurat &amp; dana impian aktif
+          </span>
+        </div>
+        <div className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground tabular-nums">
+          {formatRupiah(vault.totalVaultBalance)}
+        </div>
+      </div>
+
+      {/* 4 Pilar Angka Brankas */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="min-w-0 rounded-xl border border-border/60 bg-muted/20 p-4 space-y-1">
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-            <Lock className="size-3.5 text-success" />
+            <Lock className="size-3.5 text-success shrink-0" />
             <span>Saldo Dana Darurat</span>
           </span>
-          <div className="text-xl sm:text-2xl font-extrabold text-success tabular-nums">
+          <div className="text-lg sm:text-xl font-extrabold text-success tabular-nums wrap-break-word">
             {formatRupiah(vault.emergencyFundBalance)}
           </div>
           <span className="text-[11px] text-muted-foreground tabular-nums block">
@@ -444,12 +460,12 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
           </span>
         </div>
 
-        <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-1">
+        <div className="min-w-0 rounded-xl border border-border/60 bg-muted/20 p-4 space-y-1">
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-            <Wallet className="size-3.5 text-primary" />
+            <Wallet className="size-3.5 text-primary shrink-0" />
             <span>Saldo Tabungan Bebas</span>
           </span>
-          <div className="text-xl sm:text-2xl font-extrabold text-foreground tabular-nums">
+          <div className="text-lg sm:text-xl font-extrabold text-foreground tabular-nums wrap-break-word">
             {formatRupiah(vault.freeSavingsBalance)}
           </div>
           <span className="text-[11px] text-muted-foreground block">
@@ -457,12 +473,25 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
           </span>
         </div>
 
-        <div className="rounded-xl border border-success/25 bg-success/5 p-4 space-y-1">
+        <div className="min-w-0 rounded-xl border border-border/60 bg-muted/20 p-4 space-y-1">
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
+            <Target className="size-3.5 text-chart-2 shrink-0" />
+            <span>Saldo Dana Impian</span>
+          </span>
+          <div className="text-lg sm:text-xl font-extrabold text-foreground tabular-nums wrap-break-word">
+            {formatRupiah(vault.wishlistSavingsBalance)}
+          </div>
+          <span className="text-[11px] text-muted-foreground block">
+            Tersimpan di Wishlist Impian aktif
+          </span>
+        </div>
+
+        <div className="min-w-0 rounded-xl border border-success/25 bg-success/5 p-4 space-y-1">
           <span className="flex items-center gap-1.5 text-xs text-success font-semibold">
-            <ShieldCheck className="size-3.5" />
+            <ShieldCheck className="size-3.5 shrink-0" />
             <span>Ketahanan Dana Darurat</span>
           </span>
-          <div className="text-xl sm:text-2xl font-extrabold text-foreground tabular-nums">
+          <div className="text-lg sm:text-xl font-extrabold text-foreground tabular-nums wrap-break-word">
             {`${safetyMonthsLabel} Bulan`}
           </div>
           <span className="text-[11px] text-muted-foreground tabular-nums block">

@@ -503,7 +503,7 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
     expect(html).not.toContain(FORBIDDEN_MONO_CLASS);
   });
 
-  it("Fase F14: EmergencyVaultCard renders safety months meter and target cleanly", () => {
+  it("Fase F14: EmergencyVaultCard renders safety months meter and 3-pocket totals cleanly", () => {
     const html = renderToString(
       <EmergencyVaultCard
         vault={{
@@ -511,9 +511,9 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
           userId: "u-1",
           freeSavingsBalance: 2500000,
           emergencyFundBalance: 10500000,
-          wishlistSavingsBalance: 0,
+          wishlistSavingsBalance: 1250000,
           emergencyFundTarget: 15000000,
-          totalVaultBalance: 13000000,
+          totalVaultBalance: 14250000,
           percentageOfTarget: 70,
           isTargetReached: false,
           safetyMonths: 4.2,
@@ -524,8 +524,12 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
     );
 
     expect(html).toContain("Brankas Dana Darurat");
+    expect(html).toContain("Total Simpanan (3 Kantong)");
+    expect(html).toContain("Rp 14.250.000");
     expect(html).toContain("Rp 10.500.000");
     expect(html).toContain("Rp 15.000.000");
+    expect(html).toContain("Saldo Dana Impian");
+    expect(html).toContain("Rp 1.250.000");
     expect(html).toContain("4,2 Bulan");
     expect(html).not.toContain(FORBIDDEN_MONO_CLASS);
   });

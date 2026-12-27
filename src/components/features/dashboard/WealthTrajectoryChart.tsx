@@ -98,10 +98,23 @@ export function WealthTrajectoryChart({
   // `activeTooltipIndex` pada data yang sedang ditampilkan (PLANAUDITUI No 63).
   const handleMouseMove = React.useCallback(
     (state: MouseHandlerDataParam) => {
-      if (!state.isTooltipActive) return;
+      if (
+        !state.isTooltipActive ||
+        state.activeTooltipIndex === null ||
+        state.activeTooltipIndex === undefined ||
+        state.activeTooltipIndex === ""
+      ) {
+        setHoveredValue(null);
+        setHoveredPoint(null);
+        return;
+      }
       const index = Number(state.activeTooltipIndex);
       const point = Number.isInteger(index) ? activeData[index] : undefined;
-      if (!point) return;
+      if (!point) {
+        setHoveredValue(null);
+        setHoveredPoint(null);
+        return;
+      }
       setHoveredValue(point.totalWealth);
       setHoveredPoint(point);
     },
@@ -180,7 +193,7 @@ export function WealthTrajectoryChart({
       label: (
         <span className="inline-flex items-center gap-1.5 font-medium">
           <TrendingUp className="size-3.5" />
-          <span className="hidden sm:inline">Garis</span>
+          <span className="sr-only sm:not-sr-only">Garis</span>
         </span>
       ),
     },
@@ -189,7 +202,7 @@ export function WealthTrajectoryChart({
       label: (
         <span className="inline-flex items-center gap-1.5 font-medium">
           <BarChart3 className="size-3.5" />
-          <span className="hidden sm:inline">Batang</span>
+          <span className="sr-only sm:not-sr-only">Batang</span>
         </span>
       ),
     },
@@ -200,6 +213,7 @@ export function WealthTrajectoryChart({
       {/* 1. Bar Kontrol: Timeframe Selector (Kiri) & Mode Toggle (Kanan) */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <SlidingSegmentedControl<TimeframeOption>
+          ariaLabel="Pilih rentang waktu grafik"
           options={timeframeOptions}
           value={timeframe}
           onValueChange={(val) => {
@@ -212,6 +226,7 @@ export function WealthTrajectoryChart({
 
         <div className="flex items-center gap-2">
           <SlidingSegmentedControl<ChartMode>
+            ariaLabel="Pilih mode tampilan grafik"
             options={modeOptions}
             value={chartMode}
             onValueChange={(val) => {
@@ -293,7 +308,7 @@ export function WealthTrajectoryChart({
               data={activeData}
               onMouseMove={handleMouseMove}
               onMouseLeave={handleMouseLeave}
-              margin={{ top: 10, right: 10, left: -15, bottom: 0 }}
+              margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
             >
               <defs>
                 <linearGradient id="wealthGradient" x1="0" y1="0" x2="0" y2="1">
@@ -324,17 +339,19 @@ export function WealthTrajectoryChart({
                 tickLine={false}
                 axisLine={false}
                 dy={6}
-                interval={timeframe === "daily" ? 2 : 0}
+                interval="preserveStartEnd"
+                minTickGap={24}
               />
 
               <YAxis
+                width={54}
                 domain={[minDomain, maxDomain]}
                 tickFormatter={formatYAxisTick}
                 stroke="var(--muted-foreground)"
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
-                dx={-4}
+                dx={-2}
               />
 
               <Tooltip
@@ -376,7 +393,7 @@ export function WealthTrajectoryChart({
               data={activeData}
               onMouseMove={handleMouseMove}
               onMouseLeave={handleMouseLeave}
-              margin={{ top: 10, right: 10, left: -15, bottom: 0 }}
+              margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
             >
               <CartesianGrid
                 strokeDasharray="3 3"
@@ -392,17 +409,19 @@ export function WealthTrajectoryChart({
                 tickLine={false}
                 axisLine={false}
                 dy={6}
-                interval={timeframe === "daily" ? 2 : 0}
+                interval="preserveStartEnd"
+                minTickGap={24}
               />
 
               <YAxis
+                width={54}
                 domain={[minDomain, maxDomain]}
                 tickFormatter={formatYAxisTick}
                 stroke="var(--muted-foreground)"
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
-                dx={-4}
+                dx={-2}
               />
 
               <Tooltip

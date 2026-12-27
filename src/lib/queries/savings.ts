@@ -4,14 +4,19 @@
  * ==============================================================================
  */
 
-import { eq, and, desc } from "drizzle-orm";
+import { eq, desc, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { savingsAccount, months, budgetCategories } from "@/db/schema";
+import {
+  users,
+  savingsAccount,
+  months,
+  budgetCategories,
+  wishlists,
+} from "@/db/schema";
 import {
   calculateSafetyMonths,
   DEFAULT_EMERGENCY_FUND_TARGET,
 } from "@/lib/financial-calculations";
-import { getActiveWishlistSavingsSum } from "@/lib/savings-snapshots";
 import { resolveAuthenticatedUserId } from "./months";
 import type { ActionResponse, SavingsVaultSummary } from "@/types";
 
@@ -35,12 +40,21 @@ export async function getSavingsAccount(
   try {
     // Fungsi baca tidak pernah menulis (audit No 48). Baris brankas dibuat saat daftar/login,
     // onboarding, dan otomatis oleh `lockSavingsAccount` sebelum mutasi tabungan pertama.
-    // Bila belum ada, brankas dibaca sebagai kosong.
-    const [[account], [latestMonth], wishlistSavingsBalance] = await Promise.all([
+    // Membaca `savings_account` dan `SUM(wishlists.saved_amount)` dalam 1 pernyataan SQL
+    // (1 MVCC snapshot PostgreSQL) mencegah torn read saat mutasi wishlist berjalan bersamaan.
+    const [[vaultRow], [latestMonth]] = await Promise.all([
       db
-        .select()
-        .from(savingsAccount)
-        .where(eq(savingsAccount.userId, userId))
+        .select({
+          id: savingsAccount.id,
+          balance: savingsAccount.balance,
+          emergencyFundBalance: savingsAccount.emergencyFundBalance,
+          emergencyFundTarget: savingsAccount.emergencyFundTarget,
+          updatedAt: savingsAccount.updatedAt,
+          wishlistSavingsBalance: sql<string>`coalesce((select sum(${wishlists.savedAmount}) from ${wishlists} where ${wishlists.userId} = ${userId} and ${wishlists.isPurchased} = false), 0)`,
+        })
+        .from(users)
+        .leftJoin(savingsAccount, eq(savingsAccount.userId, users.id))
+        .where(eq(users.id, userId))
         .limit(1),
       db
         .select({ id: months.id })
@@ -48,8 +62,12 @@ export async function getSavingsAccount(
         .where(eq(months.userId, userId))
         .orderBy(desc(months.year), desc(months.monthIndex))
         .limit(1),
-      getActiveWishlistSavingsSum(db, userId),
     ]);
+
+    const parsedWishlistSum = Number(vaultRow?.wishlistSavingsBalance ?? 0);
+    const wishlistSavingsBalance = Number.isFinite(parsedWishlistSum)
+      ? Math.max(0, Math.round(parsedWishlistSum))
+      : 0;
 
     // Hitung biaya hidup wajib bulanan dari siklus bulan terbaru pengguna di DB
     let monthlyFixedExpense = DEFAULT_MONTHLY_FIXED_EXPENSE;
@@ -72,10 +90,10 @@ export async function getSavingsAccount(
       }
     }
 
-    const freeSavingsBalance = account?.balance ?? 0;
-    const emergencyFundBalance = account?.emergencyFundBalance ?? 0;
+    const freeSavingsBalance = vaultRow?.balance ?? 0;
+    const emergencyFundBalance = vaultRow?.emergencyFundBalance ?? 0;
     const emergencyFundTarget =
-      account?.emergencyFundTarget ?? DEFAULT_EMERGENCY_FUND_TARGET;
+      vaultRow?.emergencyFundTarget ?? DEFAULT_EMERGENCY_FUND_TARGET;
 
     const safetyResult = calculateSafetyMonths(
       emergencyFundBalance,
@@ -86,7 +104,7 @@ export async function getSavingsAccount(
     return {
       success: true,
       data: {
-        id: account?.id ?? "",
+        id: vaultRow?.id ?? "",
         userId,
         freeSavingsBalance,
         emergencyFundBalance,
@@ -98,7 +116,7 @@ export async function getSavingsAccount(
         safetyMonths: safetyResult.safetyMonths,
         percentageOfTarget: safetyResult.percentageOfTarget,
         isTargetReached: safetyResult.isTargetReached,
-        updatedAt: account?.updatedAt ?? new Date(),
+        updatedAt: vaultRow?.updatedAt ?? new Date(),
       },
     };
   } catch (err) {

@@ -190,8 +190,13 @@ export function buildWeeklyPoints(
     const weekEndDate = new Date(referenceDate);
     weekEndDate.setDate(weekEndDate.getDate() - w * 7);
     const weekEndIso = toIsoDate(weekEndDate);
+    const weekStartDate = new Date(weekEndDate);
+    weekStartDate.setDate(weekStartDate.getDate() - 6);
+    const weekStartIso = toIsoDate(weekStartDate);
 
-    // Cari snapshot terakhir pada atau sebelum tanggal akhir minggu ini
+    // Cari snapshot terakhir pada atau sebelum tanggal akhir minggu ini.
+    // Jika riwayat ada namun bucket mendahului snapshot pertama, pakai baseline `allSorted[0]`
+    // (konsisten dengan `buildDailyPoints`, tidak membocorkan saldo live terkini ke masa lalu).
     let free = fallbackFree;
     let emergency = fallbackEmergency;
     let wishlist = fallbackWishlist;
@@ -203,7 +208,16 @@ export function buildWeeklyPoints(
       free = latest.freeSavingsBalance;
       emergency = latest.emergencyFundBalance;
       wishlist = deriveWishlistSavings(latest);
-      delta = latest.deltaAmount;
+      delta =
+        latest.snapshotDate >= weekStartIso && latest.snapshotDate <= weekEndIso
+          ? latest.deltaAmount
+          : 0;
+    } else if (allSorted.length > 0) {
+      const earliest = allSorted[0];
+      free = earliest.freeSavingsBalance;
+      emergency = earliest.emergencyFundBalance;
+      wishlist = deriveWishlistSavings(earliest);
+      delta = 0;
     }
 
     const weekNumber = weeksCount - w;
@@ -255,7 +269,15 @@ export function buildMonthlyPoints(
       free = latest.freeSavingsBalance;
       emergency = latest.emergencyFundBalance;
       wishlist = deriveWishlistSavings(latest);
-      delta = latest.deltaAmount;
+      delta = latest.snapshotDate.startsWith(yearMonthStr)
+        ? latest.deltaAmount
+        : 0;
+    } else if (allSorted.length > 0) {
+      const earliest = allSorted[0];
+      free = earliest.freeSavingsBalance;
+      emergency = earliest.emergencyFundBalance;
+      wishlist = deriveWishlistSavings(earliest);
+      delta = 0;
     }
 
     points.push({
@@ -288,6 +310,7 @@ export function buildYearlyPoints(
 
   for (let y = yearsCount - 1; y >= 0; y--) {
     const targetYear = currentYear - y;
+    const yearPrefix = `${targetYear}-`;
     const yearEndIso = `${targetYear}-12-31`;
 
     let free = fallbackFree;
@@ -301,7 +324,15 @@ export function buildYearlyPoints(
       free = latest.freeSavingsBalance;
       emergency = latest.emergencyFundBalance;
       wishlist = deriveWishlistSavings(latest);
-      delta = latest.deltaAmount;
+      delta = latest.snapshotDate.startsWith(yearPrefix)
+        ? latest.deltaAmount
+        : 0;
+    } else if (allSorted.length > 0) {
+      const earliest = allSorted[0];
+      free = earliest.freeSavingsBalance;
+      emergency = earliest.emergencyFundBalance;
+      wishlist = deriveWishlistSavings(earliest);
+      delta = 0;
     }
 
     points.push({
@@ -325,29 +356,38 @@ export function buildYearlyPoints(
 export async function getAllTimeframeSnapshots(
   userId: string
 ): Promise<AllTimeframeSnapshots> {
-  const [snapshots, [account], fallbackWishlist] = await Promise.all([
-    db
-      .select({
-        snapshotDate: savingsSnapshots.snapshotDate,
-        freeSavingsBalance: savingsSnapshots.freeSavingsBalance,
-        emergencyFundBalance: savingsSnapshots.emergencyFundBalance,
-        totalBalance: savingsSnapshots.totalBalance,
-        deltaAmount: savingsSnapshots.deltaAmount,
-        createdAt: savingsSnapshots.createdAt,
-      })
-      .from(savingsSnapshots)
-      .where(eq(savingsSnapshots.userId, userId))
-      .orderBy(asc(savingsSnapshots.snapshotDate), asc(savingsSnapshots.createdAt)),
-    db
-      .select()
-      .from(savingsAccount)
-      .where(eq(savingsAccount.userId, userId))
-      .limit(1),
-    getActiveWishlistSavingsSum(db, userId),
-  ]);
+  const snapshots = await db
+    .select({
+      snapshotDate: savingsSnapshots.snapshotDate,
+      freeSavingsBalance: savingsSnapshots.freeSavingsBalance,
+      emergencyFundBalance: savingsSnapshots.emergencyFundBalance,
+      totalBalance: savingsSnapshots.totalBalance,
+      deltaAmount: savingsSnapshots.deltaAmount,
+      createdAt: savingsSnapshots.createdAt,
+    })
+    .from(savingsSnapshots)
+    .where(eq(savingsSnapshots.userId, userId))
+    .orderBy(asc(savingsSnapshots.snapshotDate), asc(savingsSnapshots.createdAt));
 
-  const fallbackFree = account?.balance ?? 0;
-  const fallbackEmergency = account?.emergencyFundBalance ?? 0;
+  // Fallback saldo live hanya dibutuhkan saat cold start (0 snapshot historis).
+  // Melewati 2 query ini saat snapshot sudah ada menghilangkan scan `wishlists` berulang di `/dashboard`.
+  let fallbackFree = 0;
+  let fallbackEmergency = 0;
+  let fallbackWishlist = 0;
+
+  if (snapshots.length === 0) {
+    const [[account], activeWishlistSum] = await Promise.all([
+      db
+        .select()
+        .from(savingsAccount)
+        .where(eq(savingsAccount.userId, userId))
+        .limit(1),
+      getActiveWishlistSavingsSum(db, userId),
+    ]);
+    fallbackFree = account?.balance ?? 0;
+    fallbackEmergency = account?.emergencyFundBalance ?? 0;
+    fallbackWishlist = activeWishlistSum;
+  }
 
   const dayMap = collapseSameDaySnapshots(snapshots);
   const now = getJakartaReferenceDate();
