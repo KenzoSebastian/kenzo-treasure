@@ -199,14 +199,14 @@ function cancelClientTransaction(
 ### [ ] Fase 4 — Bayar Cicilan (B6)
 > Delegasi: worker
 
-- [ ] Test dulu: kirim ulang dengan ID sama untuk bayar reguler, bayar sebagian, dan Bayar Ekstra; R3 (pembayaran pertama melunasi utang); R4 (dua permintaan bersamaan).
-- [ ] `recordInstallmentSchema` menerima `clientId`. Kolom lama `transactionId` tetap diabaikan (celah keamanan yang ditutup di PLANAUDITUANG).
-- [ ] `recordInstallmentPaymentTx`: cari transaksi ber-ID itu di awal transaksi, dan sekali lagi setelah utang terkunci, sebelum validasi lunas, sisa cicilan, dan Uang Bebas.
+- [x] Test dulu: kirim ulang dengan ID sama untuk bayar reguler, bayar sebagian, dan Bayar Ekstra; R3 (pembayaran pertama melunasi utang); R4 (dua permintaan bersamaan).
+- [x] `recordInstallmentSchema` menerima `clientId`. Kolom lama `transactionId` tetap diabaikan (celah keamanan yang ditutup di PLANAUDITUANG).
+- [x] `recordInstallmentPaymentTx`: cari transaksi ber-ID itu di awal transaksi, dan sekali lagi setelah utang terkunci, sebelum validasi lunas, sisa cicilan, dan Uang Bebas.
   - Ditemukan dan cocok (akun, utang, nominal) → kembalikan keadaan utang sekarang dengan `isReplay`.
   - Ditemukan tapi tidak cocok atau sudah terhapus → tolak dengan pesan minta muat ulang.
-- [ ] ID dipakai sebagai ID baris `transactions` di jalur reguler dan Bayar Ekstra.
-- [ ] `LiabilityTrackerCard.tsx`: `createRequestIdKeeper` dengan isian = utang + nominal + jenis bayar + bulan.
-- [ ] Verifikasi: typecheck, lint, unit test. Integration dijalankan lead.
+- [x] ID dipakai sebagai ID baris `transactions` di jalur reguler dan Bayar Ekstra.
+- [x] `LiabilityTrackerCard.tsx`: `createRequestIdKeeper` dengan isian = utang + nominal + jenis bayar + bulan.
+- [x] Verifikasi: typecheck, lint, unit test. Integration dijalankan lead.
 
 ---
 
@@ -263,4 +263,5 @@ function cancelClientTransaction(
 | Pembaruan susunan model | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | - | Semua agent dialihkan ke `antigravity/gemini-4-neon` (`thought_level: xhigh`) atas permintaan Ken |
 | F1 Fondasi anti-dobel | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `089b35f` | typecheck PASS, lint 0 error / 44 warning, unit 421 pass / 0 fail |
 | F2 Antrean offline & Batal | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `91ff730` | typecheck PASS, lint 0 error / 44 warning, unit 432 pass / 0 fail, build PASS, integration 8 pass / 0 fail (`kenzo_test`), K6 read-only 2 baris |
-| F3 Dana Darurat & baca setelah simpan | Worker A, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit F3)* | typecheck PASS, lint 0 error / 44 warning, unit PASS; integration dijalankan Lead sesudah Gelombang 2 |
+| F3 Dana Darurat & baca setelah simpan | Worker A, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `8c1027d` | typecheck PASS, lint 0 error / 44 warning, unit PASS; integration dijalankan Lead sesudah Gelombang 2 |
+| F4 Bayar cicilan | Worker B, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit F4)* | typecheck PASS, lint 0 error / 44 warning, unit PASS; integration dijalankan Lead sesudah Gelombang 2 |

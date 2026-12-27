@@ -22,6 +22,7 @@
 import * as React from "react";
 import { Card } from "@/components/ui/card";
 import { runWithActionToast } from "@/lib/action-toast";
+import { createRequestIdKeeper } from "@/lib/request-id";
 import {
   formatRupiah,
   parseRupiah,
@@ -100,6 +101,7 @@ export function LiabilityTrackerCard({
 
   const [isPending, startTransition] = React.useTransition();
   const [payingId, setPayingId] = React.useState<string | null>(null);
+  const payRequestIdKeeperRef = React.useRef(createRequestIdKeeper());
 
   React.useEffect(() => {
     setAllocateToCurrentMonth(Boolean(monthId && !isClosed));
@@ -130,8 +132,12 @@ export function LiabilityTrackerCard({
     if (item.isSettled || item.id.startsWith("preview-") || amount <= 0) return;
     setPayingId(item.id);
 
+    const paymentMode = isExtraPayment ? "extra" : "regular";
+    const signature = JSON.stringify([item.id, amount, paymentMode, monthId]);
+    const clientId = payRequestIdKeeperRef.current.idFor(signature);
+
     startTransition(async () => {
-      await runWithActionToast({
+      const res = await runWithActionToast({
         loading: "Mencatat pembayaran…",
         run: () =>
           recordInstallmentPayment({
@@ -140,6 +146,7 @@ export function LiabilityTrackerCard({
             monthId,
             method: "transfer",
             isExtraPayment,
+            clientId,
           }),
         success: (data) => {
           if (data.isSettled) {
@@ -171,6 +178,9 @@ export function LiabilityTrackerCard({
           description: failed.error,
         }),
       });
+      if (res.success) {
+        payRequestIdKeeperRef.current.confirm();
+      }
       setPayingId(null);
     });
   };

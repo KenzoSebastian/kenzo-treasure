@@ -9,7 +9,12 @@
  */
 
 import { eq, and, desc, sql } from "drizzle-orm";
-import { liabilities, budgetCategories, transactions } from "@/db/schema";
+import {
+  liabilities,
+  budgetCategories,
+  transactions,
+  type Liability,
+} from "@/db/schema";
 import type { RecordInstallmentInput } from "@/schemas/liability.schema";
 import { resolveCategoryIconKey } from "@/lib/category-icons";
 import {
@@ -35,18 +40,98 @@ import {
 
 export type RecordInstallmentTxInput = Pick<
   RecordInstallmentInput,
-  "liabilityId" | "amount" | "method" | "description" | "date" | "isExtraPayment"
+  | "liabilityId"
+  | "amount"
+  | "method"
+  | "description"
+  | "date"
+  | "isExtraPayment"
+  | "clientId"
 > & {
   /** Sudah dipastikan ada oleh server action (`MONTH_REQUIRED` dilempar sebelum transaksi). */
   monthId: string;
 };
+
+export interface RecordInstallmentTxResult {
+  liability: Liability;
+  isReplay?: boolean;
+}
+
+const LIABILITY_REF_TAG_END_RE = /\[ref:liability:([0-9a-fA-F-]{36})\]\s*$/;
+
+interface ReplayCheckParams {
+  userId: string;
+  liabilityId: string;
+  monthId: string;
+  amount: number;
+  isExtraPayment: boolean;
+  clientId: string;
+}
+
+/**
+ * Mencari transaksi ber-`clientId` dan memeriksa kecocokannya dengan permintaan saat ini.
+ * Tidak menambah kunci baris apa pun sehingga urutan kunci `months → budget_categories →
+ * liabilities` tetap terjaga.
+ *
+ * - `"none"`: ID belum pernah tercatat.
+ * - `"match"`: transaksi aktif milik akun, bulan, utang, jenis bayar, dan nominal yang sama.
+ * - Melempar `CLIENT_ID_CONFLICT`: ID sudah dipakai akun/utang/nominal/mode lain atau sudah dihapus.
+ */
+async function inspectExistingClientPaymentTx(
+  tx: LiabilityTx,
+  params: ReplayCheckParams
+): Promise<"none" | "match"> {
+  const [existing] = await tx
+    .select({
+      userId: transactions.userId,
+      amount: transactions.amount,
+      description: transactions.description,
+      isDeleted: transactions.isDeleted,
+      categoryMonthId: budgetCategories.monthId,
+      categoryLiabilityId: budgetCategories.liabilityId,
+      categoryGroup: budgetCategories.group,
+    })
+    .from(transactions)
+    .leftJoin(budgetCategories, eq(transactions.categoryId, budgetCategories.id))
+    .where(eq(transactions.id, params.clientId))
+    .limit(1);
+
+  if (!existing) {
+    return "none";
+  }
+
+  const targetLiabilityId = params.liabilityId.toLowerCase();
+  const targetMonthId = params.monthId.toLowerCase();
+  const extraRefLiabilityId =
+    existing.description
+      .match(LIABILITY_REF_TAG_END_RE)?.[1]
+      ?.toLowerCase() ?? null;
+
+  const baseMatches =
+    existing.userId.toLowerCase() === params.userId.toLowerCase() &&
+    !existing.isDeleted &&
+    existing.amount === params.amount &&
+    existing.categoryMonthId?.toLowerCase() === targetMonthId;
+
+  const modeMatches = params.isExtraPayment
+    ? existing.categoryGroup === "uang_bebas_tabungan" &&
+      extraRefLiabilityId === targetLiabilityId
+    : existing.categoryLiabilityId?.toLowerCase() === targetLiabilityId &&
+      extraRefLiabilityId === null;
+
+  if (!baseMatches || !modeMatches) {
+    throw new Error("CLIENT_ID_CONFLICT");
+  }
+
+  return "match";
+}
 
 /** Wajib dipanggil di dalam `db.transaction`. Melempar kode galat yang dipetakan server action. */
 export async function recordInstallmentPaymentTx(
   tx: LiabilityTx,
   userId: string,
   input: RecordInstallmentTxInput
-) {
+): Promise<RecordInstallmentTxResult> {
   const {
     liabilityId,
     amount,
@@ -55,7 +140,37 @@ export async function recordInstallmentPaymentTx(
     description,
     date,
     isExtraPayment,
+    clientId,
   } = input;
+  const extraPayment = Boolean(isExtraPayment);
+
+  // Cek idempotensi di awal transaksi (sebelum kunci baris dan validasi lunas/bulan/saldo):
+  // kirim ulang setelah kiriman pertama selesai langsung menjawab keadaan utang sekarang (R3).
+  if (clientId) {
+    const replayStatus = await inspectExistingClientPaymentTx(tx, {
+      userId,
+      liabilityId,
+      monthId,
+      amount,
+      isExtraPayment: extraPayment,
+      clientId,
+    });
+    if (replayStatus === "match") {
+      const [currentLiability] = await tx
+        .select()
+        .from(liabilities)
+        .where(
+          and(eq(liabilities.id, liabilityId), eq(liabilities.userId, userId))
+        )
+        .limit(1);
+
+      if (!currentLiability) {
+        throw new Error("CLIENT_ID_CONFLICT");
+      }
+
+      return { liability: currentLiability, isReplay: true };
+    }
+  }
 
   // Jalur terintegrasi bulan berjalan (sinkron ke transactions + budget_categories)
   {
@@ -160,6 +275,23 @@ export async function recordInstallmentPaymentTx(
       throw new Error("NOT_FOUND");
     }
 
+    // Cek idempotensi kedua setelah utang terkunci (R3 & R4): bila dua permintaan dengan
+    // `clientId` sama tiba bersamaan, permintaan kedua antre di kunci pos/utang lalu
+    // mendeteksi transaksi pertama di sini sebelum validasi lunas, sisa cicilan, atau Uang Bebas.
+    if (clientId) {
+      const replayStatus = await inspectExistingClientPaymentTx(tx, {
+        userId,
+        liabilityId,
+        monthId,
+        amount,
+        isExtraPayment: extraPayment,
+        clientId,
+      });
+      if (replayStatus === "match") {
+        return { liability: existingLiability, isReplay: true };
+      }
+    }
+
     const remainingDebt = Math.max(
       0,
       existingLiability.totalAmount - existingLiability.paidAmount
@@ -209,6 +341,7 @@ export async function recordInstallmentPaymentTx(
 
       // Catat transaksi di pos Uang Bebas / Tabungan
       await tx.insert(transactions).values({
+        ...(clientId ? { id: clientId } : {}),
         userId,
         categoryId: freeCategory.id,
         amount,
@@ -242,7 +375,7 @@ export async function recordInstallmentPaymentTx(
           .where(eq(budgetCategories.liabilityId, existingLiability.id));
       }
 
-      return updatedLiability;
+      return { liability: updatedLiability };
     }
 
     // JALUR REGULER: Pos anggaran cicilan bulanan
@@ -361,12 +494,17 @@ export async function recordInstallmentPaymentTx(
         stripLiabilityRefTags(description ?? "") ||
         `Cicilan ${existingLiability.name}`,
       method: method ?? "transfer",
+      transactionId: clientId,
     });
+
+    if (txResult.isReplay) {
+      throw new Error("CLIENT_ID_CONFLICT");
+    }
 
     if (!txResult.updatedLiability) {
       throw new Error("NOT_FOUND");
     }
 
-    return txResult.updatedLiability;
+    return { liability: txResult.updatedLiability };
   }
 }

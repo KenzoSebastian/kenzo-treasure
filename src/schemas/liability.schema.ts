@@ -111,6 +111,10 @@ export const recordInstallmentSchema = z.object({
       message: "Format tanggal harus YYYY-MM-DD",
     })
     .optional(),
+  clientId: z
+    .string()
+    .uuid({ message: "Format ID pengiriman pembayaran tidak valid" })
+    .optional(),
   isExtraPayment: z.boolean().optional().default(false),
 });
 

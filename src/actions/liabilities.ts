@@ -31,6 +31,7 @@ import {
   type DeleteLiabilityInput,
 } from "@/schemas/liability.schema";
 import { resolveCategoryIconKey } from "@/lib/category-icons";
+import { isUniqueViolation } from "@/lib/connection-error";
 import { formatRupiah } from "@/lib/financial-calculations";
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
 import {
@@ -210,6 +211,7 @@ export async function recordInstallmentPayment(
   transactionIdArg?: string | null,
   explicitUserId?: string
 ): Promise<ActionResponse<LiabilityWithProgress>> {
+  let hasClientId = false;
   try {
     const rawPayload =
       typeof inputOrLiabilityId === "string"
@@ -247,7 +249,9 @@ export async function recordInstallmentPayment(
       description,
       date,
       isExtraPayment,
+      clientId,
     } = parsed.data;
+    hasClientId = Boolean(clientId);
 
     // Audit No 4: tanpa bulan, pembayaran tidak punya pos untuk dicatat, sehingga
     // `paidAmount` naik tanpa satu pun transaksi. Jalur lama `transactionId` juga dihapus
@@ -258,7 +262,7 @@ export async function recordInstallmentPayment(
       throw new Error("MONTH_REQUIRED");
     }
 
-    const updatedRecord = await db.transaction((tx) =>
+    const { liability: updatedRecord, isReplay } = await db.transaction((tx) =>
       recordInstallmentPaymentTx(tx, userId, {
         liabilityId,
         amount,
@@ -267,6 +271,7 @@ export async function recordInstallmentPayment(
         description,
         date,
         isExtraPayment,
+        clientId,
       })
     );
 
@@ -275,8 +280,19 @@ export async function recordInstallmentPayment(
     return {
       success: true,
       data: enrichLiabilityWithProgress(updatedRecord),
+      ...(isReplay ? { isReplay: true } : {}),
     };
   } catch (err) {
+    if (
+      (err instanceof Error && err.message === "CLIENT_ID_CONFLICT") ||
+      (hasClientId && isUniqueViolation(err))
+    ) {
+      return {
+        success: false,
+        error:
+          "Pembayaran ini tidak cocok dengan catatan sebelumnya atau sudah diubah. Muat ulang halaman sebelum mencoba lagi.",
+      };
+    }
     if (err instanceof Error) {
       if (err.message === "NOT_FOUND") {
         return {
