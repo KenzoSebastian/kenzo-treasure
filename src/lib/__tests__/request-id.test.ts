@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { stripLiabilityRefTags } from "@/lib/category-transaction-tx";
 import { createRequestIdKeeper } from "@/lib/request-id";
 
 const UUID_V4_PATTERN =
@@ -69,5 +70,11 @@ describe("createRequestIdKeeper", () => {
         configurable: true,
       });
     }
+  });
+
+  it("stripLiabilityRefTags menghapus tag bersarang hingga tuntas", () => {
+    const nested =
+      "Kopi [ref:liab[ref:liability:x]ility:11111111-1111-4111-8111-111111111111]";
+    expect(stripLiabilityRefTags(nested)).toBe("Kopi");
   });
 });

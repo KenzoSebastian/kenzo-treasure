@@ -177,8 +177,8 @@ function isMatchingIncomeReplay(
   data: CreateIncomeInput
 ): boolean {
   return (
-    existing.userId === userId &&
-    existing.monthId === data.monthId &&
+    existing.userId.toLowerCase() === userId.toLowerCase() &&
+    existing.monthId.toLowerCase() === data.monthId.toLowerCase() &&
     existing.amount === data.amount &&
     existing.isBaseSalary === data.isBaseSalary &&
     existing.source.trim() === data.source &&
@@ -195,6 +195,9 @@ export async function addIncome(
   dataOrUserId?: Omit<CreateIncomeInput, "monthId"> | string,
   explicitUserId?: string
 ): Promise<ActionResponse<Income>> {
+  let validatedPayload: CreateIncomeInput | undefined;
+  let resolvedUserId: string | undefined;
+
   try {
     let rawPayload: unknown;
     let targetUserId = explicitUserId;
@@ -227,6 +230,35 @@ export async function addIncome(
         success: false,
         error: "Pengguna tidak terautentikasi. Silakan login terlebih dahulu.",
       };
+    }
+
+    validatedPayload = parsed.data;
+    resolvedUserId = userId;
+
+    // 0. Cek idempotensi `clientId` SEBELUM guard `isClosed` dan `validateIncomeDate`,
+    //    supaya kirim ulang pemasukan yang sudah tersimpan tetap dibalas `isReplay: true`
+    //    meski bulan sudah ditutup atau siklus baru telah dibuka sesudah kiriman pertama.
+    if (parsed.data.clientId) {
+      const [alreadySaved] = await db
+        .select()
+        .from(incomes)
+        .where(eq(incomes.id, parsed.data.clientId))
+        .limit(1);
+
+      if (alreadySaved) {
+        if (!isMatchingIncomeReplay(alreadySaved, userId, parsed.data)) {
+          return {
+            success: false,
+            error: "ID pengiriman pemasukan tidak valid atau sudah digunakan.",
+          };
+        }
+        revalidateDashboardRoutes();
+        return {
+          success: true,
+          data: alreadySaved,
+          isReplay: true,
+        };
+      }
     }
 
     const [monthRecord] = await db
@@ -359,6 +391,25 @@ export async function addIncome(
       };
     }
     if (error instanceof Error && error.message === "MONTH_CLOSED") {
+      // Balapan langka: kiriman pertama sukses tepat sebelum `closeMonth`, lalu kiriman
+      // ulang baru mendapat lock setelah bulan tertutup. Cek PK sekali lagi.
+      if (validatedPayload?.clientId && resolvedUserId) {
+        const [alreadySaved] = await db
+          .select()
+          .from(incomes)
+          .where(eq(incomes.id, validatedPayload.clientId))
+          .limit(1);
+        if (alreadySaved) {
+          if (!isMatchingIncomeReplay(alreadySaved, resolvedUserId, validatedPayload)) {
+            return {
+              success: false,
+              error: "ID pengiriman pemasukan tidak valid atau sudah digunakan.",
+            };
+          }
+          revalidateDashboardRoutes();
+          return { success: true, data: alreadySaved, isReplay: true };
+        }
+      }
       return {
         success: false,
         error:

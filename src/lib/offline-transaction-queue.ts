@@ -328,19 +328,27 @@ export async function cancelQueuedOrSavedTransaction(params: {
   const existing = storage
     ? readSingleItem(storage, userId, payload.clientId)
     : null;
+  const effectivePayload = existing?.payload ?? payload;
+  const effectiveQueuedAt = existing?.queuedAt ?? Date.now();
 
-  if (storage && existing) {
-    writeItem(storage, userId, {
-      payload: existing.payload,
-      queuedAt: existing.queuedAt,
-      status: "cancelled",
-    });
-    notifyQueueChanged();
+  // Tulis status `cancelled` SEBELUM memanggil server (termasuk bila entri sudah keluar
+  // dari antrean karena diurus tab lain/timer), sehingga bila tab ditutup di tengah request
+  // pembatalannya tidak hilang dan tetap dikirim ulang saat aplikasi dibuka kembali.
+  if (storage) {
+    if (
+      writeItem(storage, userId, {
+        payload: effectivePayload,
+        queuedAt: effectiveQueuedAt,
+        status: "cancelled",
+      })
+    ) {
+      notifyQueueChanged();
+    }
   }
 
   let res: Awaited<ReturnType<CancelTransaction>>;
   try {
-    res = await params.cancelOnServer(existing?.payload ?? payload);
+    res = await params.cancelOnServer(effectivePayload);
   } catch {
     res = { success: false, error: "Server tidak terjangkau.", retryable: true };
   }
@@ -356,8 +364,8 @@ export async function cancelQueuedOrSavedTransaction(params: {
   if (res.retryable) {
     if (storage) {
       const saved = writeItem(storage, userId, {
-        payload: existing?.payload ?? payload,
-        queuedAt: existing?.queuedAt ?? Date.now(),
+        payload: effectivePayload,
+        queuedAt: effectiveQueuedAt,
         status: "cancelled",
       });
       if (saved) {

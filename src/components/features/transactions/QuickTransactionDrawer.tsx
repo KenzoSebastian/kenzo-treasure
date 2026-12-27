@@ -54,7 +54,7 @@ import {
   type CancelExpenseOutcome,
   type QueuedTransactionInput,
 } from "@/lib/offline-transaction-queue";
-import { createRequestIdKeeper } from "@/lib/request-id";
+import { createRequestIdKeeper, type RequestIdKeeper } from "@/lib/request-id";
 import {
   runWithActionToast,
   type ActionToast,
@@ -147,6 +147,21 @@ function blurActiveField() {
   if (active instanceof HTMLElement) active.blur();
 }
 
+/**
+ * Keeper ID dibagi per akun di level modul agar pengguna HP yang menutup drawer FAB
+ * setelah gagal B3 lalu membuka tombol Transaksi di header tetap memakai `clientId` sama.
+ */
+const expenseRequestIdKeepers = new Map<string, RequestIdKeeper>();
+function getExpenseRequestIdKeeper(userId?: string): RequestIdKeeper {
+  const key = userId ?? "__anon__";
+  let keeper = expenseRequestIdKeepers.get(key);
+  if (!keeper) {
+    keeper = createRequestIdKeeper();
+    expenseRequestIdKeepers.set(key, keeper);
+  }
+  return keeper;
+}
+
 export function QuickTransactionDrawer({
   userId,
   categories,
@@ -199,7 +214,7 @@ export function QuickTransactionDrawer({
   const lastAutoDescriptionRef = React.useRef<string>(computedInitialDesc);
   const shouldSkipNextOpenResetRef = React.useRef<boolean>(false);
   const wasOpenRef = React.useRef<boolean>(defaultOpen);
-  const requestIdKeeperRef = React.useRef(createRequestIdKeeper());
+  const isSubmittingRef = React.useRef<boolean>(false);
 
   const form = useForm({
     resolver: zodResolver(createTransactionSchema),
@@ -217,6 +232,8 @@ export function QuickTransactionDrawer({
     wasOpenRef.current = isOpen;
 
     if (!transitionedToOpen) return;
+
+    isSubmittingRef.current = false;
 
     if (shouldSkipNextOpenResetRef.current) {
       shouldSkipNextOpenResetRef.current = false;
@@ -279,7 +296,8 @@ export function QuickTransactionDrawer({
   };
 
   async function onSubmit(values: CreateTransactionInput) {
-    if (isClosed || isSubmitting) return;
+    if (!isOpen || isClosed || isSubmitting || isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
 
     // Optimistic close (<50ms) untuk pengalaman sub-second logging. Keyboard ditutup lebih
     // dulu supaya tidak menutup belakangan setelah drawer hilang (PLANAUDITUI M3).
@@ -296,9 +314,10 @@ export function QuickTransactionDrawer({
       values.description.trim(),
       values.method,
     ]);
+    const keeper = getExpenseRequestIdKeeper(userId);
     const payload = {
       ...values,
-      clientId: requestIdKeeperRef.current.idFor(signature),
+      clientId: keeper.idFor(signature),
     };
     const summaryText = `${values.description} • ${formatRupiah(values.amount)}`;
 
@@ -338,10 +357,13 @@ export function QuickTransactionDrawer({
     setIsSubmitting(false);
 
     if (res.success) {
-      requestIdKeeperRef.current.confirm();
+      keeper.confirm();
+      // Jangan buka `isSubmittingRef` sebelum animasi tutup Vaul selesai atau drawer
+      // dibuka ulang, supaya ketukan ganda saat drawer menutup tidak membuat pengeluaran kedua.
       return;
     }
 
+    isSubmittingRef.current = false;
     // Pertahankan input & error server saat drawer dibuka kembali
     shouldSkipNextOpenResetRef.current = true;
     setOpen(true);
@@ -466,7 +488,11 @@ export function QuickTransactionDrawer({
   // sentuh, keyboard baru muncul saat kolom Nominal disentuh; di laptop Nominal difokuskan
   // setelah animasi buka selesai.
   const handleAnimationEnd = (open: boolean) => {
-    if (open && !prefersTouchInput()) {
+    if (!open) {
+      isSubmittingRef.current = false;
+      return;
+    }
+    if (!prefersTouchInput()) {
       amountInputRef.current?.focus({ preventScroll: true });
     }
   };

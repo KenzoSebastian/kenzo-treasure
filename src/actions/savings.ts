@@ -87,6 +87,7 @@ function parseAmountAndUserArgs(
   }
   return {
     rawAmount: arg1,
+    allowOverTarget: typeof arg3 === "boolean" ? arg3 : undefined,
     requestId: typeof arg3 === "string" ? arg3 : arg4,
     explicitUserId: typeof arg2 === "string" ? arg2 : undefined,
   };

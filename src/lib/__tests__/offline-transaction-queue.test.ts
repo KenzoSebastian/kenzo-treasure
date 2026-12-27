@@ -571,4 +571,26 @@ describe("offline-transaction-queue", () => {
     expect(flushRes.sent).toBe(1);
     expect(readQueue("user-a", storage)).toHaveLength(0);
   });
+
+  it("menulis status cancelled sebelum cancelOnServer walau entri sudah dihapus tab lain (tahan tab ditutup)", async () => {
+    const storage = memoryStorage();
+    const item = transaction("Sudah diurus tab lain");
+    const gate = deferred<{ success: true; data: { outcome: "deleted" } }>();
+
+    const pending = cancelQueuedOrSavedTransaction({
+      userId: "user-a",
+      payload: item,
+      storage,
+      cancelOnServer: () => gate.promise,
+    });
+
+    // Sebelum server menjawab, status `cancelled` sudah tersimpan di storage.
+    expect(readQueue("user-a", storage)).toMatchObject([
+      { status: "cancelled", payload: { clientId: item.clientId } },
+    ]);
+
+    gate.resolve({ success: true, data: { outcome: "deleted" } });
+    expect(await pending).toEqual({ outcome: "deleted_from_server" });
+    expect(readQueue("user-a", storage)).toHaveLength(0);
+  });
 });

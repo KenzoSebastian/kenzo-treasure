@@ -85,6 +85,7 @@ export function AllocateWishlistDrawer({
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [isPending, startTransition] = React.useTransition();
   const requestIdKeeperRef = React.useRef(createRequestIdKeeper());
+  const isSubmittingRef = React.useRef(false);
 
   const remainingNeeded = Math.max(
     0,
@@ -121,7 +122,7 @@ export function AllocateWishlistDrawer({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isPending) return;
+    if (isPending || isSubmittingRef.current) return;
     if (wishlist.id.startsWith("preview-")) {
       setErrorMsg(
         "Buat barang impian terlebih dahulu untuk mulai mengalokasikan dana."
@@ -165,88 +166,93 @@ export function AllocateWishlistDrawer({
     ]);
     const requestId = requestIdKeeperRef.current.idFor(signature);
 
+    isSubmittingRef.current = true;
     setErrorMsg(null);
     startTransition(async () => {
-      if (mode === "allocate") {
-        // Saldo sebelum dihitung dari hasil server dikurangi setoran ini, bukan dari props
-        // kartu yang bisa basi bila dua setoran beruntun terjadi sebelum refresh selesai.
-        const resolveMilestone = (data: {
-          targetAmount: number;
-          savedAmount: number;
-        }) =>
-          getWishlistMilestoneCrossing({
-            targetAmount: data.targetAmount,
-            savedBefore: data.savedAmount - numericAmount,
-            savedAfter: data.savedAmount,
-          });
+      try {
+        if (mode === "allocate") {
+          // Saldo sebelum dihitung dari hasil server dikurangi setoran ini, bukan dari props
+          // kartu yang bisa basi bila dua setoran beruntun terjadi sebelum refresh selesai.
+          const resolveMilestone = (data: {
+            targetAmount: number;
+            savedAmount: number;
+          }) =>
+            getWishlistMilestoneCrossing({
+              targetAmount: data.targetAmount,
+              savedBefore: data.savedAmount - numericAmount,
+              savedAfter: data.savedAmount,
+            });
 
-        const res = await runWithActionToast({
-          loading: "Mengalokasikan dana…",
-          run: () =>
-            allocateSavings({
-              requestId,
-              wishlistId: wishlist.id,
-              amount: numericAmount,
-              direction: "deposit",
-              notes: trimmedNote || "Alokasi Sinking Fund",
-            }),
-          success: (data) => {
-            const milestone = resolveMilestone(data);
-            if (!milestone) {
+          const res = await runWithActionToast({
+            loading: "Mengalokasikan dana…",
+            run: () =>
+              allocateSavings({
+                requestId,
+                wishlistId: wishlist.id,
+                amount: numericAmount,
+                direction: "deposit",
+                notes: trimmedNote || "Alokasi Sinking Fund",
+              }),
+            success: (data) => {
+              const milestone = resolveMilestone(data);
+              if (!milestone) {
+                return {
+                  type: "success",
+                  title: `+${formatRupiah(numericAmount)} dialokasikan ke "${wishlist.name}"`,
+                };
+              }
               return {
                 type: "success",
-                title: `+${formatRupiah(numericAmount)} dialokasikan ke "${wishlist.name}"`,
+                title:
+                  milestone === "completed"
+                    ? `100% Tercapai! "${wishlist.name}" siap dibeli!`
+                    : `Milestone 50% tercapai untuk "${wishlist.name}"!`,
+                description: `Terkumpul: ${formatRupiah(
+                  data.savedAmount
+                )} dari ${formatRupiah(data.targetAmount)}`,
               };
-            }
-            return {
+            },
+            failure: "Dana belum dialokasikan",
+          });
+
+          if (!res.success) {
+            setErrorMsg(res.error);
+            return;
+          }
+
+          if (!res.isReplay && resolveMilestone(res.data)) {
+            fireCelebrationConfetti();
+          }
+        } else {
+          const res = await runWithActionToast({
+            loading: "Mengembalikan dana…",
+            run: () =>
+              withdrawFromWishlist({
+                requestId,
+                wishlistId: wishlist.id,
+                amount: numericAmount,
+                notes: trimmedNote || "Tarik balik ke Tabungan Bebas",
+              }),
+            success: () => ({
               type: "success",
-              title:
-                milestone === "completed"
-                  ? `100% Tercapai! "${wishlist.name}" siap dibeli!`
-                  : `Milestone 50% tercapai untuk "${wishlist.name}"!`,
-              description: `Terkumpul: ${formatRupiah(
-                data.savedAmount
-              )} dari ${formatRupiah(data.targetAmount)}`,
-            };
-          },
-          failure: "Dana belum dialokasikan",
-        });
-
-        if (!res.success) {
-          setErrorMsg(res.error);
-          return;
-        }
-
-        if (!res.isReplay && resolveMilestone(res.data)) {
-          fireCelebrationConfetti();
-        }
-      } else {
-        const res = await runWithActionToast({
-          loading: "Mengembalikan dana…",
-          run: () =>
-            withdrawFromWishlist({
-              requestId,
-              wishlistId: wishlist.id,
-              amount: numericAmount,
-              notes: trimmedNote || "Tarik balik ke Tabungan Bebas",
+              title: `${formatRupiah(numericAmount)} dikembalikan ke Saldo Tabungan Bebas`,
             }),
-          success: () => ({
-            type: "success",
-            title: `${formatRupiah(numericAmount)} dikembalikan ke Saldo Tabungan Bebas`,
-          }),
-          failure: "Dana belum dikembalikan",
-        });
+            failure: "Dana belum dikembalikan",
+          });
 
-        if (!res.success) {
-          setErrorMsg(res.error);
-          return;
+          if (!res.success) {
+            setErrorMsg(res.error);
+            return;
+          }
         }
-      }
 
-      requestIdKeeperRef.current.confirm();
-      setAmountRaw("");
-      setNote("");
-      setOpen(false);
+        requestIdKeeperRef.current.confirm();
+        setAmountRaw("");
+        setNote("");
+        setOpen(false);
+      } finally {
+        isSubmittingRef.current = false;
+      }
     });
   };
 

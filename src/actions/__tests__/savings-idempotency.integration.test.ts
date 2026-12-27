@@ -515,5 +515,28 @@ describe.skipIf(!TEST_DATABASE_URL)(
       });
       expect((await account(USER_B)).emergencyFundTarget).toBe(12_600_000);
     });
+
+    it("cabang posisional transferToEmergencyFund meneruskan allowOverTarget", async () => {
+      await db
+        .update(t.savingsAccount)
+        .set({
+          balance: 500_000,
+          emergencyFundTarget: 1_000_000,
+          emergencyFundBalance: 1_000_000,
+        })
+        .where(orm.eq(t.savingsAccount.userId, USER_A));
+
+      const requestId = crypto.randomUUID();
+      const res = await savingsActions.transferToEmergencyFund(
+        200_000,
+        undefined,
+        true,
+        requestId
+      );
+      expect(res.success).toBe(true);
+      if (res.success) {
+        expect(res.data.emergencyFundBalance).toBe(1_200_000);
+      }
+    });
   }
 );

@@ -91,8 +91,8 @@ async function checkAllocationReplayTx(
   if (!existing) return false;
 
   if (
-    existing.userId !== params.userId ||
-    existing.wishlistId !== params.wishlistId ||
+    existing.userId.toLowerCase() !== params.userId.toLowerCase() ||
+    existing.wishlistId.toLowerCase() !== params.wishlistId.toLowerCase() ||
     existing.amount !== params.expectedSignedAmount
   ) {
     throw new Error("REQUEST_ID_CONFLICT");

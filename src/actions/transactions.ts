@@ -202,6 +202,8 @@ export async function createTransaction(
             relocatedToMonth = savedCat.monthName;
           }
         }
+        // Pastikan halaman dashboard menerima data terbaru bila respons kiriman pertama hilang (B3).
+        revalidateDashboardRoutes();
         return {
           success: true,
           data: relocatedToMonth
@@ -548,14 +550,19 @@ export async function cancelClientTransaction(
       };
     }
 
-    const cancelExistingRow = async (): Promise<
-      ActionResponse<{ outcome: "deleted" | "never_saved" }>
-    > => {
-      const [row] = await db
-        .select({ id: transactions.id, userId: transactions.userId, isDeleted: transactions.isDeleted })
-        .from(transactions)
-        .where(eq(transactions.id, clientId))
-        .limit(1);
+    const cancelExistingRow = async (preloaded?: {
+      id: string;
+      userId: string;
+    }): Promise<ActionResponse<{ outcome: "deleted" | "never_saved" }>> => {
+      const row =
+        preloaded ??
+        (
+          await db
+            .select({ id: transactions.id, userId: transactions.userId })
+            .from(transactions)
+            .where(eq(transactions.id, clientId))
+            .limit(1)
+        )[0];
 
       if (!row) {
         return { success: true, data: { outcome: "never_saved" } };
@@ -573,9 +580,16 @@ export async function cancelClientTransaction(
           await softDeleteLockedTransactionTx(tx, userId, existing);
         });
       } catch (err) {
-        if (err instanceof Error && err.message === "MONTH_CLOSED" && row.isDeleted) {
-          // Sudah terhapus sebelum bulan ditutup: idempoten tanpa mutasi apa pun.
-          return { success: true, data: { outcome: "deleted" } };
+        if (err instanceof Error && err.message === "MONTH_CLOSED") {
+          // Baca ulang status terbaru: bila sudah terhapus sebelum bulan ditutup, anggap idempoten.
+          const [latest] = await db
+            .select({ isDeleted: transactions.isDeleted })
+            .from(transactions)
+            .where(and(eq(transactions.id, clientId), eq(transactions.userId, userId)))
+            .limit(1);
+          if (latest?.isDeleted) {
+            return { success: true, data: { outcome: "deleted" } };
+          }
         }
         throw err;
       }
@@ -592,7 +606,7 @@ export async function cancelClientTransaction(
       .limit(1);
 
     if (existingRow) {
-      return await cancelExistingRow();
+      return await cancelExistingRow(existingRow);
     }
 
     // 2. Belum ada di server: cari pos asal milik pengguna (sama seperti `createTransaction`).
@@ -609,7 +623,8 @@ export async function cancelClientTransaction(
       .limit(1);
 
     if (!originCategory) {
-      return { success: true, data: { outcome: "never_saved" } };
+      // Pos mungkin baru dihapus permanen setelah transaksi sempat masuk dan dipindah ke pos lain.
+      return await cancelExistingRow();
     }
 
     let targetCategory = originCategory;
@@ -646,7 +661,7 @@ export async function cancelClientTransaction(
           targetCategory.liabilityId
         );
         if (!lockedRows.some((row) => row.id === targetCategory.categoryId)) {
-          return "never_saved" as const;
+          throw new Error("RACE_EXISTS_ACTIVE");
         }
 
         const [inTxExisting] = await tx

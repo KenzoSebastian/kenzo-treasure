@@ -79,6 +79,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
   const [allowOverTarget, setAllowOverTarget] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const requestIdKeeperRef = React.useRef(createRequestIdKeeper());
+  const isSubmittingRef = React.useRef(false);
   const [isPending, startTransition] = React.useTransition();
 
   const safetyMonthsLabel = vault.safetyMonths.toLocaleString("id-ID", {
@@ -88,7 +89,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isPending) return;
+    if (isPending || isSubmittingRef.current) return;
     const numericAmount = parseRupiah(amountRaw);
     if (numericAmount <= 0) {
       setErrorMsg("Nominal harus lebih besar dari Rp 0");
@@ -121,72 +122,77 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
       }
     }
 
+    isSubmittingRef.current = true;
     setErrorMsg(null);
     startTransition(async () => {
-      // ID dipertahankan selama mode + nominal yang sama belum mendapat jawaban pasti,
-      // sehingga kirim ulang atau mengetik ulang nominal yang sama setelah koneksi putus
-      // tidak memindahkan atau menambah saldo dua kali (B5).
-      const requestId = requestIdKeeperRef.current.idFor(
-        `${mode}:${numericAmount}`
-      );
+      try {
+        // ID dipertahankan selama mode + nominal yang sama belum mendapat jawaban pasti,
+        // sehingga kirim ulang atau mengetik ulang nominal yang sama setelah koneksi putus
+        // tidak memindahkan atau menambah saldo dua kali (B5).
+        const requestId = requestIdKeeperRef.current.idFor(
+          `${mode}:${numericAmount}`
+        );
 
-      if (mode === "deposit_emergency") {
-        const res = await runWithActionToast({
-          loading: "Memindahkan ke Dana Darurat…",
-          run: () =>
-            transferToEmergencyFund({
-              amount: numericAmount,
-              allowOverTarget,
-              requestId,
+        if (mode === "deposit_emergency") {
+          const res = await runWithActionToast({
+            loading: "Memindahkan ke Dana Darurat…",
+            run: () =>
+              transferToEmergencyFund({
+                amount: numericAmount,
+                allowOverTarget,
+                requestId,
+              }),
+            success: () => ({
+              type: "success",
+              title: `${formatRupiah(numericAmount)} diamankan ke Brankas Dana Darurat!`,
             }),
-          success: () => ({
-            type: "success",
-            title: `${formatRupiah(numericAmount)} diamankan ke Brankas Dana Darurat!`,
-          }),
-          failure: "Dana Darurat belum bertambah",
-        });
-        if (!res.success) {
-          setErrorMsg(res.error);
-          return;
-        }
-      } else if (mode === "withdraw_emergency") {
-        const res = await runWithActionToast({
-          loading: "Menarik Dana Darurat…",
-          run: () =>
-            withdrawFromEmergencyFund({
-              amount: numericAmount,
-              requestId,
+            failure: "Dana Darurat belum bertambah",
+          });
+          if (!res.success) {
+            setErrorMsg(res.error);
+            return;
+          }
+        } else if (mode === "withdraw_emergency") {
+          const res = await runWithActionToast({
+            loading: "Menarik Dana Darurat…",
+            run: () =>
+              withdrawFromEmergencyFund({
+                amount: numericAmount,
+                requestId,
+              }),
+            success: () => ({
+              type: "success",
+              title: `${formatRupiah(numericAmount)} ditarik dari Dana Darurat ke Tabungan Bebas`,
             }),
-          success: () => ({
-            type: "success",
-            title: `${formatRupiah(numericAmount)} ditarik dari Dana Darurat ke Tabungan Bebas`,
-          }),
-          failure: "Dana Darurat belum ditarik",
-        });
-        if (!res.success) {
-          setErrorMsg(res.error);
-          return;
+            failure: "Dana Darurat belum ditarik",
+          });
+          if (!res.success) {
+            setErrorMsg(res.error);
+            return;
+          }
+        } else {
+          const res = await runWithActionToast({
+            loading: "Menambah Tabungan Bebas…",
+            run: () => topUpFreeSavings(numericAmount, undefined, requestId),
+            success: () => ({
+              type: "success",
+              title: `+${formatRupiah(numericAmount)} ditambahkan ke Saldo Tabungan Bebas`,
+            }),
+            failure: "Tabungan Bebas belum bertambah",
+          });
+          if (!res.success) {
+            setErrorMsg(res.error);
+            return;
+          }
         }
-      } else {
-        const res = await runWithActionToast({
-          loading: "Menambah Tabungan Bebas…",
-          run: () => topUpFreeSavings(numericAmount, undefined, requestId),
-          success: () => ({
-            type: "success",
-            title: `+${formatRupiah(numericAmount)} ditambahkan ke Saldo Tabungan Bebas`,
-          }),
-          failure: "Tabungan Bebas belum bertambah",
-        });
-        if (!res.success) {
-          setErrorMsg(res.error);
-          return;
-        }
+
+        requestIdKeeperRef.current.confirm();
+        setAmountRaw("");
+        setDoubleConfirmed(false);
+        setOpenModal(false);
+      } finally {
+        isSubmittingRef.current = false;
       }
-
-      requestIdKeeperRef.current.confirm();
-      setAmountRaw("");
-      setDoubleConfirmed(false);
-      setOpenModal(false);
     });
   };
 

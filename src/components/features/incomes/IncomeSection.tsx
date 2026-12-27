@@ -88,6 +88,7 @@ export function IncomeSection({
   }>({});
   const [isPending, startTransition] = React.useTransition();
   const requestIdKeeperRef = React.useRef(createRequestIdKeeper());
+  const isSubmittingRef = React.useRef(false);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const [incomeToDelete, setIncomeToDelete] = React.useState<{
     id: string;
@@ -125,7 +126,7 @@ export function IncomeSection({
 
   const handleAddFreelance = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!monthId || isPending) return;
+    if (!monthId || isPending || isSubmittingRef.current) return;
 
     const trimmedSource = source.trim();
     const numericAmount = parseRupiah(amountRaw);
@@ -153,39 +154,44 @@ export function IncomeSection({
     ]);
     const clientId = requestIdKeeperRef.current.idFor(signature);
 
+    isSubmittingRef.current = true;
     setFieldErrors({});
     startTransition(async () => {
-      const res = await runWithActionToast({
-        loading: "Menyimpan pemasukan…",
-        run: () =>
-          addIncome({
-            clientId,
-            monthId,
-            source: trimmedSource,
-            amount: numericAmount,
-            date,
-            isBaseSalary,
+      try {
+        const res = await runWithActionToast({
+          loading: "Menyimpan pemasukan…",
+          run: () =>
+            addIncome({
+              clientId,
+              monthId,
+              source: trimmedSource,
+              amount: numericAmount,
+              date,
+              isBaseSalary,
+            }),
+          success: () => ({
+            type: "success",
+            title: `+${formatRupiah(numericAmount)} ditambahkan!`,
+            description: `Otomatis memperbesar kuota Uang Bebas / Tabungan dari "${trimmedSource}".`,
           }),
-        success: () => ({
-          type: "success",
-          title: `+${formatRupiah(numericAmount)} ditambahkan!`,
-          description: `Otomatis memperbesar kuota Uang Bebas / Tabungan dari "${trimmedSource}".`,
-        }),
-        failure: "Pemasukan belum tersimpan",
-      });
-
-      if (!res.success) {
-        setFieldErrors({
-          source: res.fieldErrors?.source?.[0] ?? res.error,
-          amount: res.fieldErrors?.amount?.[0],
+          failure: "Pemasukan belum tersimpan",
         });
-        return;
-      }
 
-      requestIdKeeperRef.current.confirm();
-      setSource("");
-      setAmountRaw("");
-      setOpenModal(false);
+        if (!res.success) {
+          setFieldErrors({
+            source: res.fieldErrors?.source?.[0] ?? res.error,
+            amount: res.fieldErrors?.amount?.[0],
+          });
+          return;
+        }
+
+        requestIdKeeperRef.current.confirm();
+        setSource("");
+        setAmountRaw("");
+        setOpenModal(false);
+      } finally {
+        isSubmittingRef.current = false;
+      }
     });
   };
 

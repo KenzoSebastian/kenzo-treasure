@@ -102,6 +102,7 @@ export function LiabilityTrackerCard({
   const [isPending, startTransition] = React.useTransition();
   const [payingId, setPayingId] = React.useState<string | null>(null);
   const payRequestIdKeeperRef = React.useRef(createRequestIdKeeper());
+  const isPayingRef = React.useRef(false);
 
   React.useEffect(() => {
     setAllocateToCurrentMonth(Boolean(monthId && !isClosed));
@@ -128,8 +129,9 @@ export function LiabilityTrackerCard({
     amount: number
   ) => {
     // Audit No 4: pembayaran wajib tercatat sebagai transaksi di bulan terbuka.
-    if (!monthId || isClosed) return;
+    if (!monthId || isClosed || isPayingRef.current) return;
     if (item.isSettled || item.id.startsWith("preview-") || amount <= 0) return;
+    isPayingRef.current = true;
     setPayingId(item.id);
 
     const paymentMode = isExtraPayment ? "extra" : "regular";
@@ -137,51 +139,55 @@ export function LiabilityTrackerCard({
     const clientId = payRequestIdKeeperRef.current.idFor(signature);
 
     startTransition(async () => {
-      const res = await runWithActionToast({
-        loading: "Mencatat pembayaran…",
-        run: () =>
-          recordInstallmentPayment({
-            liabilityId: item.id,
-            amount,
-            monthId,
-            method: "transfer",
-            isExtraPayment,
-            clientId,
+      try {
+        const res = await runWithActionToast({
+          loading: "Mencatat pembayaran…",
+          run: () =>
+            recordInstallmentPayment({
+              liabilityId: item.id,
+              amount,
+              monthId,
+              method: "transfer",
+              isExtraPayment,
+              clientId,
+            }),
+          success: (data) => {
+            if (data.isSettled) {
+              return {
+                type: "success",
+                title: `Selamat! "${item.name}" 100% LUNAS!`,
+                description:
+                  "Pos cicilan ini otomatis pensiun di siklus bulan berikutnya.",
+              };
+            }
+            if (isExtraPayment) {
+              return {
+                type: "success",
+                title: `Pembayaran ekstra "${item.name}" tercatat`,
+                description: `Dipotong dari Uang Bebas. Sisa pokok: ${formatRupiah(
+                  data.remainingAmount
+                )}`,
+              };
+            }
+            return {
+              type: "success",
+              title: `Cicilan "${item.name}" tercatat`,
+              description: `Sisa pokok: ${formatRupiah(data.remainingAmount)}`,
+            };
+          },
+          failure: (failed) => ({
+            type: "error",
+            title: "Pembayaran belum tercatat",
+            description: failed.error,
           }),
-        success: (data) => {
-          if (data.isSettled) {
-            return {
-              type: "success",
-              title: `Selamat! "${item.name}" 100% LUNAS!`,
-              description:
-                "Pos cicilan ini otomatis pensiun di siklus bulan berikutnya.",
-            };
-          }
-          if (isExtraPayment) {
-            return {
-              type: "success",
-              title: `Pembayaran ekstra "${item.name}" tercatat`,
-              description: `Dipotong dari Uang Bebas. Sisa pokok: ${formatRupiah(
-                data.remainingAmount
-              )}`,
-            };
-          }
-          return {
-            type: "success",
-            title: `Cicilan "${item.name}" tercatat`,
-            description: `Sisa pokok: ${formatRupiah(data.remainingAmount)}`,
-          };
-        },
-        failure: (failed) => ({
-          type: "error",
-          title: "Pembayaran belum tercatat",
-          description: failed.error,
-        }),
-      });
-      if (res.success) {
-        payRequestIdKeeperRef.current.confirm();
+        });
+        if (res.success) {
+          payRequestIdKeeperRef.current.confirm();
+        }
+      } finally {
+        isPayingRef.current = false;
+        setPayingId(null);
       }
-      setPayingId(null);
     });
   };
 

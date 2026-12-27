@@ -93,11 +93,13 @@ describe.skipIf(!TEST_DATABASE_URL)(
     let orm: typeof import("drizzle-orm");
     let incomeActions: typeof import("../incomes");
     let wishlistActions: typeof import("../wishlists");
+    let monthActions: typeof import("../months");
 
     beforeAll(async () => {
       ({ db, t, orm } = await setupIntegrationDb());
       incomeActions = await import("../incomes");
       wishlistActions = await import("../wishlists");
+      monthActions = await import("../months");
     });
 
     beforeEach(resetTestUsers);
@@ -443,6 +445,33 @@ describe.skipIf(!TEST_DATABASE_URL)(
           .from(t.incomes)
           .where(orm.eq(t.incomes.id, sharedId));
         expect(rows).toHaveLength(1);
+      });
+
+      it("replay addIncome tetap mengembalikan isReplay setelah bulan ditutup dan menerima UUID huruf besar", async () => {
+        const { month } = await seedMonth(2_000_000, USER_A);
+        const clientId = crypto.randomUUID().toUpperCase();
+        const payload = {
+          clientId,
+          monthId: month.id.toUpperCase(),
+          source: "Bonus Akhir Bulan",
+          amount: 400_000,
+          date: "2026-01-15",
+          isBaseSalary: false,
+        };
+
+        const first = await incomeActions.addIncome(payload);
+        expect(first.success).toBe(true);
+        if (!first.success) throw new Error(first.error);
+
+        const closed = await monthActions.closeMonth(month.id);
+        expect(closed.success).toBe(true);
+
+        const replayAfterClose = await incomeActions.addIncome(payload);
+        expect(replayAfterClose.success).toBe(true);
+        if (replayAfterClose.success) {
+          expect(replayAfterClose.isReplay).toBe(true);
+          expect(replayAfterClose.data.id).toBe(first.data.id);
+        }
       });
     });
 

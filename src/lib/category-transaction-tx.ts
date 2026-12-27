@@ -38,9 +38,14 @@ import { lockCategoriesWithLiability } from "@/lib/row-locks";
 
 const LIABILITY_REF_TAG_RE = /\s*\[ref:liability:[^\]]*\]/gi;
 
-/** Menghapus tag referensi internal `[ref:liability:...]` dari input teks pengguna. */
+/** Menghapus seluruh tag referensi internal `[ref:liability:...]` (termasuk yang bersarang). */
 export function stripLiabilityRefTags(description: string): string {
-  return description.replace(LIABILITY_REF_TAG_RE, "").trim();
+  let current = description;
+  for (;;) {
+    const next = current.replace(LIABILITY_REF_TAG_RE, "");
+    if (next === current) return next.trim();
+    current = next;
+  }
 }
 
 export interface ExecuteCategoryTransactionTxParams {
