@@ -282,7 +282,7 @@ export function WealthTrajectoryChart({
                 Belum ada data riwayat simpanan
               </p>
               <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
-                Grafik akan terisi otomatis saat Anda memiliki saldo tabungan, dana darurat, atau melakukan tutup buku bulanan.
+                Grafik akan terisi otomatis saat Anda memiliki saldo tabungan, dana darurat, dana impian, atau melakukan tutup buku bulanan.
               </p>
             </div>
           </div>
@@ -441,10 +441,11 @@ export function WealthTrajectoryChart({
 /**
  * Custom Floating Tooltip Recharts dengan styling modern dan sans-serif tabular-nums
  */
-function WealthChartCustomTooltip({ active, payload }: ChartTooltipProps) {
+export function WealthChartCustomTooltip({ active, payload }: ChartTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
 
-  const data = payload[0].payload as WealthSnapshotPoint;
+  const data = payload[0]?.payload as WealthSnapshotPoint | undefined;
+  if (!data) return null;
 
   return (
     <div className="rounded-xl border border-border/80 bg-popover/95 p-3 shadow-md backdrop-blur-md text-xs space-y-1.5 min-w-55">
@@ -465,6 +466,13 @@ function WealthChartCustomTooltip({ active, payload }: ChartTooltipProps) {
           <span>Dana Darurat:</span>
           <span className="font-semibold text-foreground tabular-nums">
             {formatRupiah(data.emergencyFund)}
+          </span>
+        </div>
+
+        <div className="flex justify-between items-center gap-4 text-muted-foreground">
+          <span>Dana Impian:</span>
+          <span className="font-semibold text-foreground tabular-nums">
+            {formatRupiah(data.wishlistSavings)}
           </span>
         </div>
 

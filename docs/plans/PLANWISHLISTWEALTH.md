@@ -161,16 +161,16 @@ interface WealthSnapshotPoint {
 ### [ ] Fase 3 — UI Kartu `WealthHeroCard` & Tooltip Grafik
 > Delegasi: worker
 
-- [ ] Perbarui `src/components/features/dashboard/WealthHeroCard.tsx`:
+- [x] Perbarui `src/components/features/dashboard/WealthHeroCard.tsx`:
   - Subtitle header: `"Tabungan bebas, dana darurat & dana impian"`.
   - Tambah chip ke-3 **"Dana Impian"** (ikon `Target` dari `lucide-react`, warna semantik `bg-muted/20` / aksen `info` atau `accent` sesuai `DESIGN-SYSTEM.md` — tanpa warna hardcoded Tailwind, tanpa `font-mono`, wajib `tabular-nums`) yang menampilkan `formatRupiah(vault.wishlistSavingsBalance)` + badge `"Wishlist"`.
   - Pastikan tata letak 3 chip rapi di mobile (wrap bersih tanpa overflow) maupun desktop.
-- [ ] Perbarui `src/components/features/dashboard/WealthTrajectoryChart.tsx`:
+- [x] Perbarui `src/components/features/dashboard/WealthTrajectoryChart.tsx`:
   - Di `WealthChartCustomTooltip`, tampilkan baris **"Dana Impian"** (`formatRupiah(data.wishlistSavings)`) di bawah `"Dana Darurat"` (sebelum garis pemisah `"Total Simpanan"`), sehingga 3 baris selalu menjumlah ke `"Total Simpanan"`.
-- [ ] Perbarui & tambah unit test di `src/components/features/dashboard/__tests__/WealthTrajectoryChart.test.tsx` dan `src/components/features/__tests__/frontend-phases-f7-f18.test.tsx`:
+- [x] Perbarui & tambah unit test di `src/components/features/dashboard/__tests__/WealthTrajectoryChart.test.tsx` dan `src/components/features/__tests__/frontend-phases-f7-f18.test.tsx`:
   - Pastikan semua fixture menyertakan `wishlistSavings` / `wishlistSavingsBalance`.
   - Verifikasi `WealthHeroCard` menampilkan label `"Dana Impian"`, nominal 3 kantong, dan headline 3-kantong tanpa `font-mono`.
-- [ ] Verifikasi: typecheck, lint, unit test (`WealthTrajectoryChart.test.tsx`, `frontend-phases-f7-f18.test.tsx`, `action-feedback-guard.test.ts`).
+- [x] Verifikasi: typecheck, lint, unit test (`WealthTrajectoryChart.test.tsx`, `frontend-phases-f7-f18.test.tsx`, `action-feedback-guard.test.ts`).
 
 ---
 
@@ -212,4 +212,5 @@ interface WealthSnapshotPoint {
 |---|---|---|---|
 | Penyusunan plan | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | - | Read-only + cek baca-saja DB produksi (4 snapshot, 1 wishlist aktif Rp 1.250.000) |
 | F1 Kontrak, Snapshot & Query | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `d3a4481` | typecheck PASS, lint 0 error / 43 warning (-1 unused type), unit 468 pass / 0 fail |
-| F2 Mutasi Wishlist & Test | Worker A, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit F2)* | typecheck PASS, lint 0 error / 43 warning, unit 340 pass / 137 skip / 0 fail (integration dijalankan Lead setelah integrasi) |
+| F2 Mutasi Wishlist & Test | Worker A, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `c6d8e9f` | typecheck PASS, lint 0 error / 43 warning, unit 340 pass / 137 skip / 0 fail (integration dijalankan Lead setelah integrasi) |
+| F3 UI Kartu & Grafik | Worker B, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit F3)* | typecheck PASS, lint 0 error / 43 warning, unit 343 pass / 137 skip / 0 fail, audit Tailwind v4 PASS |

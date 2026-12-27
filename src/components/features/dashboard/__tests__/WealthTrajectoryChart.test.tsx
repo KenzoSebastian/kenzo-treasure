@@ -13,11 +13,17 @@ mock.module("next/navigation", () => ({
   }),
 }));
 
-import { WealthTrajectoryChart } from "../WealthTrajectoryChart";
+import {
+  WealthTrajectoryChart,
+  WealthChartCustomTooltip,
+} from "../WealthTrajectoryChart";
 import { WealthHeroCard } from "../WealthHeroCard";
 import { CashflowCockpitCard } from "../CashflowCockpitCard";
 import type { SavingsVaultSummary } from "@/types/savings";
-import type { AllTimeframeSnapshots } from "@/types/savings-snapshots";
+import type {
+  AllTimeframeSnapshots,
+  WealthSnapshotPoint,
+} from "@/types/savings-snapshots";
 
 const mockSnapshots: AllTimeframeSnapshots = {
   daily: [
@@ -178,6 +184,7 @@ describe("WealthHeroCard (Full-Width Tier 1 Hero)", () => {
 
     // 1. Headline Saldo & Label
     expect(html).toContain("Total Brankas Simpanan");
+    expect(html).toContain("Tabungan bebas, dana darurat &amp; dana impian");
     expect(html).toContain("Rp 9.500.000");
 
     // 2. Safety Months Badge & Action Link
@@ -185,7 +192,7 @@ describe("WealthHeroCard (Full-Width Tier 1 Hero)", () => {
     expect(html).toContain("Bulan Aman");
     expect(html).toContain("Detail Brankas");
 
-    // 3. Sub-Vault Inset Chips (Tabungan Bebas vs Dana Darurat)
+    // 3. Sub-Vault Inset Chips (Tabungan Bebas, Dana Darurat, Dana Impian)
     expect(html).toContain("Tabungan Bebas");
     expect(html).toContain("Rp 4.500.000");
     expect(html).toContain("Likuid");
@@ -194,10 +201,112 @@ describe("WealthHeroCard (Full-Width Tier 1 Hero)", () => {
     expect(html).toContain("Rp 5.000.000");
     expect(html).toContain("33% Target");
 
+    expect(html).toContain("Dana Impian");
+    expect(html).toContain("Rp 0");
+    expect(html).toContain("Wishlist");
+
     // 4. Invarian Tipografi
     expect(html).toContain("tabular-nums");
     const forbiddenMono = ["font", "mono"].join("-");
     expect(html).not.toContain(forbiddenMono);
+  });
+
+  it("renders all 3 non-zero savings pockets summing to Total Simpanan without monospace", () => {
+    const threePocketVault: SavingsVaultSummary = {
+      ...mockVault,
+      freeSavingsBalance: 4_500_000,
+      emergencyFundBalance: 5_000_000,
+      wishlistSavingsBalance: 1_250_000,
+      totalVaultBalance: 10_750_000,
+    };
+
+    const rawHtml = renderToString(
+      <WealthHeroCard
+        vault={threePocketVault}
+        snapshotsByTimeframe={mockSnapshots}
+      />
+    );
+    const html = stripHtmlComments(rawHtml);
+
+    expect(html).toContain("Tabungan bebas, dana darurat &amp; dana impian");
+    expect(html).toContain("Rp 10.750.000");
+
+    expect(html).toContain("Tabungan Bebas");
+    expect(html).toContain("Rp 4.500.000");
+    expect(html).toContain("Likuid");
+
+    expect(html).toContain("Dana Darurat");
+    expect(html).toContain("Rp 5.000.000");
+
+    expect(html).toContain("Dana Impian");
+    expect(html).toContain("Rp 1.250.000");
+    expect(html).toContain("Wishlist");
+
+    expect(html).toContain("tabular-nums");
+    const forbiddenMono = ["font", "mono"].join("-");
+    expect(html).not.toContain(forbiddenMono);
+  });
+});
+
+describe("WealthChartCustomTooltip (3-Pocket Breakdown)", () => {
+  it("renders Tabungan Bebas, Dana Darurat, and Dana Impian summing to Total Simpanan without monospace", () => {
+    const point: WealthSnapshotPoint = {
+      date: "2026-11-15",
+      label: "15 Nov",
+      freeSavings: 4_500_000,
+      emergencyFund: 5_000_000,
+      wishlistSavings: 1_250_000,
+      totalWealth: 10_750_000,
+      delta: 0,
+    };
+
+    const rawHtml = renderToString(
+      <WealthChartCustomTooltip
+        active={true}
+        payload={[
+          {
+            graphicalItemId: "wealth-total",
+            payload: point,
+            value: point.totalWealth,
+            name: "totalWealth",
+            dataKey: "totalWealth",
+          },
+        ]}
+      />
+    );
+    const html = stripHtmlComments(rawHtml);
+
+    expect(html).toContain("15 Nov");
+    expect(html).toContain("2026-11-15");
+    expect(html).toContain("Tabungan Bebas:");
+    expect(html).toContain("Rp 4.500.000");
+    expect(html).toContain("Dana Darurat:");
+    expect(html).toContain("Rp 5.000.000");
+    expect(html).toContain("Dana Impian:");
+    expect(html).toContain("Rp 1.250.000");
+    expect(html).toContain("Total Simpanan:");
+    expect(html).toContain("Rp 10.750.000");
+
+    // Urutan: Dana Darurat -> Dana Impian -> Total Simpanan
+    expect(html.indexOf("Dana Darurat:")).toBeLessThan(
+      html.indexOf("Dana Impian:")
+    );
+    expect(html.indexOf("Dana Impian:")).toBeLessThan(
+      html.indexOf("Total Simpanan:")
+    );
+
+    expect(html).toContain("tabular-nums");
+    const forbiddenMono = ["font", "mono"].join("-");
+    expect(html).not.toContain(forbiddenMono);
+  });
+
+  it("returns empty markup when tooltip is inactive or payload is empty", () => {
+    expect(
+      renderToString(<WealthChartCustomTooltip active={false} payload={[]} />)
+    ).toBe("");
+    expect(
+      renderToString(<WealthChartCustomTooltip active={true} payload={[]} />)
+    ).toBe("");
   });
 });
 
