@@ -538,7 +538,8 @@ describe.skipIf(!TEST_DATABASE_URL)("Integritas uang (PostgreSQL)", () => {
         .where(orm.eq(t.savingsSnapshots.userId, USER_A));
       expect(snaps.at(-1)).toMatchObject({
         freeSavingsBalance: 1_300_000,
-        deltaAmount: 300_000,
+        totalBalance: 1_300_000,
+        deltaAmount: 0,
         sourceEvent: "wishlist_withdraw",
       });
     });

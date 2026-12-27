@@ -292,15 +292,8 @@ export async function allocateSavings(
         })
         .where(eq(savingsAccount.userId, userId));
 
-      await recordSavingsSnapshot(tx, {
-        userId,
-        freeSavingsBalance: newBalance,
-        emergencyFundBalance: currentEmergency,
-        deltaAmount: -amount,
-        sourceEvent: "wishlist_allocate",
-      });
-
-      // 2. Tambah saved_amount di wishlists
+      // 2. Tambah saved_amount di wishlists SEBELUM recordSavingsSnapshot agar
+      //    SUM(wishlists.saved_amount) di dalam transaksi mencerminkan state akhir.
       const [updatedWishlist] = await tx
         .update(wishlists)
         .set({
@@ -327,6 +320,16 @@ export async function allocateSavings(
         // Konflik PK lintas-wishlist/lintas-akun serentak → rollback seluruh mutasi saldo.
         throw new Error("REQUEST_ID_CONFLICT");
       }
+
+      // 4. Catat snapshot kekayaan 3-kantong: dana hanya pindah dari Tabungan Bebas ke
+      //    Dana Impian sehingga totalBalance tetap konstan (deltaAmount: 0, R1).
+      await recordSavingsSnapshot(tx, {
+        userId,
+        freeSavingsBalance: newBalance,
+        emergencyFundBalance: currentEmergency,
+        deltaAmount: 0,
+        sourceEvent: "wishlist_allocate",
+      });
 
       const allocations = await getWishlistAllocationsTx(
         tx,
@@ -519,14 +522,6 @@ export async function withdrawFromWishlist(
         })
         .where(eq(savingsAccount.userId, userId));
 
-      await recordSavingsSnapshot(tx, {
-        userId,
-        freeSavingsBalance: newFreeBalance,
-        emergencyFundBalance: currentEmergency,
-        deltaAmount: amount,
-        sourceEvent: "wishlist_withdraw",
-      });
-
       // 3. Catat entri negatif (-) di wishlist_allocations
       const [insertedAllocation] = await tx
         .insert(wishlistAllocations)
@@ -544,6 +539,16 @@ export async function withdrawFromWishlist(
         // Konflik PK lintas-wishlist/lintas-akun serentak → rollback seluruh mutasi saldo.
         throw new Error("REQUEST_ID_CONFLICT");
       }
+
+      // 4. Catat snapshot kekayaan 3-kantong: dana hanya pindah dari Dana Impian ke
+      //    Tabungan Bebas sehingga totalBalance tetap konstan (deltaAmount: 0, R1).
+      await recordSavingsSnapshot(tx, {
+        userId,
+        freeSavingsBalance: newFreeBalance,
+        emergencyFundBalance: currentEmergency,
+        deltaAmount: 0,
+        sourceEvent: "wishlist_withdraw",
+      });
 
       const allocations = await getWishlistAllocationsTx(
         tx,
@@ -634,6 +639,8 @@ export async function markWishlistAsPurchased(
 
     // Dikunci agar penarikan dana bersamaan tidak mengosongkan barang yang sedang ditandai terbeli.
     // B8: riwayat alokasi dibaca di dalam transaksi agar tidak ada query baca ulang sesudah commit.
+    // R2 & R4: idempoten jika sudah terbeli; saat transisi false → true, kunci `savings_account`
+    // (urutan kanonik `wishlists` → `savings_account`) lalu catat snapshot `wishlist_purchased`.
     const result = await db.transaction(async (tx) => {
       const [targetWishlist] = await tx
         .select()
@@ -650,18 +657,48 @@ export async function markWishlistAsPurchased(
         throw new Error("WISHLIST_NOT_FOUND");
       }
 
+      // R2: Idempoten — bila sudah terbeli, langsung kembalikan data beserta riwayat alokasi
+      // tanpa mengunci `savings_account` dan tanpa menulis snapshot kedua.
+      if (targetWishlist.isPurchased) {
+        const allocations = await getWishlistAllocationsTx(
+          tx,
+          parsed.data.wishlistId,
+          userId
+        );
+        return enrichWishlist(targetWishlist, allocations);
+      }
+
       if (targetWishlist.savedAmount < targetWishlist.targetAmount) {
         throw new Error("WISHLIST_NOT_FULFILLED");
       }
 
+      // Urutan kunci kanonik: `wishlists` (sudah terkunci) → `savings_account` (R4).
+      const savingsRow = await lockSavingsAccount(tx, userId);
+
+      // Update `isPurchased = true` SEBELUM `recordSavingsSnapshot` agar
+      // `getActiveWishlistSavingsSum` mengecualikan dana barang yang baru dibeli ini.
       const [row] = await tx
         .update(wishlists)
         .set({
           isPurchased: true,
           updatedAt: new Date(),
         })
-        .where(eq(wishlists.id, parsed.data.wishlistId))
+        .where(
+          and(
+            eq(wishlists.id, parsed.data.wishlistId),
+            eq(wishlists.userId, userId)
+          )
+        )
         .returning();
+
+      await recordSavingsSnapshot(tx, {
+        userId,
+        freeSavingsBalance: savingsRow.balance,
+        emergencyFundBalance: savingsRow.emergencyFundBalance,
+        deltaAmount:
+          targetWishlist.savedAmount > 0 ? -targetWishlist.savedAmount : 0,
+        sourceEvent: "wishlist_purchased",
+      });
 
       const allocations = await getWishlistAllocationsTx(
         tx,
@@ -860,37 +897,50 @@ export async function deleteWishlist(
       }
 
       let refundedAmount = 0;
+      let snapshotContext: {
+        freeSavingsBalance: number;
+        emergencyFundBalance: number;
+      } | null = null;
 
       // Invarian SC-11: Auto-refund dana tersimpan kembali ke savings_account.balance jika belum dibeli
       if (!targetWishlist.isPurchased && targetWishlist.savedAmount > 0) {
         refundedAmount = targetWishlist.savedAmount;
 
         const savingsRow = await lockSavingsAccount(tx, userId);
+        const newFreeBalance = savingsRow.balance + refundedAmount;
         await tx
           .update(savingsAccount)
           .set({
-            balance: savingsRow.balance + refundedAmount,
+            balance: newFreeBalance,
             updatedAt: new Date(),
           })
           .where(eq(savingsAccount.userId, userId));
 
-        // Grafik tabungan ikut naik hari ini, sama seperti tarik dana wishlist (audit No 44).
-        await recordSavingsSnapshot(tx, {
-          userId,
-          freeSavingsBalance: savingsRow.balance + refundedAmount,
+        snapshotContext = {
+          freeSavingsBalance: newFreeBalance,
           emergencyFundBalance: savingsRow.emergencyFundBalance,
-          deltaAmount: refundedAmount,
-          sourceEvent: "wishlist_withdraw",
-        });
+        };
       }
 
-      // Hapus riwayat mutasi alokasi terkait
+      // Hapus riwayat mutasi alokasi & baris wishlist SEBELUM `recordSavingsSnapshot` agar
+      // `getActiveWishlistSavingsSum` tidak menghitung ganda dana yang baru di-refund.
       await tx
         .delete(wishlistAllocations)
         .where(eq(wishlistAllocations.wishlistId, wishlistId));
 
-      // Hapus baris wishlist
       await tx.delete(wishlists).where(eq(wishlists.id, wishlistId));
+
+      if (snapshotContext) {
+        // Dana hanya pindah dari Dana Impian kembali ke Tabungan Bebas:
+        // totalBalance tetap konstan (deltaAmount: 0, audit No 44 & R1).
+        await recordSavingsSnapshot(tx, {
+          userId,
+          freeSavingsBalance: snapshotContext.freeSavingsBalance,
+          emergencyFundBalance: snapshotContext.emergencyFundBalance,
+          deltaAmount: 0,
+          sourceEvent: "wishlist_withdraw",
+        });
+      }
 
       return {
         id: wishlistId,

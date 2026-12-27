@@ -138,13 +138,13 @@ interface WealthSnapshotPoint {
 ### [ ] Fase 2 — Mutasi Wishlist & Snapshot Purchased
 > Delegasi: worker
 
-- [ ] Test dulu (`src/actions/__tests__/wishlist-wealth.integration.test.ts` & pembaruan No 44 di `money-integrity.integration.test.ts`):
+- [x] Test dulu (`src/actions/__tests__/wishlist-wealth.integration.test.ts` & pembaruan No 44 di `money-integrity.integration.test.ts`):
   - R1: alokasi → tarik sebagian → hapus wishlist belum dibeli menjaga `totalVaultBalance` & `totalBalance` tetap konstan (`deltaAmount === 0`).
   - R2: `markWishlistAsPurchased` mencatat 1 snapshot `wishlist_purchased` dengan `deltaAmount: -savedAmount` dan menurunkan `totalVaultBalance` sebesar `savedAmount`; panggilan ulang (berurutan maupun paralel via `runConcurrently`) bersifat idempoten dan tidak menulis snapshot kedua.
   - R3: `topUpFreeSavings`, `transferToEmergencyFund`, dan `closeMonth` saat ada wishlist aktif tetap menyertakan saldo wishlist di `totalVaultBalance` dan `savings_snapshots.totalBalance`.
   - R4: `allocateSavings(W1)` dan `markWishlistAsPurchased(W2)` bersamaan terserialisasi aman lewat `lockSavingsAccount` tanpa lost update atau deadlock.
   - Isolasi akun: wishlist akun B tidak ikut terhitung di `totalVaultBalance` maupun snapshot akun A.
-- [ ] Perbarui `src/actions/wishlists.ts`:
+- [x] Perbarui `src/actions/wishlists.ts`:
   - `allocateSavings`: pindahkan update `wishlists.savedAmount` **sebelum** `recordSavingsSnapshot`, lalu catat `deltaAmount: 0`, `sourceEvent: "wishlist_allocate"`.
   - `withdrawFromWishlist`: pastikan update `wishlists.savedAmount` sudah dilakukan sebelum `recordSavingsSnapshot`, lalu catat `deltaAmount: 0`, `sourceEvent: "wishlist_withdraw"`.
   - `deleteWishlist`: hapus/rekonsiliasi baris `wishlists` (dan `wishlist_allocations`) sebelum `recordSavingsSnapshot` (atau teruskan sisa sum setelah pengurangan `refundedAmount`), lalu catat `deltaAmount: 0`, `sourceEvent: "wishlist_withdraw"`.
@@ -153,8 +153,8 @@ interface WealthSnapshotPoint {
     - Kunci `savings_account` lewat `lockSavingsAccount(tx, userId)` (urutan kanonik `wishlists` → `savings_account`).
     - Update `isPurchased = true`, lalu catat `recordSavingsSnapshot` dengan `deltaAmount: -targetWishlist.savedAmount`, `sourceEvent: "wishlist_purchased"` (hanya bila `targetWishlist.savedAmount > 0`, atau selalu dengan `-savedAmount` karena `savedAmount >= targetAmount > 0`).
     - Pertahankan pembacaan `wishlist_allocations` di dalam transaksi (B8).
-- [ ] Cek biaya query sesuai `rules/query-cost.md`.
-- [ ] Verifikasi: typecheck, lint, unit test. Integration test dijalankan Lead setelah integrasi.
+- [x] Cek biaya query sesuai `rules/query-cost.md`.
+- [x] Verifikasi: typecheck, lint, unit test. Integration test dijalankan Lead setelah integrasi.
 
 ---
 
@@ -211,4 +211,5 @@ interface WealthSnapshotPoint {
 | Fase | Pelaksana | Commit | Verifikasi |
 |---|---|---|---|
 | Penyusunan plan | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | - | Read-only + cek baca-saja DB produksi (4 snapshot, 1 wishlist aktif Rp 1.250.000) |
-| F1 Kontrak, Snapshot & Query | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit F1)* | typecheck PASS, lint 0 error / 43 warning (-1 unused type), unit 468 pass / 0 fail |
+| F1 Kontrak, Snapshot & Query | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `d3a4481` | typecheck PASS, lint 0 error / 43 warning (-1 unused type), unit 468 pass / 0 fail |
+| F2 Mutasi Wishlist & Test | Worker A, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit F2)* | typecheck PASS, lint 0 error / 43 warning, unit 340 pass / 137 skip / 0 fail (integration dijalankan Lead setelah integrasi) |
