@@ -11,6 +11,7 @@ import {
   calculateSafetyMonths,
   DEFAULT_EMERGENCY_FUND_TARGET,
 } from "@/lib/financial-calculations";
+import { getActiveWishlistSavingsSum } from "@/lib/savings-snapshots";
 import { resolveAuthenticatedUserId } from "./months";
 import type { ActionResponse, SavingsVaultSummary } from "@/types";
 
@@ -35,21 +36,23 @@ export async function getSavingsAccount(
     // Fungsi baca tidak pernah menulis (audit No 48). Baris brankas dibuat saat daftar/login,
     // onboarding, dan otomatis oleh `lockSavingsAccount` sebelum mutasi tabungan pertama.
     // Bila belum ada, brankas dibaca sebagai kosong.
-    const [account] = await db
-      .select()
-      .from(savingsAccount)
-      .where(eq(savingsAccount.userId, userId))
-      .limit(1);
+    const [[account], [latestMonth], wishlistSavingsBalance] = await Promise.all([
+      db
+        .select()
+        .from(savingsAccount)
+        .where(eq(savingsAccount.userId, userId))
+        .limit(1),
+      db
+        .select({ id: months.id })
+        .from(months)
+        .where(eq(months.userId, userId))
+        .orderBy(desc(months.year), desc(months.monthIndex))
+        .limit(1),
+      getActiveWishlistSavingsSum(db, userId),
+    ]);
 
     // Hitung biaya hidup wajib bulanan dari siklus bulan terbaru pengguna di DB
     let monthlyFixedExpense = DEFAULT_MONTHLY_FIXED_EXPENSE;
-
-    const [latestMonth] = await db
-      .select({ id: months.id })
-      .from(months)
-      .where(eq(months.userId, userId))
-      .orderBy(desc(months.year), desc(months.monthIndex))
-      .limit(1);
 
     if (latestMonth) {
       const categoriesList = await db
@@ -87,8 +90,10 @@ export async function getSavingsAccount(
         userId,
         freeSavingsBalance,
         emergencyFundBalance,
+        wishlistSavingsBalance,
         emergencyFundTarget,
-        totalVaultBalance: freeSavingsBalance + emergencyFundBalance,
+        totalVaultBalance:
+          freeSavingsBalance + emergencyFundBalance + wishlistSavingsBalance,
         monthlyFixedExpense,
         safetyMonths: safetyResult.safetyMonths,
         percentageOfTarget: safetyResult.percentageOfTarget,

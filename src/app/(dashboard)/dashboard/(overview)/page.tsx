@@ -232,6 +232,7 @@ async function DashboardMonthContent({
     userId: userId ?? "anonymous",
     freeSavingsBalance: 0,
     emergencyFundBalance: 0,
+    wishlistSavingsBalance: 0,
     emergencyFundTarget: setup?.emergencyFundTarget ?? 0,
     totalVaultBalance: 0,
     percentageOfTarget: 0,

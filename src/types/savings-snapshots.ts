@@ -11,6 +11,8 @@ export interface WealthSnapshotPoint {
   label: string; // Tampilan label sumbu X, misal: "24 Nov", "Minggu 4", "Nov 2026", "2026"
   freeSavings: number;
   emergencyFund: number;
+  /** Dana yang disisihkan pada wishlist aktif (`is_purchased = false`). */
+  wishlistSavings: number;
   totalWealth: number;
   delta: number;
 }

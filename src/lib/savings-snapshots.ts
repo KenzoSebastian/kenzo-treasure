@@ -3,19 +3,26 @@
  * Kenzo Treasury — Centralized Savings Snapshot & Audit Ledger Helper
  * ==============================================================================
  *
- * Mencatat rekaman time-series perubahan saldo tabungan bebas & dana darurat
- * (`savings_snapshots`) secara deterministik di setiap peristiwa mutasi finansial:
+ * Mencatat rekaman time-series perubahan saldo simpanan 3 kantong
+ * (`Tabungan Bebas + Dana Darurat + Dana Wishlist Aktif`) di tabel `savings_snapshots`:
  * - Top-up tabungan bebas (`top_up`)
  * - Penutupan buku siklus bulanan (`month_sweep`)
  * - Pembukaan kembali buku siklus (`month_reopen`)
- * - Transfer tabungan bebas ke dana darurat (`emergency_transfer`)
- * - Penarikan dana darurat ke tabungan bebas (`emergency_withdraw`)
- * - Alokasi tabungan bebas ke wishlist sinking fund (`wishlist_allocate`)
- * - Pengembalian dana wishlist ke tabungan bebas (`wishlist_withdraw`)
+ * - Transfer tabungan bebas ke dana darurat (`emergency_transfer`, delta = 0)
+ * - Penarikan dana darurat ke tabungan bebas (`emergency_withdraw`, delta = 0)
+ * - Alokasi tabungan bebas ke wishlist sinking fund (`wishlist_allocate`, delta = 0)
+ * - Pengembalian dana wishlist ke tabungan bebas (`wishlist_withdraw`, delta = 0)
+ * - Realisasi pembelian barang impian (`wishlist_purchased`, delta = -savedAmount)
+ *
+ * Tanpa kolom baru di `savings_snapshots`: `totalBalance` menyimpan jumlah 3 kantong
+ * (`freeSavingsBalance + emergencyFundBalance + wishlistSavingsBalance`), sehingga
+ * porsi dana impian di titik historis dapat diturunkan deterministik sebagai
+ * `Math.max(0, totalBalance - freeSavingsBalance - emergencyFundBalance)`.
  */
 
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { savingsSnapshots } from "@/db/schema";
+import { savingsSnapshots, wishlists } from "@/db/schema";
 import { getJakartaToday } from "@/lib/month-cycle";
 
 export type SnapshotSourceEvent =
@@ -26,20 +33,46 @@ export type SnapshotSourceEvent =
   | "emergency_transfer"
   | "emergency_withdraw"
   | "wishlist_allocate"
-  | "wishlist_withdraw";
+  | "wishlist_withdraw"
+  | "wishlist_purchased";
 
 export interface RecordSavingsSnapshotParams {
-  /** ID baris dari klien; dipakai top up sebagai kunci idempoten (audit No 27). */
+  /** ID baris dari klien; dipakai top up / transfer / withdraw sebagai kunci idempoten. */
   id?: string;
   userId: string;
   freeSavingsBalance: number;
   emergencyFundBalance: number;
+  /**
+   * Total saldo wishlist aktif (`is_purchased = false`). Bila tidak diberikan, dihitung
+   * otomatis dari tabel `wishlists` di dalam transaksi `txOrDb` yang sama.
+   */
+  wishlistSavingsBalance?: number;
   deltaAmount?: number;
   sourceEvent: SnapshotSourceEvent;
   snapshotDate?: string; // Format YYYY-MM-DD
 }
 
 type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Menghitung total dana yang sedang disisihkan di seluruh wishlist aktif (`is_purchased = false`)
+ * milik `userId`. Wajib dipanggil di bawah `lockSavingsAccount` saat dipakai untuk menulis snapshot
+ * agar konsisten terhadap mutasi wishlist paralel.
+ */
+export async function getActiveWishlistSavingsSum(
+  txOrDb: DatabaseTransaction | typeof db,
+  userId: string
+): Promise<number> {
+  const [row] = await txOrDb
+    .select({
+      total: sql<string>`coalesce(sum(${wishlists.savedAmount}), 0)`,
+    })
+    .from(wishlists)
+    .where(and(eq(wishlists.userId, userId), eq(wishlists.isPurchased, false)));
+
+  const parsed = Number(row?.total ?? 0);
+  return Number.isFinite(parsed) ? Math.max(0, Math.round(parsed)) : 0;
+}
 
 /**
  * Mencatat snapshot baru ke tabel `savings_snapshots`.
@@ -51,7 +84,11 @@ export async function recordSavingsSnapshot(
 ) {
   const freeSavings = Math.max(0, Math.round(params.freeSavingsBalance));
   const emergencyFund = Math.max(0, Math.round(params.emergencyFundBalance));
-  const totalBalance = freeSavings + emergencyFund;
+  const wishlistSavings =
+    params.wishlistSavingsBalance !== undefined
+      ? Math.max(0, Math.round(params.wishlistSavingsBalance))
+      : await getActiveWishlistSavingsSum(txOrDb, params.userId);
+  const totalBalance = freeSavings + emergencyFund + wishlistSavings;
   const snapshotDate = params.snapshotDate || getJakartaToday();
 
   const [inserted] = await txOrDb
@@ -70,4 +107,3 @@ export async function recordSavingsSnapshot(
 
   return inserted;
 }
-

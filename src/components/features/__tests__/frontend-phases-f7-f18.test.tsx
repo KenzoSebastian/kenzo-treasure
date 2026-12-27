@@ -511,6 +511,7 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
           userId: "u-1",
           freeSavingsBalance: 2500000,
           emergencyFundBalance: 10500000,
+          wishlistSavingsBalance: 0,
           emergencyFundTarget: 15000000,
           totalVaultBalance: 13000000,
           percentageOfTarget: 70,

@@ -18,9 +18,9 @@ import { savingsSnapshots, savingsAccount } from "@/db/schema";
 import { eq, asc } from "drizzle-orm";
 import { getJakartaToday } from "@/lib/month-cycle";
 import { INDONESIAN_SHORT_MONTH_NAMES } from "@/lib/month-labels";
+import { getActiveWishlistSavingsSum } from "@/lib/savings-snapshots";
 import type {
   AllTimeframeSnapshots,
-  TimeframeOption,
   WealthSnapshotPoint,
 } from "@/types/savings-snapshots";
 
@@ -31,6 +31,17 @@ interface RawSnapshot {
   totalBalance: number;
   deltaAmount: number;
   createdAt: Date;
+}
+
+/**
+ * Menurunkan saldo dana impian (wishlist aktif) dari selisih `totalBalance`
+ * terhadap `freeSavingsBalance + emergencyFundBalance` tanpa kolom tambahan (K1).
+ */
+function deriveWishlistSavings(snap: RawSnapshot): number {
+  return Math.max(
+    0,
+    snap.totalBalance - snap.freeSavingsBalance - snap.emergencyFundBalance
+  );
 }
 
 /**
@@ -95,7 +106,8 @@ export function buildDailyPoints(
   allSorted: RawSnapshot[],
   fallbackFree: number,
   fallbackEmergency: number,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  fallbackWishlist: number = 0
 ): WealthSnapshotPoint[] {
   const points: WealthSnapshotPoint[] = [];
   const daysCount = 30;
@@ -108,15 +120,18 @@ export function buildDailyPoints(
   // Cari saldo baseline terakhir sebelum startDate
   let lastKnownFree = fallbackFree;
   let lastKnownEmergency = fallbackEmergency;
+  let lastKnownWishlist = fallbackWishlist;
 
   const priorSnapshots = allSorted.filter((s) => s.snapshotDate < startIso);
   if (priorSnapshots.length > 0) {
     const latestPrior = priorSnapshots[priorSnapshots.length - 1];
     lastKnownFree = latestPrior.freeSavingsBalance;
     lastKnownEmergency = latestPrior.emergencyFundBalance;
+    lastKnownWishlist = deriveWishlistSavings(latestPrior);
   } else if (allSorted.length > 0) {
     lastKnownFree = allSorted[0].freeSavingsBalance;
     lastKnownEmergency = allSorted[0].emergencyFundBalance;
+    lastKnownWishlist = deriveWishlistSavings(allSorted[0]);
   }
 
   const cursor = new Date(startDate);
@@ -127,12 +142,15 @@ export function buildDailyPoints(
     if (snap) {
       lastKnownFree = snap.freeSavingsBalance;
       lastKnownEmergency = snap.emergencyFundBalance;
+      lastKnownWishlist = deriveWishlistSavings(snap);
       points.push({
         date: currentIso,
         label: formatShortDateLabel(currentIso),
         freeSavings: snap.freeSavingsBalance,
         emergencyFund: snap.emergencyFundBalance,
-        totalWealth: snap.totalBalance,
+        wishlistSavings: lastKnownWishlist,
+        totalWealth:
+          snap.freeSavingsBalance + snap.emergencyFundBalance + lastKnownWishlist,
         delta: snap.deltaAmount,
       });
     } else {
@@ -141,7 +159,8 @@ export function buildDailyPoints(
         label: formatShortDateLabel(currentIso),
         freeSavings: lastKnownFree,
         emergencyFund: lastKnownEmergency,
-        totalWealth: lastKnownFree + lastKnownEmergency,
+        wishlistSavings: lastKnownWishlist,
+        totalWealth: lastKnownFree + lastKnownEmergency + lastKnownWishlist,
         delta: 0,
       });
     }
@@ -160,7 +179,8 @@ export function buildWeeklyPoints(
   allSorted: RawSnapshot[],
   fallbackFree: number,
   fallbackEmergency: number,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  fallbackWishlist: number = 0
 ): WealthSnapshotPoint[] {
   const points: WealthSnapshotPoint[] = [];
   const weeksCount = 12;
@@ -174,6 +194,7 @@ export function buildWeeklyPoints(
     // Cari snapshot terakhir pada atau sebelum tanggal akhir minggu ini
     let free = fallbackFree;
     let emergency = fallbackEmergency;
+    let wishlist = fallbackWishlist;
     let delta = 0;
 
     const applicable = allSorted.filter((s) => s.snapshotDate <= weekEndIso);
@@ -181,6 +202,7 @@ export function buildWeeklyPoints(
       const latest = applicable[applicable.length - 1];
       free = latest.freeSavingsBalance;
       emergency = latest.emergencyFundBalance;
+      wishlist = deriveWishlistSavings(latest);
       delta = latest.deltaAmount;
     }
 
@@ -190,7 +212,8 @@ export function buildWeeklyPoints(
       label: `M${weekNumber}`,
       freeSavings: free,
       emergencyFund: emergency,
-      totalWealth: free + emergency,
+      wishlistSavings: wishlist,
+      totalWealth: free + emergency + wishlist,
       delta,
     });
   }
@@ -205,7 +228,8 @@ export function buildMonthlyPoints(
   allSorted: RawSnapshot[],
   fallbackFree: number,
   fallbackEmergency: number,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  fallbackWishlist: number = 0
 ): WealthSnapshotPoint[] {
   const points: WealthSnapshotPoint[] = [];
   const monthsCount = 12;
@@ -222,6 +246,7 @@ export function buildMonthlyPoints(
 
     let free = fallbackFree;
     let emergency = fallbackEmergency;
+    let wishlist = fallbackWishlist;
     let delta = 0;
 
     const applicable = allSorted.filter((s) => s.snapshotDate <= targetIso);
@@ -229,6 +254,7 @@ export function buildMonthlyPoints(
       const latest = applicable[applicable.length - 1];
       free = latest.freeSavingsBalance;
       emergency = latest.emergencyFundBalance;
+      wishlist = deriveWishlistSavings(latest);
       delta = latest.deltaAmount;
     }
 
@@ -237,7 +263,8 @@ export function buildMonthlyPoints(
       label: formatMonthYearLabel(yearMonthStr),
       freeSavings: free,
       emergencyFund: emergency,
-      totalWealth: free + emergency,
+      wishlistSavings: wishlist,
+      totalWealth: free + emergency + wishlist,
       delta,
     });
   }
@@ -252,7 +279,8 @@ export function buildYearlyPoints(
   allSorted: RawSnapshot[],
   fallbackFree: number,
   fallbackEmergency: number,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  fallbackWishlist: number = 0
 ): WealthSnapshotPoint[] {
   const points: WealthSnapshotPoint[] = [];
   const yearsCount = 3;
@@ -264,6 +292,7 @@ export function buildYearlyPoints(
 
     let free = fallbackFree;
     let emergency = fallbackEmergency;
+    let wishlist = fallbackWishlist;
     let delta = 0;
 
     const applicable = allSorted.filter((s) => s.snapshotDate <= yearEndIso);
@@ -271,6 +300,7 @@ export function buildYearlyPoints(
       const latest = applicable[applicable.length - 1];
       free = latest.freeSavingsBalance;
       emergency = latest.emergencyFundBalance;
+      wishlist = deriveWishlistSavings(latest);
       delta = latest.deltaAmount;
     }
 
@@ -279,7 +309,8 @@ export function buildYearlyPoints(
       label: String(targetYear),
       freeSavings: free,
       emergencyFund: emergency,
-      totalWealth: free + emergency,
+      wishlistSavings: wishlist,
+      totalWealth: free + emergency + wishlist,
       delta,
     });
   }
@@ -294,7 +325,7 @@ export function buildYearlyPoints(
 export async function getAllTimeframeSnapshots(
   userId: string
 ): Promise<AllTimeframeSnapshots> {
-  const [snapshots, [account]] = await Promise.all([
+  const [snapshots, [account], fallbackWishlist] = await Promise.all([
     db
       .select({
         snapshotDate: savingsSnapshots.snapshotDate,
@@ -312,6 +343,7 @@ export async function getAllTimeframeSnapshots(
       .from(savingsAccount)
       .where(eq(savingsAccount.userId, userId))
       .limit(1),
+    getActiveWishlistSavingsSum(db, userId),
   ]);
 
   const fallbackFree = account?.balance ?? 0;
@@ -321,9 +353,35 @@ export async function getAllTimeframeSnapshots(
   const now = getJakartaReferenceDate();
 
   return {
-    daily: buildDailyPoints(dayMap, snapshots, fallbackFree, fallbackEmergency, now),
-    weekly: buildWeeklyPoints(dayMap, snapshots, fallbackFree, fallbackEmergency, now),
-    monthly: buildMonthlyPoints(snapshots, fallbackFree, fallbackEmergency, now),
-    yearly: buildYearlyPoints(snapshots, fallbackFree, fallbackEmergency, now),
+    daily: buildDailyPoints(
+      dayMap,
+      snapshots,
+      fallbackFree,
+      fallbackEmergency,
+      now,
+      fallbackWishlist
+    ),
+    weekly: buildWeeklyPoints(
+      dayMap,
+      snapshots,
+      fallbackFree,
+      fallbackEmergency,
+      now,
+      fallbackWishlist
+    ),
+    monthly: buildMonthlyPoints(
+      snapshots,
+      fallbackFree,
+      fallbackEmergency,
+      now,
+      fallbackWishlist
+    ),
+    yearly: buildYearlyPoints(
+      snapshots,
+      fallbackFree,
+      fallbackEmergency,
+      now,
+      fallbackWishlist
+    ),
   };
 }

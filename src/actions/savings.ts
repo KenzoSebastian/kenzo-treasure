@@ -36,6 +36,7 @@ import {
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
 import { lockSavingsAccount } from "@/lib/row-locks";
 import {
+  getActiveWishlistSavingsSum,
   recordSavingsSnapshot,
 } from "@/lib/savings-snapshots";
 import type { ActionResponse, SavingsVaultSummary } from "@/types";
@@ -145,7 +146,8 @@ async function findReplayedSavingsSnapshot(
  */
 async function buildVaultSummaryInTx(
   tx: DatabaseTransaction,
-  account: SavingsAccount
+  account: SavingsAccount,
+  precomputedWishlistSavings?: number
 ): Promise<SavingsVaultSummary> {
   const latestMonthSq = tx
     .select({ id: months.id })
@@ -155,13 +157,18 @@ async function buildVaultSummaryInTx(
     .limit(1)
     .as("latest_month");
 
-  const [fixedRow] = await tx
-    .select({
-      total: sql<string>`coalesce(sum(${budgetCategories.targetBudget}), 0)`,
-    })
-    .from(budgetCategories)
-    .innerJoin(latestMonthSq, eq(budgetCategories.monthId, latestMonthSq.id))
-    .where(inArray(budgetCategories.group, ["pos_wajib", "kebutuhan"]));
+  const [[fixedRow], wishlistSavingsBalance] = await Promise.all([
+    tx
+      .select({
+        total: sql<string>`coalesce(sum(${budgetCategories.targetBudget}), 0)`,
+      })
+      .from(budgetCategories)
+      .innerJoin(latestMonthSq, eq(budgetCategories.monthId, latestMonthSq.id))
+      .where(inArray(budgetCategories.group, ["pos_wajib", "kebutuhan"])),
+    precomputedWishlistSavings !== undefined
+      ? Promise.resolve(precomputedWishlistSavings)
+      : getActiveWishlistSavingsSum(tx, account.userId),
+  ]);
 
   const fixedSum = Number(fixedRow?.total ?? 0);
   const monthlyFixedExpense =
@@ -178,8 +185,10 @@ async function buildVaultSummaryInTx(
     userId: account.userId,
     freeSavingsBalance: account.balance,
     emergencyFundBalance: account.emergencyFundBalance,
+    wishlistSavingsBalance,
     emergencyFundTarget: account.emergencyFundTarget,
-    totalVaultBalance: account.balance + account.emergencyFundBalance,
+    totalVaultBalance:
+      account.balance + account.emergencyFundBalance + wishlistSavingsBalance,
     monthlyFixedExpense,
     safetyMonths: safetyResult.safetyMonths,
     percentageOfTarget: safetyResult.percentageOfTarget,
@@ -277,11 +286,14 @@ export async function transferToEmergencyFund(
         .where(eq(savingsAccount.userId, userId))
         .returning();
 
+      const wishlistSavingsBalance = await getActiveWishlistSavingsSum(tx, userId);
+
       await recordSavingsSnapshot(tx, {
         id: parsedRequestId,
         userId,
         freeSavingsBalance: nextFreeBalance,
         emergencyFundBalance: nextEmergencyBalance,
+        wishlistSavingsBalance,
         deltaAmount: 0,
         sourceEvent: "emergency_transfer",
       });
@@ -293,7 +305,8 @@ export async function transferToEmergencyFund(
           balance: nextFreeBalance,
           emergencyFundBalance: nextEmergencyBalance,
           updatedAt: now,
-        }
+        },
+        wishlistSavingsBalance
       );
 
       return { summary, isReplay: false };
@@ -415,11 +428,14 @@ export async function withdrawFromEmergencyFund(
         .where(eq(savingsAccount.userId, userId))
         .returning();
 
+      const wishlistSavingsBalance = await getActiveWishlistSavingsSum(tx, userId);
+
       await recordSavingsSnapshot(tx, {
         id: parsedRequestId,
         userId,
         freeSavingsBalance: nextFreeBalance,
         emergencyFundBalance: nextEmergencyBalance,
+        wishlistSavingsBalance,
         deltaAmount: 0,
         sourceEvent: "emergency_withdraw",
       });
@@ -431,7 +447,8 @@ export async function withdrawFromEmergencyFund(
           balance: nextFreeBalance,
           emergencyFundBalance: nextEmergencyBalance,
           updatedAt: now,
-        }
+        },
+        wishlistSavingsBalance
       );
 
       return { summary, isReplay: false };
@@ -532,10 +549,13 @@ export async function topUpFreeSavings(
         .where(eq(savingsAccount.userId, userId))
         .returning();
 
+      const wishlistSavingsBalance = await getActiveWishlistSavingsSum(tx, userId);
+
       await recordSavingsSnapshot(tx, {
         userId,
         freeSavingsBalance: newFree,
         emergencyFundBalance: account.emergencyFundBalance,
+        wishlistSavingsBalance,
         deltaAmount: parsed.data.amount,
         sourceEvent: "top_up",
         id: requestId,
@@ -547,7 +567,8 @@ export async function topUpFreeSavings(
           ...account,
           balance: newFree,
           updatedAt: now,
-        }
+        },
+        wishlistSavingsBalance
       );
 
       return { summary, isReplay: false };

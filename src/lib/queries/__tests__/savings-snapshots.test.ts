@@ -129,3 +129,81 @@ describe("Tanggal acuan grafik memakai WIB (audit No 28)", () => {
     expect(dates.at(-1)).toBe("2028-03-01");
   });
 });
+
+describe("R5: Dana Impian (wishlist) ikut diteruskan di seluruh 4 timeframe & cold start", () => {
+  it("menurunkan wishlistSavings dari totalBalance dan meneruskannya saat forward-fill di 4 timeframe", () => {
+    const refDate = new Date("2026-11-24T12:00:00Z");
+    const raw = [
+      {
+        snapshotDate: "2026-11-01",
+        freeSavingsBalance: 4_000_000,
+        emergencyFundBalance: 2_000_000,
+        totalBalance: 7_250_000, // wishlistSavings = 1_250_000
+        deltaAmount: 0,
+        createdAt: new Date("2026-11-01T10:00:00Z"),
+      },
+      {
+        snapshotDate: "2026-11-15",
+        freeSavingsBalance: 4_000_000,
+        emergencyFundBalance: 2_000_000,
+        totalBalance: 6_000_000, // wishlist Rp 1.250.000 ditandai terbeli
+        deltaAmount: -1_250_000,
+        createdAt: new Date("2026-11-15T10:00:00Z"),
+      },
+    ];
+
+    const dayMap = collapseSameDaySnapshots(raw);
+    const daily = buildDailyPoints(dayMap, raw, 4_000_000, 2_000_000, refDate, 0);
+    const beforeBuy = daily.find((p) => p.date === "2026-11-10");
+    expect(beforeBuy).toMatchObject({
+      freeSavings: 4_000_000,
+      emergencyFund: 2_000_000,
+      wishlistSavings: 1_250_000,
+      totalWealth: 7_250_000,
+    });
+    const afterBuy = daily.find((p) => p.date === "2026-11-24");
+    expect(afterBuy).toMatchObject({
+      freeSavings: 4_000_000,
+      emergencyFund: 2_000_000,
+      wishlistSavings: 0,
+      totalWealth: 6_000_000,
+    });
+
+    // Weekly sebelum 15 Nov (misal minggu 2026-11-10) juga wajib membawa wishlistSavings = 1_250_000
+    const weekly = buildWeeklyPoints(dayMap, raw, 4_000_000, 2_000_000, refDate, 0);
+    const weekBeforeBuy = weekly.find((p) => p.date === "2026-11-10");
+    expect(weekBeforeBuy).toMatchObject({
+      wishlistSavings: 1_250_000,
+      totalWealth: 7_250_000,
+    });
+
+    // Monthly & yearly dengan 1 snapshot ber-wishlist aktif (belum dibeli)
+    const activeOnly = [raw[0]];
+    const monthly = buildMonthlyPoints(activeOnly, 4_000_000, 2_000_000, refDate, 1_250_000);
+    expect(monthly.at(-1)).toMatchObject({
+      freeSavings: 4_000_000,
+      emergencyFund: 2_000_000,
+      wishlistSavings: 1_250_000,
+      totalWealth: 7_250_000,
+    });
+    const yearly = buildYearlyPoints(activeOnly, 4_000_000, 2_000_000, refDate, 1_250_000);
+    expect(yearly.at(-1)).toMatchObject({
+      wishlistSavings: 1_250_000,
+      totalWealth: 7_250_000,
+    });
+  });
+
+  it("cold start tanpa snapshot tetap memasukkan fallbackWishlist ke semua 4 timeframe", () => {
+    const refDate = new Date("2026-11-24T12:00:00Z");
+    const emptyMap = new Map();
+    const daily = buildDailyPoints(emptyMap, [], 3_000_000, 2_000_000, refDate, 1_250_000);
+    const weekly = buildWeeklyPoints(emptyMap, [], 3_000_000, 2_000_000, refDate, 1_250_000);
+    const monthly = buildMonthlyPoints([], 3_000_000, 2_000_000, refDate, 1_250_000);
+    const yearly = buildYearlyPoints([], 3_000_000, 2_000_000, refDate, 1_250_000);
+
+    for (const point of [daily[0], daily[29], weekly[11], monthly[11], yearly[2]]) {
+      expect(point.wishlistSavings).toBe(1_250_000);
+      expect(point.totalWealth).toBe(6_250_000);
+    }
+  });
+});

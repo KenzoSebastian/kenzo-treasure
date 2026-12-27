@@ -15,9 +15,11 @@ export interface SavingsVaultSummary {
   freeSavingsBalance: number;
   /** Saldo dana darurat di savings_account.emergency_fund_balance */
   emergencyFundBalance: number;
+  /** Total dana disisihkan pada wishlist aktif (`is_purchased = false`) */
+  wishlistSavingsBalance: number;
   /** Target ideal dana darurat di savings_account.emergency_fund_target */
   emergencyFundTarget: number;
-  /** Total gabungan tabungan bebas + dana darurat */
+  /** Total gabungan tabungan bebas + dana darurat + dana wishlist aktif */
   totalVaultBalance: number;
   /** Estimasi biaya hidup wajib bulanan untuk kalkulasi safety months */
   monthlyFixedExpense: number;

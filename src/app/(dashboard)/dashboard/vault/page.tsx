@@ -30,6 +30,7 @@ export default async function VaultPage() {
     userId: userId ?? "anonymous",
     freeSavingsBalance: 0,
     emergencyFundBalance: 0,
+    wishlistSavingsBalance: 0,
     emergencyFundTarget: 0,
     totalVaultBalance: 0,
     percentageOfTarget: 0,
