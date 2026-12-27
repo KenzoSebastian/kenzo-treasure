@@ -1,6 +1,6 @@
 # PLANWISHLISTWEALTH — Dana Wishlist Tetap di Total Simpanan Hingga Ditandai Terbeli
 
-> **Status:** IN PROGRESS (disetujui Ken, 2026-12-27; commit awal `01ed713`)
+> **Status:** IMPLEMENTED — AWAITING APPROVAL (2026-12-27 21:19 WIB; commit awal `01ed713`, kode selesai pada `76d535f`, menunggu review akhir & persetujuan Kenzo)
 > **Goal:** Dana yang disisihkan ke wishlist (`is_purchased = false`) tetap dihitung sebagai bagian dari **Total Simpanan** dan **Grafik Tren Simpanan**, tidak berkurang saat alokasi/tarik/hapus wishlist belum dibeli, dan baru berkurang tepat ketika pengguna menekan **"Tandai Terbeli"**.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-27)
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
@@ -177,11 +177,11 @@ interface WealthSnapshotPoint {
 ### [ ] Fase 4 — Penutupan, Review Silang & Opsi K2 Produksi
 > Delegasi: review silang
 
-- [ ] Hitung ulang besar diff (`<commit-awal>..HEAD`), lalu jalankan 2 reviewer paralel (Reviewer A: F1+F2; Reviewer B: F3). Perbaiki temuan valid dengan commit `fix:`.
-- [ ] Verifikasi akhir: typecheck, lint, unit test, **seluruh** integration test di `kenzo_test`, production build, dan audit kanonikal Tailwind v4 + `font-mono` = 0.
-- [ ] Perbarui `.agents/rules/financial-domain.md` §5 (mencatat bahwa dana wishlist aktif tetap bagian dari Total Simpanan hingga `is_purchased = true`, dan `markWishlistAsPurchased` mencatat snapshot pengeluaran kekayaan).
-- [ ] Buat 1 entri `.changelog/`, perbarui `laporan.md` (Rolling Window ≤ 5 checkpoint), ubah status plan ke `IMPLEMENTED — AWAITING APPROVAL`, dan sertakan checklist uji manual.
-- [ ] K2 (opsional, terpisah): tampilkan 4 baris `savings_snapshots` produksi (baca-saja) + rencana SQL update 1 kali + rollback untuk minta izin eksplisit Kenzo bila ingin merapikan titik grafik lama.
+- [x] Hitung ulang besar diff (`01ed713..43933d0`: 16 file, +1.032/-94 baris), lalu jalankan 2 reviewer paralel (Reviewer A: F1+F2; Reviewer B: F3). Perbaiki temuan valid dengan commit `fix:` (`76d535f`).
+- [x] Verifikasi akhir: typecheck, lint (0 error, 42 warning), unit test (481 test / 0 fail), **seluruh** 13 suite integration test di `kenzo_test` (126/126 pass), production build, dan audit kanonikal Tailwind v4 + `font-mono` = 0.
+- [x] Perbarui `.agents/rules/financial-domain.md` §5 (mencatat bahwa dana wishlist aktif tetap bagian dari Total Simpanan hingga `is_purchased = true`, dan `markWishlistAsPurchased` mencatat snapshot pengeluaran kekayaan).
+- [x] Buat 1 entri `.changelog/2026-12-27_wishlist_wealth.md`, perbarui `laporan.md` (Rolling Window ≤ 5 checkpoint), ubah status plan ke `IMPLEMENTED — AWAITING APPROVAL`, dan sertakan checklist uji manual.
+- [ ] K2 (opsional, terpisah): tampilkan 4 baris `savings_snapshots` produksi (baca-saja) + rencana SQL update 1 kali + rollback untuk minta izin eksplisit Kenzo bila ingin merapikan titik grafik lama. *(Preview baca-saja sudah disajikan; eksekusi menunggu izin eksplisit Kenzo.)*
 
 ---
 
@@ -214,4 +214,6 @@ interface WealthSnapshotPoint {
 | F1 Kontrak, Snapshot & Query | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `d3a4481` | typecheck PASS, lint 0 error / 43 warning (-1 unused type), unit 468 pass / 0 fail |
 | F2 Mutasi Wishlist & Test | Worker A, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `c6d8e9f` | typecheck PASS, lint 0 error / 43 warning, unit 340 pass / 137 skip / 0 fail (integration dijalankan Lead setelah integrasi) |
 | F3 UI Kartu & Grafik | Worker B, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `2f2003a` | typecheck PASS, lint 0 error / 43 warning, unit 343 pass / 137 skip / 0 fail, audit Tailwind v4 PASS |
-| F1/F2 Fix `clock_timestamp()` + Uji Integrasi Terarah | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit fix)* | typecheck PASS, lint 0 error / 43 warning, 4 suite `kenzo_test` (`wishlist-wealth`, `money-integrity`, `savings-idempotency`, `income-wishlist-idempotency`): 60 pass / 0 fail |
+| F1/F2 Fix `clock_timestamp()` + Uji Integrasi Terarah | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `43933d0` | typecheck PASS, lint 0 error / 43 warning, 4 suite `kenzo_test` (`wishlist-wealth`, `money-integrity`, `savings-idempotency`, `income-wishlist-idempotency`): 60 pass / 0 fail |
+| F4 Review Silang (2 Reviewer Paralel) & Fix | Lead + Reviewer A & B, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `76d535f` | typecheck PASS, lint 0 error / 42 warning, unit 481 test / 0 fail, build PASS, Tailwind v4 0 temuan, 13 suite `kenzo_test` 126/126 PASS (125 pass + 1 `ETIMEDOUT` diulang 16/16 pass) |
+| F4 Penutupan Dokumen & Preview K2 | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit docs)* | `.agents/rules/financial-domain.md` §5, `.changelog/2026-12-27_wishlist_wealth.md`, `laporan.md`, `PLANWISHLISTWEALTH.md` (`IMPLEMENTED — AWAITING APPROVAL`); K2 read-only preview siap |
