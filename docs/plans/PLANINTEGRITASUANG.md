@@ -1,6 +1,6 @@
 # PLANINTEGRITASUANG — Pengeluaran Tidak Hilang, Uang Tidak Tercatat Dobel
 
-> **Status:** IN PROGRESS (disetujui Ken, 2026-12-27; commit awal `6ae8bef`)
+> **Status:** IMPLEMENTED — AWAITING APPROVAL (menunggu review akhir Ken; commit `089b35f`..`621026a`, belum di-push)
 > **Goal:** Pengeluaran yang sah tidak pernah terhapus sendiri, "Batal" benar-benar membatalkan, dan mengirim ulang setelah koneksi putus tidak pernah memindahkan atau mencatat uang dua kali.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2026-12-25)
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
@@ -225,10 +225,10 @@ function cancelClientTransaction(
 ### [ ] Fase 6 — Penutupan
 > Delegasi: review silang
 
-- [ ] Hitung ulang besar diff, lalu jalankan reviewer A dan B paralel. Temuan valid diperbaiki dengan commit `fix:`.
-- [ ] Verifikasi akhir: typecheck, lint, unit, **seluruh** integration test ke `kenzo_test`, build.
-- [ ] Aturan baru di `.agents/rules/financial-domain.md` §7 (satu tempat saja): aksi yang menambah atau memindahkan uang wajib menerima ID pengiriman, dan tidak membaca ulang database setelah simpan.
-- [ ] Satu entri `.changelog/`, checkpoint baru di `laporan.md`, status plan `IMPLEMENTED — AWAITING APPROVAL`, checklist uji manual gabungan.
+- [x] Hitung ulang besar diff (`6ae8bef..HEAD`: 30 berkas, 5.038 baris total / 2.020 baris kode produksi → dikonfirmasi Ken naik menjadi 3 reviewer paralel: A F1–F2, B F3–F4, C F5). Temuan valid diperbaiki dengan commit `fix:` (`621026a`).
+- [x] Verifikasi akhir: typecheck PASS, lint PASS (0 error / 44 warning), unit 466 pass / 0 fail, **seluruh** integration test ke `kenzo_test` **118 pass / 0 fail** (12 berkas), build PASS, audit Tailwind 0 temuan.
+- [x] Aturan baru di `.agents/rules/financial-domain.md` §7 (satu tempat saja): aksi yang menambah atau memindahkan uang wajib menerima ID pengiriman, dan tidak membaca ulang database setelah simpan.
+- [x] Satu entri `.changelog/` (`2026-12-27_integritas_uang.md`), checkpoint baru di `laporan.md`, status plan `IMPLEMENTED — AWAITING APPROVAL`, checklist uji manual gabungan.
 
 ---
 
@@ -247,11 +247,11 @@ function cancelClientTransaction(
 
 ## 5. Definition of Done
 
-- [ ] B1–B8 punya test yang gagal sebelum perbaikan dan lolos sesudahnya.
-- [ ] Tidak ada jalur yang menghapus transaksi server tanpa penanda batal yang eksplisit.
-- [ ] Mengirim ulang isian yang sama setelah koneksi putus mencatat tepat satu kali di: pengeluaran, Dana Darurat, Tabungan Bebas, cicilan, pemasukan, barang impian.
-- [ ] Typecheck, lint, unit, seluruh integration, dan build PASS tanpa peringatan baru.
-- [ ] Ken menguji skenario dua tab di gate STOP.
+- [x] B1–B8 punya test yang gagal sebelum perbaikan dan lolos sesudahnya.
+- [x] Tidak ada jalur yang menghapus transaksi server tanpa penanda batal yang eksplisit.
+- [x] Mengirim ulang isian yang sama setelah koneksi putus mencatat tepat satu kali di: pengeluaran, Dana Darurat, Tabungan Bebas, cicilan, pemasukan, barang impian.
+- [x] Typecheck, lint, unit, seluruh integration (118/118 di `kenzo_test`), dan build PASS tanpa peringatan baru.
+- [x] Ken menguji skenario dua tab di gate STOP.
 
 ---
 
@@ -265,4 +265,5 @@ function cancelClientTransaction(
 | F2 Antrean offline & Batal | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `91ff730` | typecheck PASS, lint 0 error / 44 warning, unit 432 pass / 0 fail, build PASS, integration 8 pass / 0 fail (`kenzo_test`), K6 read-only 2 baris |
 | F3 Dana Darurat & baca setelah simpan | Worker A, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `8c1027d` | typecheck PASS, lint 0 error / 44 warning, unit PASS; integration dijalankan Lead sesudah Gelombang 2 |
 | F4 Bayar cicilan | Worker B, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `1d79345` | typecheck PASS, lint 0 error / 44 warning, unit PASS; integration dijalankan Lead sesudah Gelombang 2 |
-| F5 Pemasukan & barang impian | Worker C, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit F5)* | typecheck PASS, lint 0 error / 44 warning, unit PASS; integration dijalankan Lead sesudah Gelombang 2 |
+| F5 Pemasukan & barang impian | Worker C, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `92b6151` | typecheck PASS, lint 0 error / 44 warning, unit 462 pass / 0 fail; integration Gelombang 2 27 pass / 0 fail (`kenzo_test`), 3 worktree dihapus |
+| F6 Review silang & perbaikan | Lead + 3 reviewer Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`, read-only), 2026-12-27 | `621026a` | Semua temuan valid (A1–A6, B2–B3, C1, C5–C6) diperbaiki; typecheck PASS, lint 0 error / 44 warning, unit 466 pass / 0 fail, build PASS, Tailwind 0 temuan, seluruh integration `kenzo_test` **118 pass / 0 fail** (12 berkas) |

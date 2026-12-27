@@ -41,18 +41,29 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 
 ## 📝 Log Checkpoint Terbaru (Maksimal 5 Checkpoint Aktif)
 
-### Checkpoint 1: PLANTOASTLOADING — Status "Menyimpan…" di Semua Form & Hapus Refresh Dobel (2026-12-25 22:09 WIB)
-- **Status:** `IMPLEMENTED — AWAITING APPROVAL` (plan disetujui 21:52 WIB; gate STOP form transaksi lulus 21:56 WIB)
+### Checkpoint 1: PLANINTEGRITASUANG — Antrean Offline Anti-Hapus, Batal Eksplisit & Idempotensi Mutasi Uang (2026-12-27 19:58 WIB)
+- **Status:** `IMPLEMENTED — AWAITING APPROVAL` (plan disetujui 2026-12-27; gate STOP F2 lulus; 6 commit kode lokal `089b35f`..`621026a` + docs penutupan, belum di-push)
+- **Agent:** Antigravity (Lead + 3 worker paralel F3–F5 + 3 reviewer paralel read-only F6, semua `antigravity/gemini-4-neon` `thought_level: xhigh`)
+- **Capaian Utama:**
+  1. **Antrean offline lintas tab & Batal eksplisit (B1–B3, R1/R2/R5):** status `cancelled` eksplisit + `neverSent` dihapus sebelum kirim + `cancelClientTransaction` (tombstone bila belum tiba, soft-delete + rekonsiliasi cicilan bila sudah ada), serta hitungan `"pembatalan menunggu server"` di banner.
+  2. **Idempotensi menyeluruh tanpa migrasi DB (B4–B8, R3/R4):** `createRequestIdKeeper()` + toast K4 `"Sudah tercatat sebelumnya"` di pengeluaran, Dana Darurat, Tabungan Bebas, bayar cicilan reguler & Bayar Ekstra, pemasukan, dan alokasi/tarik barang impian; query baca ulang pasca-commit dihapus di tabungan (`buildVaultSummaryInTx`), `updateFinanceDefaults`, dan `markWishlistAsPurchased`.
+  3. **Review 3 reviewer paralel & K6:** seluruh temuan valid diperbaiki (`621026a`), aturan baru dicatat di `.agents/rules/financial-domain.md` §7, 3 worktree sementara dibersihkan, dan K6 read-only produksi (2 baris < 1 menit) dilaporkan ke Kenzo.
+  4. **Verifikasi:** typecheck PASS, lint 0 error / 44 warning, unit 466 pass / 0 fail, build PASS, audit Tailwind 0 temuan, seluruh integration `kenzo_test` **118 pass / 0 fail** (12 berkas).
+- **Berikutnya:** uji manual gabungan dan approval Kenzo, lalu push sendiri oleh Kenzo (dan muat ulang tab lama sesudah deploy).
+- **File Changelog:** [`2026-12-27_integritas_uang.md`](.changelog/2026-12-27_integritas_uang.md).
+
+### Checkpoint 2: PLANTOASTLOADING — Status "Menyimpan…" di Semua Form & Hapus Refresh Dobel (2026-12-25 22:09 WIB)
+- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-25 22:14 WIB)` (plan disetujui 21:52 WIB; gate STOP form transaksi lulus 21:56 WIB)
 - **Agent:** Claude Code (lead + 3 worker Claude `claude-opus-5-6`), 2 reviewer Codex `gpt-6.2-astra`
 - **Capaian Utama:**
   1. **35 aksi** menampilkan toast loading yang berubah jadi hasil, lewat satu helper `src/lib/action-toast.ts`.
   2. **Koneksi putus** tidak lagi mengganti halaman dengan layar error; pengguna diminta mengecek data dulu sebelum mengulang.
   3. **`router.refresh()`** turun dari 36 menjadi 11 dan dijaga test. Halaman disusun sekali per simpan.
   4. **Verifikasi:** typecheck PASS, lint 0 error / 44 warning, unit 324 pass / 0 fail, integration `kenzo_test` 83 pass / 0 fail, build PASS.
-- **Berikutnya:** uji manual dan approval Kenzo. Keputusan Kenzo untuk bug lama temuan review, terutama antrean offline dua tab yang bisa menghapus pengeluaran sah.
+- **Berikutnya:** push oleh Kenzo, lalu approval [`PLANINTEGRITASUANG.md`](docs/plans/PLANINTEGRITASUANG.md) untuk bug uang temuan review (antrean offline dua tab, batal saat jawaban server hilang, Dana Darurat, bayar cicilan).
 - **File Changelog:** [`2026-12-25_toast_loading.md`](.changelog/2026-12-25_toast_loading.md).
 
-### Checkpoint 2: PLANAUDITUI Selesai — Keyboard HP, Tombol Sentuh, Konsistensi, Kode Mati & Pecah File (2026-12-25 14:24 WIB)
+### Checkpoint 3: PLANAUDITUI Selesai — Keyboard HP, Tombol Sentuh, Konsistensi, Kode Mati & Pecah File (2026-12-25 14:24 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-25 14:33 WIB)` (plan disetujui 12:52 WIB; gate STOP uji keyboard lulus 13:26 WIB)
 - **Agent:** Claude Code (lead) + worker dan 2 reviewer Claude `claude-opus-5-5` (effort high)
 - **Capaian Utama:**
@@ -85,7 +96,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** commit dokumen approval dan push oleh Kenzo. Keempat plan audit 11 Des 2026 selesai; `docs/review/` sudah dihapus. Posisi toast di HP dibiarkan dulu.
 - **File Changelog:** [`2026-12-25_audit_ui.md`](.changelog/2026-12-25_audit_ui.md), audit awal: [`2026-12-25_audit_mobile_keyboard.md`](.changelog/2026-12-25_audit_mobile_keyboard.md).
 
-### Checkpoint 3: PLANAUDITLANDING Selesai — F0–F5, Review Silang & Perbaikan (2026-12-13 18:58 WIB)
+### Checkpoint 4: PLANAUDITLANDING Selesai — F0–F5, Review Silang & Perbaikan (2026-12-13 18:58 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-13 19:23 WIB)`
 - **Agent:** Antigravity (pelaksana + 2 subagent `research` read-only atas persetujuan Kenzo)
 - **Capaian Utama:**
@@ -95,7 +106,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** Commit dokumen approval (`docs: mark landing audit plan as approved`) + push ke remote oleh Kenzo sendiri, lalu lanjut ke [`PLANAUDITUI.md`](docs/plans/PLANAUDITUI.md) bila siap.
 - **File Changelog:** [`2026-12-13_audit_landing.md`](.changelog/2026-12-13_audit_landing.md).
 
-### Checkpoint 4: PLANAUDITKEAMANAN Selesai — F0–F7, Review Silang & Perbaikan (2026-12-13 18:15 WIB)
+### Checkpoint 5: PLANAUDITKEAMANAN Selesai — F0–F7, Review Silang & Perbaikan (2026-12-13 18:15 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-13 18:22 WIB)`
 - **Agent:** Claude Code, Codex, Antigravity
 - **Capaian Utama:**
@@ -105,22 +116,13 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** Commit dokumen approval (`docs: mark security audit plan as approved`) + push ke remote oleh Kenzo sendiri, lalu lanjut ke [`PLANAUDITLANDING.md`](docs/plans/PLANAUDITLANDING.md) bila siap.
 - **File Changelog:** [`2026-12-13_audit_keamanan.md`](.changelog/2026-12-13_audit_keamanan.md).
 
-### Checkpoint 5: PLANAUDITUANG Selesai — F0–F6, Review Silang & Penutupan (2026-12-13 01:13 WIB)
-- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-13 01:15 WIB)`
-- **Agent:** Claude Code
-- **Capaian Utama:**
-  1. 8 commit lokal di `main` (belum di-push): F0 `54c7e52`, F1 `dc6ba24`, F2 `4594619`, F4 `a5ed446`, F3 `4d47aa7`, F5 `30d5f8e`, F6 `20c0e7e`, perbaikan review `99de475`.
-  2. Review silang 2 subagent: 0 blocker, 4 major diperbaiki; sisa minor dicatat di changelog dan `PLANAUDITKEAMANAN.md`.
-  3. **Verifikasi:** typecheck PASS, lint 0 error, unit 175 pass / 32 skip / 0 fail, build PASS, Tailwind kanonikal 0 temuan, `font-mono` baru 0. Integration **30/30 PASS** di database terpisah `kenzo_test` (instance Supabase, data asli tidak disentuh).
-- **Berikutnya:** Kenzo push sendiri, lalu `PLANAUDITKEAMANAN.md` (status PROPOSED, menunggu approval plan).
-- **File Changelog:** [`2026-12-13_audit_uang_closing.md`](.changelog/2026-12-13_audit_uang_closing.md).
-
 ---
 
 ## 📚 Rekapitulasi Arsip Milestone Lengkap
 
 | Milestone / Fase | Tanggal Selesai | Ringkasan Capaian Utama | Berkas Changelog |
 | :--- | :--- | :--- | :--- |
+| **PLANAUDITUANG Selesai — F0–F6, Review Silang & Penutupan** | 2026-12-13 | 8 commit perbaikan integritas uang (row locks, anti-double-count, 30/30 integration `kenzo_test` PASS). Disetujui Kenzo 01:15 WIB. | [`2026-12-13_audit_uang_closing.md`](.changelog/2026-12-13_audit_uang_closing.md) |
 | **PLANAUDITUANG Fase 4: Hitungan Uang Bebas Seragam** | 2026-12-12 | Bayar Ekstra, Analitik, dan Dashboard memakai hitungan Uang Bebas yang sama; ubah gaji onboarding menghitung ulang pos persen. Disetujui Kenzo 22:55 WIB. | [`2026-12-12_audit_f4_uniform_free_money.md`](.changelog/2026-12-12_audit_f4_uniform_free_money.md) |
 | **4 Plan Perbaikan Hasil Audit Codebase** | 2026-12-12 | 64 temuan dibagi ke 4 plan ORKESTRASI (Uang, Keamanan, Landing, UI) dan cek hak akses DB asli read-only; plan disetujui Kenzo 22:15 WIB. | [`2026-12-12_audit_fix_plans.md`](.changelog/2026-12-12_audit_fix_plans.md) |
 | **Siklus Bulanan Berdasarkan Tanggal Gajian** | 2026-12-11 | Siklus gajian tgl 1–31 (default di onboarding & Pengaturan), DatePicker anti-outside-cycle, dan migrasi `0006` dengan izin Kenzo pukul 20:35 WIB. | [`2026-12-11_payday_based_month_cycle.md`](.changelog/2026-12-11_payday_based_month_cycle.md) |
