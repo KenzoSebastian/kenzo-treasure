@@ -187,12 +187,12 @@ function cancelClientTransaction(
 ### [ ] Fase 3 — Dana Darurat & Baca Setelah Simpan (B4, B5, B8)
 > Delegasi: worker
 
-- [ ] Test dulu: kirim ulang setor dan tarik dengan ID sama memindahkan uang sekali (berurutan dan bersamaan, R4); ID yang sudah dipakai akun lain atau jenis aksi lain ditolak.
-- [ ] `transferToEmergencyFund` dan `withdrawFromEmergencyFund` menerima `requestId`, dicek setelah rekening dikunci dan sebelum validasi saldo atau target, lalu dipakai sebagai ID `savings_snapshots`. Polanya sama dengan `topUpFreeSavings`.
-- [ ] Ketiga aksi tabungan mengembalikan saldo **dari dalam transaksi**, tanpa membaca ulang setelah simpan (B4). `isReplay` diisi untuk kirim ulang.
-- [ ] `updateFinanceDefaults` dan `markWishlistAsPurchased` (B8): bacaan sesudah simpan dipindah ke dalam transaksi. Bagian `wishlists.ts` dikerjakan Fase 5 karena berkasnya milik fase itu.
-- [ ] `EmergencyVaultCard.tsx`: ketiga mode memakai `createRequestIdKeeper` dengan isian = mode + nominal. Mengetik ulang nominal yang sama setelah koneksi putus tidak lagi membuat ID baru.
-- [ ] Verifikasi: typecheck, lint, unit test. Integration dijalankan lead.
+- [x] Test dulu: kirim ulang setor dan tarik dengan ID sama memindahkan uang sekali (berurutan dan bersamaan, R4); ID yang sudah dipakai akun lain atau jenis aksi lain ditolak.
+- [x] `transferToEmergencyFund` dan `withdrawFromEmergencyFund` menerima `requestId`, dicek setelah rekening dikunci dan sebelum validasi saldo atau target, lalu dipakai sebagai ID `savings_snapshots`. Polanya sama dengan `topUpFreeSavings`.
+- [x] Ketiga aksi tabungan mengembalikan saldo **dari dalam transaksi**, tanpa membaca ulang setelah simpan (B4). `isReplay` diisi untuk kirim ulang.
+- [x] `updateFinanceDefaults` dan `markWishlistAsPurchased` (B8): bacaan sesudah simpan dipindah ke dalam transaksi. Bagian `wishlists.ts` dikerjakan Fase 5 karena berkasnya milik fase itu.
+- [x] `EmergencyVaultCard.tsx`: ketiga mode memakai `createRequestIdKeeper` dengan isian = mode + nominal. Mengetik ulang nominal yang sama setelah koneksi putus tidak lagi membuat ID baru.
+- [x] Verifikasi: typecheck, lint, unit test. Integration dijalankan lead.
 
 ---
 
@@ -262,4 +262,5 @@ function cancelClientTransaction(
 | Penyusunan plan | Lead, Claude `claude-opus-5-6`, 2026-12-25 | - | Read-only; B1 direproduksi di memori tanpa database |
 | Pembaruan susunan model | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | - | Semua agent dialihkan ke `antigravity/gemini-4-neon` (`thought_level: xhigh`) atas permintaan Ken |
 | F1 Fondasi anti-dobel | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `089b35f` | typecheck PASS, lint 0 error / 44 warning, unit 421 pass / 0 fail |
-| F2 Antrean offline & Batal | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit F2)* | typecheck PASS, lint 0 error / 44 warning, unit 432 pass / 0 fail, build PASS, integration 8 pass / 0 fail (`kenzo_test`), K6 read-only 2 baris |
+| F2 Antrean offline & Batal | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | `91ff730` | typecheck PASS, lint 0 error / 44 warning, unit 432 pass / 0 fail, build PASS, integration 8 pass / 0 fail (`kenzo_test`), K6 read-only 2 baris |
+| F3 Dana Darurat & baca setelah simpan | Worker A, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2026-12-27 | *(commit F3)* | typecheck PASS, lint 0 error / 44 warning, unit PASS; integration dijalankan Lead sesudah Gelombang 2 |

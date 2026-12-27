@@ -19,6 +19,10 @@ export const transferEmergencyFundSchema = z.object({
     .max(MAX_RUPIAH_AMOUNT, { message: MAX_RUPIAH_MESSAGE })
     .positive({ message: "Nominal transfer harus lebih besar dari Rp 0" }),
   allowOverTarget: z.boolean().optional().default(false),
+  requestId: z
+    .string()
+    .uuid({ message: "ID pengiriman tidak valid." })
+    .optional(),
 });
 
 export const updateEmergencyTargetSchema = z.object({

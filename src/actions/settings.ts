@@ -69,19 +69,30 @@ export async function updateFinanceDefaults(
 
     const { defaultBaseSalary, emergencyFundTarget, payday } = parsed.data;
 
-    await db.transaction(async (tx) => {
+    const saved = await db.transaction(async (tx) => {
+      let updatedDefaultBaseSalary: number | null;
       if (defaultBaseSalary !== undefined) {
-        await tx
+        const [updatedUser] = await tx
           .update(users)
           .set({
             defaultBaseSalary,
             ...(payday !== undefined && { payday }),
           })
-          .where(eq(users.id, userId));
+          .where(eq(users.id, userId))
+          .returning({ defaultBaseSalary: users.defaultBaseSalary });
+        updatedDefaultBaseSalary = updatedUser?.defaultBaseSalary ?? null;
+      } else {
+        const [userRow] = await tx
+          .select({ defaultBaseSalary: users.defaultBaseSalary })
+          .from(users)
+          .where(eq(users.id, userId))
+          .limit(1);
+        updatedDefaultBaseSalary = userRow?.defaultBaseSalary ?? null;
       }
 
+      let updatedEmergencyFundTarget: number;
       if (emergencyFundTarget !== undefined) {
-        await tx
+        const [upsertedSavings] = await tx
           .insert(savingsAccount)
           .values({
             userId,
@@ -95,32 +106,31 @@ export async function updateFinanceDefaults(
               emergencyFundTarget,
               updatedAt: new Date(),
             },
-          });
+          })
+          .returning({ emergencyFundTarget: savingsAccount.emergencyFundTarget });
+        updatedEmergencyFundTarget =
+          upsertedSavings?.emergencyFundTarget ?? DEFAULT_EMERGENCY_FUND_TARGET;
+      } else {
+        const [savingsRow] = await tx
+          .select({ emergencyFundTarget: savingsAccount.emergencyFundTarget })
+          .from(savingsAccount)
+          .where(eq(savingsAccount.userId, userId))
+          .limit(1);
+        updatedEmergencyFundTarget =
+          savingsRow?.emergencyFundTarget ?? DEFAULT_EMERGENCY_FUND_TARGET;
       }
-    });
 
-    const [[userRow], [savingsRow]] = await Promise.all([
-      db
-        .select({ defaultBaseSalary: users.defaultBaseSalary })
-        .from(users)
-        .where(eq(users.id, userId))
-        .limit(1),
-      db
-        .select({ emergencyFundTarget: savingsAccount.emergencyFundTarget })
-        .from(savingsAccount)
-        .where(eq(savingsAccount.userId, userId))
-        .limit(1),
-    ]);
+      return {
+        defaultBaseSalary: updatedDefaultBaseSalary,
+        emergencyFundTarget: updatedEmergencyFundTarget,
+      };
+    });
 
     revalidateDashboardRoutes();
 
     return {
       success: true,
-      data: {
-        defaultBaseSalary: userRow?.defaultBaseSalary ?? null,
-        emergencyFundTarget:
-          savingsRow?.emergencyFundTarget ?? DEFAULT_EMERGENCY_FUND_TARGET,
-      },
+      data: saved,
     };
   } catch (err) {
     console.error("Gagal memperbarui pengaturan default finansial:", err);

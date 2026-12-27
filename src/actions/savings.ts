@@ -13,15 +13,26 @@
  * 3. `topUpFreeSavings`: Menambah saldo tabungan bebas (opsional untuk penyesuaian saldo awal).
  */
 
-import { eq } from "drizzle-orm";
+import { desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { savingsAccount, savingsSnapshots } from "@/db/schema";
+import {
+  budgetCategories,
+  months,
+  savingsAccount,
+  savingsSnapshots,
+  type SavingsAccount,
+} from "@/db/schema";
 import {
   transferEmergencyFundSchema,
 } from "@/schemas/savings.schema";
+import { isUniqueViolation } from "@/lib/connection-error";
+import { calculateSafetyMonths } from "@/lib/financial-calculations";
 import { resolveAuthenticatedUserId } from "@/lib/queries/months";
-import { getSavingsAccount } from "@/lib/queries/savings";
+import {
+  DEFAULT_MONTHLY_FIXED_EXPENSE,
+  getSavingsAccount,
+} from "@/lib/queries/savings";
 import { revalidateDashboardRoutes } from "@/lib/revalidate";
 import { lockSavingsAccount } from "@/lib/row-locks";
 import {
@@ -31,21 +42,149 @@ import type { ActionResponse, SavingsVaultSummary } from "@/types";
 
 export { getSavingsAccount };
 
+type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+type EmergencyTransferArgs = {
+  amount: number;
+  allowOverTarget?: boolean;
+  requestId?: string;
+};
+
+type EmergencyWithdrawArgs = {
+  amount: number;
+  requestId?: string;
+};
+
 /**
- * Helper internal: resolves `(userId, amount)` or `(amount)` or `({ amount })`
+ * Helper internal: resolves `(userId, amount, ...)`, `(amount)`, atau `({ amount, requestId? }, explicitUserId?)`
  */
 function parseAmountAndUserArgs(
-  arg1: string | number | { amount: number; allowOverTarget?: boolean },
-  arg2?: number,
-  arg3?: boolean
-): { rawAmount: unknown; allowOverTarget?: boolean; explicitUserId?: string } {
+  arg1: string | number | EmergencyTransferArgs,
+  arg2?: number | string,
+  arg3?: boolean | string,
+  arg4?: string
+): {
+  rawAmount: unknown;
+  allowOverTarget?: boolean;
+  requestId?: unknown;
+  explicitUserId?: string;
+} {
   if (typeof arg1 === "string" && arg2 !== undefined) {
-    return { rawAmount: arg2, allowOverTarget: arg3, explicitUserId: arg1 };
+    return {
+      rawAmount: arg2,
+      allowOverTarget: typeof arg3 === "boolean" ? arg3 : undefined,
+      requestId: typeof arg3 === "string" ? arg3 : arg4,
+      explicitUserId: arg1,
+    };
   }
   if (typeof arg1 === "object" && arg1 !== null && "amount" in arg1) {
-    return { rawAmount: arg1.amount, allowOverTarget: arg1.allowOverTarget };
+    return {
+      rawAmount: arg1.amount,
+      allowOverTarget: arg1.allowOverTarget,
+      requestId: arg1.requestId,
+      explicitUserId: typeof arg2 === "string" ? arg2 : undefined,
+    };
   }
-  return { rawAmount: arg1 };
+  return {
+    rawAmount: arg1,
+    requestId: typeof arg3 === "string" ? arg3 : arg4,
+    explicitUserId: typeof arg2 === "string" ? arg2 : undefined,
+  };
+}
+
+/**
+ * Memeriksa apakah `requestId` sudah tercatat pada `savings_snapshots` (1 lookup PK).
+ * Wajib dipanggil SETELAH `lockSavingsAccount(tx, userId)` dan SEBELUM validasi saldo/target,
+ * sehingga kiriman ulang yang saldo atau targetnya berubah setelah eksekusi pertama tetap
+ * dikenali sebagai replay yang aman.
+ *
+ * Catatan `deltaAmount`: pada `savings_snapshots`, kolom ini merepresentasikan perubahan
+ * total simpanan (`free + emergency`) yang ditampilkan `WealthTrajectoryChart`. Karena transfer
+ * dan tarik Dana Darurat hanya memindahkan dana antar-kantong (perubahan total = 0), keduanya
+ * menyimpan & memverifikasi `deltaAmount === 0`, sementara `top_up` memverifikasi `deltaAmount === amount`.
+ */
+async function findReplayedSavingsSnapshot(
+  tx: DatabaseTransaction,
+  requestId: string | undefined,
+  expected: {
+    userId: string;
+    sourceEvent: "emergency_transfer" | "emergency_withdraw" | "top_up";
+    deltaAmount: number;
+  }
+): Promise<boolean> {
+  if (!requestId) return false;
+
+  const [alreadySaved] = await tx
+    .select({
+      userId: savingsSnapshots.userId,
+      sourceEvent: savingsSnapshots.sourceEvent,
+      deltaAmount: savingsSnapshots.deltaAmount,
+    })
+    .from(savingsSnapshots)
+    .where(eq(savingsSnapshots.id, requestId))
+    .limit(1);
+
+  if (!alreadySaved) return false;
+
+  if (
+    alreadySaved.userId !== expected.userId ||
+    alreadySaved.sourceEvent !== expected.sourceEvent ||
+    alreadySaved.deltaAmount !== expected.deltaAmount
+  ) {
+    throw new Error("REQUEST_ID_CONFLICT");
+  }
+
+  return true;
+}
+
+/**
+ * Menyusun `SavingsVaultSummary` identik dengan `getSavingsAccount` dari dalam transaksi
+ * yang sudah mengunci/memperbarui `savings_account`, sehingga tidak ada baca ulang setelah
+ * commit yang bisa membuat aksi melapor gagal padahal uang sudah berpindah (B4).
+ */
+async function buildVaultSummaryInTx(
+  tx: DatabaseTransaction,
+  account: SavingsAccount
+): Promise<SavingsVaultSummary> {
+  const latestMonthSq = tx
+    .select({ id: months.id })
+    .from(months)
+    .where(eq(months.userId, account.userId))
+    .orderBy(desc(months.year), desc(months.monthIndex))
+    .limit(1)
+    .as("latest_month");
+
+  const [fixedRow] = await tx
+    .select({
+      total: sql<string>`coalesce(sum(${budgetCategories.targetBudget}), 0)`,
+    })
+    .from(budgetCategories)
+    .innerJoin(latestMonthSq, eq(budgetCategories.monthId, latestMonthSq.id))
+    .where(inArray(budgetCategories.group, ["pos_wajib", "kebutuhan"]));
+
+  const fixedSum = Number(fixedRow?.total ?? 0);
+  const monthlyFixedExpense =
+    fixedSum > 0 ? fixedSum : DEFAULT_MONTHLY_FIXED_EXPENSE;
+
+  const safetyResult = calculateSafetyMonths(
+    account.emergencyFundBalance,
+    monthlyFixedExpense,
+    account.emergencyFundTarget
+  );
+
+  return {
+    id: account.id,
+    userId: account.userId,
+    freeSavingsBalance: account.balance,
+    emergencyFundBalance: account.emergencyFundBalance,
+    emergencyFundTarget: account.emergencyFundTarget,
+    totalVaultBalance: account.balance + account.emergencyFundBalance,
+    monthlyFixedExpense,
+    safetyMonths: safetyResult.safetyMonths,
+    percentageOfTarget: safetyResult.percentageOfTarget,
+    isTargetReached: safetyResult.isTargetReached,
+    updatedAt: account.updatedAt,
+  };
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -53,20 +192,26 @@ function parseAmountAndUserArgs(
    ══════════════════════════════════════════════════════════════════════════════ */
 
 export async function transferToEmergencyFund(
-  userIdOrAmount: string | number | { amount: number; allowOverTarget?: boolean },
-  amountArg?: number,
-  allowOverTargetArg?: boolean
+  userIdOrAmount: string | number | EmergencyTransferArgs,
+  amountOrUserId?: number | string,
+  allowOverTargetArg?: boolean,
+  requestIdArg?: string
 ): Promise<ActionResponse<SavingsVaultSummary>> {
+  let validatedRequestId: string | undefined;
+
   try {
-    const { rawAmount, allowOverTarget, explicitUserId } = parseAmountAndUserArgs(
-      userIdOrAmount,
-      amountArg,
-      allowOverTargetArg
-    );
+    const { rawAmount, allowOverTarget, requestId, explicitUserId } =
+      parseAmountAndUserArgs(
+        userIdOrAmount,
+        amountOrUserId,
+        allowOverTargetArg,
+        requestIdArg
+      );
 
     const parsed = transferEmergencyFundSchema.safeParse({
       amount: rawAmount,
       allowOverTarget,
+      requestId,
     });
     if (!parsed.success) {
       return {
@@ -85,10 +230,21 @@ export async function transferToEmergencyFund(
       };
     }
 
-    const { amount } = parsed.data;
+    const { amount, requestId: parsedRequestId } = parsed.data;
+    validatedRequestId = parsedRequestId;
 
-    await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       const account = await lockSavingsAccount(tx, userId);
+
+      const isReplay = await findReplayedSavingsSnapshot(tx, parsedRequestId, {
+        userId,
+        sourceEvent: "emergency_transfer",
+        deltaAmount: 0,
+      });
+      if (isReplay) {
+        const summary = await buildVaultSummaryInTx(tx, account);
+        return { summary, isReplay: true };
+      }
 
       // Invarian SC-15: Guard saat target Rp 0 atau sudah 100% tercapai
       if (account.emergencyFundTarget <= 0) {
@@ -106,28 +262,56 @@ export async function transferToEmergencyFund(
         throw new Error("INSUFFICIENT_FREE_SAVINGS");
       }
 
-      await tx
+      const nextFreeBalance = account.balance - amount;
+      const nextEmergencyBalance = account.emergencyFundBalance + amount;
+      const now = new Date();
+
+      const [updatedAccount] = await tx
         .update(savingsAccount)
         .set({
-          balance: account.balance - amount,
-          emergencyFundBalance: account.emergencyFundBalance + amount,
-          updatedAt: new Date(),
+          balance: nextFreeBalance,
+          emergencyFundBalance: nextEmergencyBalance,
+          updatedAt: now,
         })
-        .where(eq(savingsAccount.userId, userId));
+        .where(eq(savingsAccount.userId, userId))
+        .returning();
 
       await recordSavingsSnapshot(tx, {
+        id: parsedRequestId,
         userId,
-        freeSavingsBalance: account.balance - amount,
-        emergencyFundBalance: account.emergencyFundBalance + amount,
+        freeSavingsBalance: nextFreeBalance,
+        emergencyFundBalance: nextEmergencyBalance,
         deltaAmount: 0,
         sourceEvent: "emergency_transfer",
       });
+
+      const summary = await buildVaultSummaryInTx(
+        tx,
+        updatedAccount ?? {
+          ...account,
+          balance: nextFreeBalance,
+          emergencyFundBalance: nextEmergencyBalance,
+          updatedAt: now,
+        }
+      );
+
+      return { summary, isReplay: false };
     });
 
     revalidateDashboardRoutes();
 
-    return getSavingsAccount(userId);
+    return {
+      success: true,
+      data: result.summary,
+      ...(result.isReplay ? { isReplay: true } : {}),
+    };
   } catch (err) {
+    if (
+      (err instanceof Error && err.message === "REQUEST_ID_CONFLICT") ||
+      (validatedRequestId && isUniqueViolation(err))
+    ) {
+      return { success: false, error: "ID pengiriman tidak valid." };
+    }
     if (err instanceof Error && err.message === "TARGET_ZERO") {
       return {
         success: false,
@@ -162,16 +346,23 @@ export async function transferToEmergencyFund(
    ══════════════════════════════════════════════════════════════════════════════ */
 
 export async function withdrawFromEmergencyFund(
-  userIdOrAmount: string | number | { amount: number },
-  amountArg?: number
+  userIdOrAmount: string | number | EmergencyWithdrawArgs,
+  amountOrUserId?: number | string,
+  requestIdArg?: string
 ): Promise<ActionResponse<SavingsVaultSummary>> {
+  let validatedRequestId: string | undefined;
+
   try {
-    const { rawAmount, explicitUserId } = parseAmountAndUserArgs(
+    const { rawAmount, requestId, explicitUserId } = parseAmountAndUserArgs(
       userIdOrAmount,
-      amountArg
+      amountOrUserId,
+      requestIdArg
     );
 
-    const parsed = transferEmergencyFundSchema.safeParse({ amount: rawAmount });
+    const parsed = transferEmergencyFundSchema.safeParse({
+      amount: rawAmount,
+      requestId,
+    });
     if (!parsed.success) {
       return {
         success: false,
@@ -189,37 +380,76 @@ export async function withdrawFromEmergencyFund(
       };
     }
 
-    const { amount } = parsed.data;
+    const { amount, requestId: parsedRequestId } = parsed.data;
+    validatedRequestId = parsedRequestId;
 
-    await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       const account = await lockSavingsAccount(tx, userId);
+
+      const isReplay = await findReplayedSavingsSnapshot(tx, parsedRequestId, {
+        userId,
+        sourceEvent: "emergency_withdraw",
+        deltaAmount: 0,
+      });
+      if (isReplay) {
+        const summary = await buildVaultSummaryInTx(tx, account);
+        return { summary, isReplay: true };
+      }
 
       if (account.emergencyFundBalance < amount) {
         throw new Error("INSUFFICIENT_EMERGENCY_BALANCE");
       }
 
-      await tx
+      const nextFreeBalance = account.balance + amount;
+      const nextEmergencyBalance = account.emergencyFundBalance - amount;
+      const now = new Date();
+
+      const [updatedAccount] = await tx
         .update(savingsAccount)
         .set({
-          emergencyFundBalance: account.emergencyFundBalance - amount,
-          balance: account.balance + amount,
-          updatedAt: new Date(),
+          emergencyFundBalance: nextEmergencyBalance,
+          balance: nextFreeBalance,
+          updatedAt: now,
         })
-        .where(eq(savingsAccount.userId, userId));
+        .where(eq(savingsAccount.userId, userId))
+        .returning();
 
       await recordSavingsSnapshot(tx, {
+        id: parsedRequestId,
         userId,
-        freeSavingsBalance: account.balance + amount,
-        emergencyFundBalance: account.emergencyFundBalance - amount,
+        freeSavingsBalance: nextFreeBalance,
+        emergencyFundBalance: nextEmergencyBalance,
         deltaAmount: 0,
         sourceEvent: "emergency_withdraw",
       });
+
+      const summary = await buildVaultSummaryInTx(
+        tx,
+        updatedAccount ?? {
+          ...account,
+          balance: nextFreeBalance,
+          emergencyFundBalance: nextEmergencyBalance,
+          updatedAt: now,
+        }
+      );
+
+      return { summary, isReplay: false };
     });
 
     revalidateDashboardRoutes();
 
-    return getSavingsAccount(userId);
+    return {
+      success: true,
+      data: result.summary,
+      ...(result.isReplay ? { isReplay: true } : {}),
+    };
   } catch (err) {
+    if (
+      (err instanceof Error && err.message === "REQUEST_ID_CONFLICT") ||
+      (validatedRequestId && isUniqueViolation(err))
+    ) {
+      return { success: false, error: "ID pengiriman tidak valid." };
+    }
     if (
       err instanceof Error &&
       err.message === "INSUFFICIENT_EMERGENCY_BALANCE"
@@ -275,42 +505,31 @@ export async function topUpFreeSavings(
       };
     }
 
-    await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       // Kunci rekening dulu agar kiriman ganda dengan ID sama berjalan bergantian.
       const account = await lockSavingsAccount(tx, userId);
 
-      if (requestId) {
-        const [alreadySaved] = await tx
-          .select({
-            userId: savingsSnapshots.userId,
-            sourceEvent: savingsSnapshots.sourceEvent,
-            deltaAmount: savingsSnapshots.deltaAmount,
-          })
-          .from(savingsSnapshots)
-          .where(eq(savingsSnapshots.id, requestId))
-          .limit(1);
-        if (alreadySaved) {
-          // Hanya kiriman ulang yang identik dianggap sudah tersimpan.
-          if (
-            alreadySaved.userId !== userId ||
-            alreadySaved.sourceEvent !== "top_up" ||
-            alreadySaved.deltaAmount !== parsed.data.amount
-          ) {
-            throw new Error("REQUEST_ID_CONFLICT");
-          }
-          return;
-        }
+      const isReplay = await findReplayedSavingsSnapshot(tx, requestId, {
+        userId,
+        sourceEvent: "top_up",
+        deltaAmount: parsed.data.amount,
+      });
+      if (isReplay) {
+        const summary = await buildVaultSummaryInTx(tx, account);
+        return { summary, isReplay: true };
       }
 
       const newFree = account.balance + parsed.data.amount;
+      const now = new Date();
 
-      await tx
+      const [updatedAccount] = await tx
         .update(savingsAccount)
         .set({
           balance: newFree,
-          updatedAt: new Date(),
+          updatedAt: now,
         })
-        .where(eq(savingsAccount.userId, userId));
+        .where(eq(savingsAccount.userId, userId))
+        .returning();
 
       await recordSavingsSnapshot(tx, {
         userId,
@@ -320,13 +539,31 @@ export async function topUpFreeSavings(
         sourceEvent: "top_up",
         id: requestId,
       });
+
+      const summary = await buildVaultSummaryInTx(
+        tx,
+        updatedAccount ?? {
+          ...account,
+          balance: newFree,
+          updatedAt: now,
+        }
+      );
+
+      return { summary, isReplay: false };
     });
 
     revalidateDashboardRoutes();
 
-    return getSavingsAccount(userId);
+    return {
+      success: true,
+      data: result.summary,
+      ...(result.isReplay ? { isReplay: true } : {}),
+    };
   } catch (err) {
-    if (err instanceof Error && err.message === "REQUEST_ID_CONFLICT") {
+    if (
+      (err instanceof Error && err.message === "REQUEST_ID_CONFLICT") ||
+      (requestId && isUniqueViolation(err))
+    ) {
       return { success: false, error: "ID pengiriman setoran tidak valid." };
     }
     console.error("Gagal menambah saldo tabungan bebas:", err);

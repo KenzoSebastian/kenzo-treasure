@@ -48,7 +48,7 @@ import {
   withdrawFromEmergencyFund,
   topUpFreeSavings,
 } from "@/actions/savings";
-import { createClientTransactionId } from "@/lib/offline-transaction-queue";
+import { createRequestIdKeeper } from "@/lib/request-id";
 import { cn } from "@/lib/utils";
 import type { SavingsVaultSummary } from "@/types/savings";
 
@@ -78,7 +78,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
   const [doubleConfirmed, setDoubleConfirmed] = React.useState(false);
   const [allowOverTarget, setAllowOverTarget] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
-  const topUpRequestIdRef = React.useRef<string | null>(null);
+  const requestIdKeeperRef = React.useRef(createRequestIdKeeper());
   const [isPending, startTransition] = React.useTransition();
 
   const safetyMonthsLabel = vault.safetyMonths.toLocaleString("id-ID", {
@@ -88,6 +88,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPending) return;
     const numericAmount = parseRupiah(amountRaw);
     if (numericAmount <= 0) {
       setErrorMsg("Nominal harus lebih besar dari Rp 0");
@@ -122,6 +123,13 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
 
     setErrorMsg(null);
     startTransition(async () => {
+      // ID dipertahankan selama mode + nominal yang sama belum mendapat jawaban pasti,
+      // sehingga kirim ulang atau mengetik ulang nominal yang sama setelah koneksi putus
+      // tidak memindahkan atau menambah saldo dua kali (B5).
+      const requestId = requestIdKeeperRef.current.idFor(
+        `${mode}:${numericAmount}`
+      );
+
       if (mode === "deposit_emergency") {
         const res = await runWithActionToast({
           loading: "Memindahkan ke Dana Darurat…",
@@ -129,6 +137,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
             transferToEmergencyFund({
               amount: numericAmount,
               allowOverTarget,
+              requestId,
             }),
           success: () => ({
             type: "success",
@@ -143,7 +152,11 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
       } else if (mode === "withdraw_emergency") {
         const res = await runWithActionToast({
           loading: "Menarik Dana Darurat…",
-          run: () => withdrawFromEmergencyFund(numericAmount),
+          run: () =>
+            withdrawFromEmergencyFund({
+              amount: numericAmount,
+              requestId,
+            }),
           success: () => ({
             type: "success",
             title: `${formatRupiah(numericAmount)} ditarik dari Dana Darurat ke Tabungan Bebas`,
@@ -155,10 +168,6 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
           return;
         }
       } else {
-        // ID dipertahankan selama setoran belum terkonfirmasi, jadi kirim ulang setelah error
-        // koneksi tidak menambah saldo dua kali (audit No 27).
-        const requestId = (topUpRequestIdRef.current ??=
-          createClientTransactionId());
         const res = await runWithActionToast({
           loading: "Menambah Tabungan Bebas…",
           run: () => topUpFreeSavings(numericAmount, undefined, requestId),
@@ -172,9 +181,9 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
           setErrorMsg(res.error);
           return;
         }
-        topUpRequestIdRef.current = null;
       }
 
+      requestIdKeeperRef.current.confirm();
       setAmountRaw("");
       setDoubleConfirmed(false);
       setOpenModal(false);
@@ -296,8 +305,6 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
                       : ""
                   }
                   onChange={(e) => {
-                    // Nominal berubah berarti setoran baru, jadi butuh ID pengiriman baru.
-                    topUpRequestIdRef.current = null;
                     setAmountRaw(String(parseRupiah(e.target.value)));
                     setErrorMsg(null);
                   }}
