@@ -41,7 +41,18 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 
 ## 📝 Log Checkpoint Terbaru (Maksimal 5 Checkpoint Aktif)
 
-### Checkpoint 1: PLANWISHLISTWEALTH — Dana Wishlist Tetap di Total Simpanan Hingga Ditandai Terbeli (2026-12-27 21:19 WIB)
+### Checkpoint 1: PLANANTISLOP — Audit & Perombakan Copywriting dan UI Anti-AI-Slop + Opsi B Dashboard (2027-01-02 21:22 WIB)
+- **Status:** `IMPLEMENTED — AWAITING APPROVAL` (plan disetujui 2027-01-02; 6 commit lokal `a789e3f..23040b1` + commit docs, belum di-push; 0 migrasi DB & 0 perubahan rumus uang)
+- **Agent:** Antigravity (Lead + 4 worker terisolasi F2–F5 + 3 reviewer paralel read-only F6 termasuk audit AI slop, semua `antigravity/gemini-4-neon` `thought_level: xhigh`)
+- **Capaian Utama:**
+  1. **Opsi B Dashboard (`WealthHeroCard` & `CashflowCockpitCard`):** menegaskan batas Brankas 3 kantong vs kas belanja bulan berjalan, menambah catatan mikro sisa kas bulan ini hanya saat `!isClosed && remainingCash > 0` tanpa mengubah headline `totalVaultBalance`, serta memperbaiki state belum ada siklus dan `usageRatio` defisit Rp 0.
+  2. **Landing Page Anti-AI-Slop & Bento Grid (`efdfa55`, `23040b1`):** merombak `BentoFeatures` ke Bento Grid asimetris nyata (`grid-flow-dense`, `4+2 / 2+4 / 3+3`), menjaga eyebrow Landing `2` (`<= 3`), memvariasikan perataan section, membersihkan `MobileShowcase` (token `--device-*`, 0 hardcoded color, 0 `<Button>` mati), `LandingNavbar` solid + scroll drawer & `onFocusCapture`, `ComparisonTable` `min-w-170`, `FaqAccordion`, serta menghapus seluruh klaim tak jujur (`Excel`, `< 5 Detik`, angka kompetitor karangan, auto-focus papan angka ponsel).
+  3. **Kontras WCAG AA, Kamus Istilah K4 & Bug Mobile 360px (F1, F3–F6):** `.dark --primary-foreground` (`5.25:1`) & `--destructive-foreground` (`6.05:1`), `0 transition-all`, `0` em/en-dash terlihat, `0` hardcoded colors, `0` `.brutal-card-interactive` pada kartu statis, perbaikan `aria-invalid` pada `.brutal-input`, perbaikan CTA redirect loop `DashboardSetupNotices`, perbaikan overflow 360px/1024px & reset modal, `disableForReducedMotion` confetti, serta guard otomatis baru `ui-antislop-guard.test.ts`.
+  4. **Verifikasi (`23040b1`):** `typecheck` PASS, `lint` 0 error / **35 warning** (-7 dari baseline 42), unit **490 test** (353 pass, 137 skip DB, 0 fail), audit Tailwind v4 `nonCanon: 0, conflicts: 0`, `bun run build` PASS (11/11 rute). Uji UI manual menunggu Kenzo.
+- **Berikutnya:** Uji UI manual dan persetujuan eksplisit Kenzo untuk mencentang roadmap `PLANANTISLOP.md` dan push.
+- **File Changelog:** [`2027-01-02_anti_slop_copy_ui.md`](.changelog/2027-01-02_anti_slop_copy_ui.md).
+
+### Checkpoint 2: PLANWISHLISTWEALTH — Dana Wishlist Tetap di Total Simpanan Hingga Ditandai Terbeli (2026-12-27 21:19 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-27 21:51 WIB)` (plan disetujui 2026-12-27; 6 commit lokal `d3a4481..53c79fc`, belum di-push; K2 1 baris snapshot akun `testing` selesai `21:59 WIB`)
 - **Agent:** Antigravity (Lead + 2 worker paralel F2–F3 + 2 reviewer paralel read-only F4, semua `antigravity/gemini-4-neon` `thought_level: xhigh`)
 - **Capaian Utama:**
@@ -52,7 +63,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** commit dokumen approval + K2 dan push sendiri oleh Kenzo.
 - **File Changelog:** [`2026-12-27_wishlist_wealth.md`](.changelog/2026-12-27_wishlist_wealth.md).
 
-### Checkpoint 2: PLANINTEGRITASUANG — Antrean Offline Anti-Hapus, Batal Eksplisit & Idempotensi Mutasi Uang (2026-12-27 19:58 WIB)
+### Checkpoint 3: PLANINTEGRITASUANG — Antrean Offline Anti-Hapus, Batal Eksplisit & Idempotensi Mutasi Uang (2026-12-27 19:58 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-27 20:06 WIB)` (plan disetujui 2026-12-27; gate STOP F2 lulus; 7 commit lokal `089b35f`..`f15ba9d`, belum di-push)
 - **Agent:** Antigravity (Lead + 3 worker paralel F3–F5 + 3 reviewer paralel read-only F6, semua `antigravity/gemini-4-neon` `thought_level: xhigh`)
 - **Capaian Utama:**
@@ -63,7 +74,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** commit dokumen approval dan push sendiri oleh Kenzo (muat ulang tab lama sesudah deploy); backlog opsional: temuan form lama Reviewer C di `IncomeSection` & `AllocateWishlistDrawer`.
 - **File Changelog:** [`2026-12-27_integritas_uang.md`](.changelog/2026-12-27_integritas_uang.md).
 
-### Checkpoint 3: PLANTOASTLOADING — Status "Menyimpan…" di Semua Form & Hapus Refresh Dobel (2026-12-25 22:09 WIB)
+### Checkpoint 4: PLANTOASTLOADING — Status "Menyimpan…" di Semua Form & Hapus Refresh Dobel (2026-12-25 22:09 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-25 22:14 WIB)` (plan disetujui 21:52 WIB; gate STOP form transaksi lulus 21:56 WIB)
 - **Agent:** Claude Code (lead + 3 worker Claude `claude-opus-5-6`), 2 reviewer Codex `gpt-6.2-astra`
 - **Capaian Utama:**
@@ -74,7 +85,7 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** push oleh Kenzo, lalu approval [`PLANINTEGRITASUANG.md`](docs/plans/PLANINTEGRITASUANG.md) untuk bug uang temuan review (antrean offline dua tab, batal saat jawaban server hilang, Dana Darurat, bayar cicilan).
 - **File Changelog:** [`2026-12-25_toast_loading.md`](.changelog/2026-12-25_toast_loading.md).
 
-### Checkpoint 4: PLANAUDITUI Selesai — Keyboard HP, Tombol Sentuh, Konsistensi, Kode Mati & Pecah File (2026-12-25 14:24 WIB)
+### Checkpoint 5: PLANAUDITUI Selesai — Keyboard HP, Tombol Sentuh, Konsistensi, Kode Mati & Pecah File (2026-12-25 14:24 WIB)
 - **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-25 14:33 WIB)` (plan disetujui 12:52 WIB; gate STOP uji keyboard lulus 13:26 WIB)
 - **Agent:** Claude Code (lead) + worker dan 2 reviewer Claude `claude-opus-5-5` (effort high)
 - **Capaian Utama:**
@@ -107,22 +118,13 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 - **Berikutnya:** commit dokumen approval dan push oleh Kenzo. Keempat plan audit 11 Des 2026 selesai; `docs/review/` sudah dihapus. Posisi toast di HP dibiarkan dulu.
 - **File Changelog:** [`2026-12-25_audit_ui.md`](.changelog/2026-12-25_audit_ui.md), audit awal: [`2026-12-25_audit_mobile_keyboard.md`](.changelog/2026-12-25_audit_mobile_keyboard.md).
 
-### Checkpoint 5: PLANAUDITLANDING Selesai — F0–F5, Review Silang & Perbaikan (2026-12-13 18:58 WIB)
-- **Status:** `COMPLETED ✅ — Approved by Kenzo (2026-12-13 19:23 WIB)`
-- **Agent:** Antigravity (pelaksana + 2 subagent `research` read-only atas persetujuan Kenzo)
-- **Capaian Utama:**
-  1. **8 commit lokal implementasi di `main` pasca `4976b54` (belum di-push):** F0 `f42cb06` (track `public/sw.js` & inventaris), F1 `40ccd0d` (hapus `rolloverSavings` & `isActive` palsu), F2 `2ff49a3` (Batal 5 detik online & antrean offline), F3 `9fece0c` & `a4c4bc9` (layar izin eksplisit sebelum kirim Google Gemini), F4 `f455e63` (`Unduh CSV` + `Cadangan Data (JSON)` dengan `savingsSnapshots` & transaksi `isDeleted`), F5 `74775db` (salin teks landing jujur berbasis siklus gajian, pindahkan `#cara-kerja`, `layout.tsx`, `manifest.json`, SVG, & PNG 192/512/180 via `qlmanage` + `sips` tanpa dependensi baru), perbaikan Review A & B `0bcf103`.
-  2. **Perbaikan Review A & B:** perbaikan rentang tanggal gajian `(1–31)` & narasi sweep kas riil (`BentoFeatures`, `WorkflowSection`), `event.preventDefault()` di tombol `Batal`/`Undo` Sonner agar konfirmasi tidak langsung hilang `<200ms`, pre-send queue check & laporan gagal cancel mid-flight (`offline-transaction-queue.ts`, `use-offline-sync.ts`), pemisahan `TRANSACTION_UNDO_TOAST_ID` + `TRANSACTION_UNDO_TOAST_RESET`, serta reset `reviewState` saat mencabut izin AI (`AiMonthlyReviewModal.tsx`).
-  3. **Verifikasi Akhir (`0bcf103`):** `typecheck` PASS (0 error), `lint` 0 error (48 warning), unit test `272 pass / 91 skip / 0 fail`, `kenzo_test` berurutan (`ownership`, `client-safety`, `money-integrity`, `liability-budget`) **51/51 PASS**, `bun run build` PASS (11/11 rute), Tailwind v4 `0` non-kanonikal pada 21 `.tsx` berubah, `font-mono` baru `0`.
-- **Berikutnya:** Commit dokumen approval (`docs: mark landing audit plan as approved`) + push ke remote oleh Kenzo sendiri, lalu lanjut ke [`PLANAUDITUI.md`](docs/plans/PLANAUDITUI.md) bila siap.
-- **File Changelog:** [`2026-12-13_audit_landing.md`](.changelog/2026-12-13_audit_landing.md).
-
 ---
 
 ## 📚 Rekapitulasi Arsip Milestone Lengkap
 
 | Milestone / Fase | Tanggal Selesai | Ringkasan Capaian Utama | Berkas Changelog |
 | :--- | :--- | :--- | :--- |
+| **PLANAUDITLANDING Selesai — F0–F5, Review Silang & Perbaikan** | 2026-12-13 | 8 commit perbaikan landing jujur, izin AI Gemini, ekspor CSV/JSON, Batal 5 detik online/offline, dan perbaikan review A & B (51/51 `kenzo_test` PASS). Disetujui Kenzo 19:23 WIB. | [`2026-12-13_audit_landing.md`](.changelog/2026-12-13_audit_landing.md) |
 | **PLANAUDITKEAMANAN Selesai — F0–F7, Review Silang & Perbaikan** | 2026-12-13 | 10 commit perbaikan keamanan & RLS (migrasi 0007 diterapkan atas izin Kenzo, 82/82 integration `kenzo_test` PASS). Disetujui Kenzo 18:22 WIB. | [`2026-12-13_audit_keamanan.md`](.changelog/2026-12-13_audit_keamanan.md) |
 | **PLANAUDITUANG Selesai — F0–F6, Review Silang & Penutupan** | 2026-12-13 | 8 commit perbaikan integritas uang (row locks, anti-double-count, 30/30 integration `kenzo_test` PASS). Disetujui Kenzo 01:15 WIB. | [`2026-12-13_audit_uang_closing.md`](.changelog/2026-12-13_audit_uang_closing.md) |
 | **PLANAUDITUANG Fase 4: Hitungan Uang Bebas Seragam** | 2026-12-12 | Bayar Ekstra, Analitik, dan Dashboard memakai hitungan Uang Bebas yang sama; ubah gaji onboarding menghitung ulang pos persen. Disetujui Kenzo 22:55 WIB. | [`2026-12-12_audit_f4_uniform_free_money.md`](.changelog/2026-12-12_audit_f4_uniform_free_money.md) |
