@@ -33,7 +33,8 @@ kenzo-treasure/
 │   │   ├── PLANFRONTEND.md           # Roadmap dan checklist frontend (F1–F18)
 │   │   ├── PLANREVISI.md             # Backlog & rencana kerja revisi terkumpul (Fase R*)
 │   │   ├── PLANINTEGRITASUANG.md     # Idempotensi mutasi uang, antrean offline & Batal eksplisit
-│   │   └── PLANWISHLISTWEALTH.md     # Total Simpanan 3 kantong (Tabungan Bebas, Dana Darurat, Dana Impian)
+│   │   ├── PLANWISHLISTWEALTH.md     # Total Simpanan 3 kantong (Tabungan Bebas, Dana Darurat, Dana Impian)
+│   │   └── PLANANTISLOP.md           # Perombakan copywriting & UI anti-AI-slop + Opsi B Dashboard
 │   ├── PROJECT-STRUCTURE.md          # Dokumentasi arsitektur & struktur direktori ini
 │   ├── DESIGN-SYSTEM.md              # Identitas visual yang disepakati
 │   ├── REVIEW-AUDIT.md               # Audit teknis
@@ -51,6 +52,7 @@ kenzo-treasure/
 │   │   │   ├── page.tsx              # Fase R3 & R10: Guided Onboarding Wizard 3 Langkah
 │   │   │   └── error.tsx             # Kartu "coba lagi" bila konfigurasi gagal dibaca (audit No 8)
 │   │   ├── (auth)/                   # Zona Autentikasi Publik
+│   │   │   ├── layout.tsx            # Metadata rute Auth bebas em-dash (PLANANTISLOP)
 │   │   │   ├── login/page.tsx        # Halaman Masuk Akun
 │   │   │   └── register/page.tsx     # Halaman Registrasi Akun
 │   │   ├── (dashboard)/              # Zona Workspace Privat Terproteksi
@@ -101,7 +103,7 @@ kenzo-treasure/
 │   │   │   ├── NetworkStatusBanner.tsx # Fase F18, R10 & PLANINTEGRITASUANG: Banner Offline, antrean tertunda, pembatalan menunggu server, kirim ulang & hapus
 │   │   │   └── index.ts
 │   │   └── features/
-│   │       ├── __tests__/            # frontend-phases-f7-f18.test.tsx
+│   │       ├── __tests__/            # frontend-phases-f7-f18.test.tsx, ui-antislop-guard.test.ts
 │   │       ├── auth/                 # AuthBackground (DotGrid), PasswordInput (reveal toggle), index.ts
 │   │       ├── landing/              # Komponen Halaman Depan Publik + HeroBackground (ShapeGrid), index.ts (Fase F3 & R2)
 │   │       ├── onboarding/           # OnboardingWizard (+ recalculatePercentTemplates), OnboardingStepSalary/Templates/Liabilities, use-onboarding-wizard.ts, __tests__/, index.ts (Fase R3, R10 & PLANAUDITUI F7)

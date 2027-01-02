@@ -1,6 +1,6 @@
 # PLANANTISLOP — Audit & Perombakan Copywriting dan UI Anti-AI-Slop + Opsi B Dashboard
 
-> **Status:** IMPLEMENTED — AWAITING APPROVAL (selesai 2027-01-02 21:22 WIB; menunggu review & persetujuan Kenzo; baseline commit `dcb611a`, 6 commit implementasi/perbaikan `a789e3f..23040b1`)
+> **Status:** COMPLETED ✅ — Approved by Kenzo (`2027-01-02 21:28 WIB`; baseline commit `dcb611a`, 7 commit lokal `a789e3f..8b66ddf`)
 > **Goal:** Menghilangkan seluruh AI slop pada copywriting dan UI dari Landing Page sampai seluruh workspace Dashboard, menerapkan **Opsi B** (batas Brankas 3 kantong vs Sisa Kas Bulan Ini), memperbaiki kontras WCAG AA (termasuk tombol primary Dark Mode), dan menuntaskan bug layout/sentuh mobile 360px di dalam identitas **Neo-Brutalism Primary Orange (`docs/DESIGN-SYSTEM.md`)**.
 > **Mode:** ORKESTRASI (dipilih Kenzo, 2027-01-02)
 > **Aturan eksekusi (ORKESTRASI):** approve plan sekali → jalankan per gelombang, 1 commit lokal per fase → berhenti hanya di gate `STOP` atau kondisi wajib berhenti → review akhir Ken → Ken push sendiri.
@@ -94,7 +94,7 @@ flowchart TD
 
 ## 3. Rincian Fase & Checklist Eksekusi
 
-### [ ] Preflight
+### [x] Preflight
 > Delegasi: tidak
 
 - [x] Pastikan `git status --short` bersih pada berkas yang dipegang plan; catat commit awal (`dcb611a`).
@@ -102,7 +102,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 1 — Fondasi CSS, Kontras Dark Mode, Primitif & App Shell
+### [x] Fase 1 — Fondasi CSS, Kontras Dark Mode, Primitif & App Shell
 > Delegasi: tidak
 
 - [x] Perbarui `src/app/globals.css`:
@@ -137,7 +137,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 2 — Landing Page Anti-AI-Slop & Bento Grid Nyata
+### [x] Fase 2 — Landing Page Anti-AI-Slop & Bento Grid Nyata
 > Delegasi: worker
 
 - [x] `src/app/page.tsx`: hapus em-dash (`—`) di metadata title, hapus `"mobile-first"`, ubah wrapper ke `min-h-dvh`, dan bungkus `<main className="flex-1 w-full max-w-full overflow-x-clip">`.
@@ -164,7 +164,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 3 — Auth & Onboarding Polish
+### [x] Fase 3 — Auth & Onboarding Polish
 > Delegasi: worker
 
 - [x] Buat `src/app/(auth)/layout.tsx` (metadata `<title>` spesifik rute) atau set metadata bersih; bungkus form `/login` & `/register` dengan landmark `<main>`.
@@ -184,7 +184,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 4 — Dashboard Core, Opsi B & Arus Kas Harian
+### [x] Fase 4 — Dashboard Core, Opsi B & Arus Kas Harian
 > Delegasi: worker
 
 - [x] Terapkan **Opsi B** lintas `src/app/(dashboard)/dashboard/(overview)/page.tsx`, `src/components/features/dashboard/WealthHeroCard.tsx`, dan `src/components/features/dashboard/CashflowCockpitCard.tsx`:
@@ -205,7 +205,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 5 — Sub-Halaman, AI Modal & Penyelarasan Shared UI Tests
+### [x] Fase 5 — Sub-Halaman, AI Modal & Penyelarasan Shared UI Tests
 > Delegasi: worker
 
 - [x] Perbarui halaman & skeleton (`wishlists`, `vault`, `analytics`, `settings`):
@@ -236,7 +236,7 @@ flowchart TD
 
 ---
 
-### [ ] Fase 6 — Review Silang (3 Reviewer Paralel), Verifikasi Penuh & Penutupan
+### [x] Fase 6 — Review Silang (3 Reviewer Paralel), Verifikasi Penuh & Penutupan
 > Delegasi: review silang
 
 - [x] Hitung ulang besar diff (`git diff --shortstat dcb611a..HEAD -- ':(exclude)docs/plans/*' ':(exclude).changelog/*' ':(exclude)laporan.md' ':(exclude)bun.lock'` → 102 file, 4.893 baris), lalu dispatch **3 reviewer paralel read-only** (Reviewer A: F1+F2; Reviewer B: F3+F4; Reviewer C: F5 + A11y/Mobile cross-check) dengan bekal `code-review`, `edge-case-hunter`, **serta audit sisa AI slop (`copywriting` + `design-taste-web`)**.
@@ -260,10 +260,10 @@ flowchart TD
 
 ## 5. Definition of Done
 
-- [ ] **Opsi B aktif:** `WealthHeroCard` & `CashflowCockpitCard` memperjelas batas Brankas 3 kantong vs Sisa Kas Bulan Ini (hint sisa kas hanya tampil saat `!isClosed && remainingCash > 0`).
-- [ ] **Anti-AI-Slop Copy & Kejujuran Konten:** `0` em/en-dash di teks UI terlihat & `formatCycleRange`, `0` klaim `"Excel"` / `"< 5 Detik"` / angka kompetitor karangan / `"Sub-Second Quick Add"` / `"secara atomik"` / `"Dynamic Freedom Buffer"`, kamus istilah tunggal konsisten dari Landing sampai Pengaturan.
-- [ ] **UI Anti-Slop & Bug Mobile 360px beres:** `BentoFeatures` berbentuk Bento Grid asimetris nyata (`grid-flow-dense`), eyebrow Landing ≤ 3, `LandingNavbar` solid tanpa blur/border-b, `MobileShowcase` & `AppCategoryIcon` 0 hardcoded colors, Dark Mode `--primary` lulus WCAG AA (`5.25:1`), `0` `.brutal-card-interactive` pada kartu statis, `DataExportPanel` & `OnboardingWizard` Step 3 tidak meluap di 360px, `ThemeToggle` hit-area 44px utuh, dan `FaqAccordion` border utuh.
-- [ ] `typecheck`, `lint` (0 error, ≤ 42 warning), seluruh unit test (termasuk `ui-antislop-guard.test.ts` & `action-feedback-guard.test.ts`), audit Tailwind v4 (`nonCanon: 0, conflicts: 0, mono: 0`), dan `bun run build` PASS.
+- [x] **Opsi B aktif:** `WealthHeroCard` & `CashflowCockpitCard` memperjelas batas Brankas 3 kantong vs Sisa Kas Bulan Ini (hint sisa kas hanya tampil saat `!isClosed && remainingCash > 0`).
+- [x] **Anti-AI-Slop Copy & Kejujuran Konten:** `0` em/en-dash di teks UI terlihat & `formatCycleRange`, `0` klaim `"Excel"` / `"< 5 Detik"` / angka kompetitor karangan / `"Sub-Second Quick Add"` / `"secara atomik"` / `"Dynamic Freedom Buffer"`, kamus istilah tunggal konsisten dari Landing sampai Pengaturan.
+- [x] **UI Anti-Slop & Bug Mobile 360px beres:** `BentoFeatures` berbentuk Bento Grid asimetris nyata (`grid-flow-dense`), eyebrow Landing ≤ 3, `LandingNavbar` solid tanpa blur/border-b, `MobileShowcase` & `AppCategoryIcon` 0 hardcoded colors, Dark Mode `--primary` lulus WCAG AA (`5.25:1`), `0` `.brutal-card-interactive` pada kartu statis, `DataExportPanel` & `OnboardingWizard` Step 3 tidak meluap di 360px, `ThemeToggle` hit-area 44px utuh, dan `FaqAccordion` border utuh.
+- [x] `typecheck`, `lint` (0 error, ≤ 42 warning), seluruh unit test (termasuk `ui-antislop-guard.test.ts` & `action-feedback-guard.test.ts`), audit Tailwind v4 (`nonCanon: 0, conflicts: 0, mono: 0`), dan `bun run build` PASS.
 
 ---
 

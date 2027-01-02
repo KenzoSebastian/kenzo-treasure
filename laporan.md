@@ -42,14 +42,14 @@ Seluruh fase teknis didokumentasikan di tiga berkas roadmap:
 ## 📝 Log Checkpoint Terbaru (Maksimal 5 Checkpoint Aktif)
 
 ### Checkpoint 1: PLANANTISLOP — Audit & Perombakan Copywriting dan UI Anti-AI-Slop + Opsi B Dashboard (2027-01-02 21:22 WIB)
-- **Status:** `IMPLEMENTED — AWAITING APPROVAL` (plan disetujui 2027-01-02; 6 commit lokal `a789e3f..23040b1` + commit docs, belum di-push; 0 migrasi DB & 0 perubahan rumus uang)
+- **Status:** `COMPLETED ✅ — Approved by Kenzo (2027-01-02 21:28 WIB)` (plan disetujui 2027-01-02; 7 commit lokal `a789e3f..8b66ddf`, belum di-push; 0 migrasi DB & 0 perubahan rumus uang)
 - **Agent:** Antigravity (Lead + 4 worker terisolasi F2–F5 + 3 reviewer paralel read-only F6 termasuk audit AI slop, semua `antigravity/gemini-4-neon` `thought_level: xhigh`)
 - **Capaian Utama:**
   1. **Opsi B Dashboard (`WealthHeroCard` & `CashflowCockpitCard`):** menegaskan batas Brankas 3 kantong vs kas belanja bulan berjalan, menambah catatan mikro sisa kas bulan ini hanya saat `!isClosed && remainingCash > 0` tanpa mengubah headline `totalVaultBalance`, serta memperbaiki state belum ada siklus dan `usageRatio` defisit Rp 0.
   2. **Landing Page Anti-AI-Slop & Bento Grid (`efdfa55`, `23040b1`):** merombak `BentoFeatures` ke Bento Grid asimetris nyata (`grid-flow-dense`, `4+2 / 2+4 / 3+3`), menjaga eyebrow Landing `2` (`<= 3`), memvariasikan perataan section, membersihkan `MobileShowcase` (token `--device-*`, 0 hardcoded color, 0 `<Button>` mati), `LandingNavbar` solid + scroll drawer & `onFocusCapture`, `ComparisonTable` `min-w-170`, `FaqAccordion`, serta menghapus seluruh klaim tak jujur (`Excel`, `< 5 Detik`, angka kompetitor karangan, auto-focus papan angka ponsel).
   3. **Kontras WCAG AA, Kamus Istilah K4 & Bug Mobile 360px (F1, F3–F6):** `.dark --primary-foreground` (`5.25:1`) & `--destructive-foreground` (`6.05:1`), `0 transition-all`, `0` em/en-dash terlihat, `0` hardcoded colors, `0` `.brutal-card-interactive` pada kartu statis, perbaikan `aria-invalid` pada `.brutal-input`, perbaikan CTA redirect loop `DashboardSetupNotices`, perbaikan overflow 360px/1024px & reset modal, `disableForReducedMotion` confetti, serta guard otomatis baru `ui-antislop-guard.test.ts`.
   4. **Verifikasi (`23040b1`):** `typecheck` PASS, `lint` 0 error / **35 warning** (-7 dari baseline 42), unit **490 test** (353 pass, 137 skip DB, 0 fail), audit Tailwind v4 `nonCanon: 0, conflicts: 0`, `bun run build` PASS (11/11 rute). Uji UI manual menunggu Kenzo.
-- **Berikutnya:** Uji UI manual dan persetujuan eksplisit Kenzo untuk mencentang roadmap `PLANANTISLOP.md` dan push.
+- **Berikutnya:** Commit dokumen approval dan push sendiri oleh Kenzo.
 - **File Changelog:** [`2027-01-02_anti_slop_copy_ui.md`](.changelog/2027-01-02_anti_slop_copy_ui.md).
 
 ### Checkpoint 2: PLANWISHLISTWEALTH — Dana Wishlist Tetap di Total Simpanan Hingga Ditandai Terbeli (2026-12-27 21:19 WIB)
