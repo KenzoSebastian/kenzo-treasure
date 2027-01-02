@@ -37,7 +37,7 @@ export function PaydayField({ id, value, onChange, describe }: PaydayFieldProps)
         className="text-xs font-semibold flex items-center gap-1.5"
       >
         <CalendarDays className="size-3.5 text-primary" />
-        <span>Tanggal Gajian (1–31)</span>
+        <span>Tanggal Gajian (1-31)</span>
       </Label>
       <Input
         id={id}

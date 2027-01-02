@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   ShieldCheck,
-  Sparkles,
+  Target,
   BarChart3,
   Settings,
 } from "lucide-react";
@@ -32,7 +32,7 @@ export function MobileBottomNav() {
     {
       href: "/dashboard/wishlists",
       label: "Wishlist",
-      icon: Sparkles,
+      icon: Target,
       isActive: pathname.startsWith("/dashboard/wishlists"),
     },
     {
@@ -43,7 +43,7 @@ export function MobileBottomNav() {
     },
     {
       href: "/dashboard/settings",
-      label: "Backup",
+      label: "Pengaturan",
       icon: Settings,
       isActive: pathname.startsWith("/dashboard/settings"),
     },
@@ -101,7 +101,7 @@ export function MobileBottomNav() {
               ref={registerItem(item.href)}
               href={item.href}
               className={cn(
-                "relative z-10 flex flex-1 flex-col items-center justify-center min-h-12 min-w-12 py-1 px-1 rounded-xl transition-colors duration-200 select-none",
+                "relative z-10 flex flex-1 flex-col items-center justify-center min-h-12 min-w-12 py-1 px-1 rounded-xl transition-[transform,color] duration-150 select-none motion-reduce:active:scale-100",
                 active
                   ? "text-foreground font-semibold"
                   : "text-muted-foreground hover:text-foreground active:scale-95"

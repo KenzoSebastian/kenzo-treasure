@@ -66,15 +66,15 @@ describe("resolveMonthCycle", () => {
   it("menampilkan siklus berikutnya untuk tanggal gajian yang diisi", () => {
     const upcoming = resolveUpcomingCycle("2026-12-11", 28);
     expect(upcoming.monthIndex).toBe(1);
-    expect(formatCycleRange(upcoming.cycle)).toBe("28 Des 2026 – 27 Jan 2027");
+    expect(formatCycleRange(upcoming.cycle)).toBe("28 Des 2026 - 27 Jan 2027");
   });
 
   it("menentukan siklus pertama dari tanggal daftar dan tanggal gajian", () => {
     const cases = [
-      ["2026-12-30", 28, 1, "28 Des 2026 – 27 Jan 2027"],
-      ["2026-12-11", 28, 12, "28 Nov 2026 – 27 Des 2026"],
-      ["2026-12-11", 1, 12, "1 Des 2026 – 31 Des 2026"],
-      ["2026-12-03", 5, 11, "5 Nov 2026 – 4 Des 2026"],
+      ["2026-12-30", 28, 1, "28 Des 2026 - 27 Jan 2027"],
+      ["2026-12-11", 28, 12, "28 Nov 2026 - 27 Des 2026"],
+      ["2026-12-11", 1, 12, "1 Des 2026 - 31 Des 2026"],
+      ["2026-12-03", 5, 11, "5 Nov 2026 - 4 Des 2026"],
     ] as const;
     for (const [today, payday, monthIndex, range] of cases) {
       const current = resolveCurrentCycle(today, payday);
@@ -130,7 +130,7 @@ describe("pencatatan transaksi di sekitar hari gajian", () => {
     expect(
       describeCycleDateError("2026-12-30", "Desember 2026", decemberCycle)
     ).not.toContain("buat siklus");
-    expect(formatCycleRange(januaryCycle)).toBe("28 Des 2026 – 27 Jan 2027");
+    expect(formatCycleRange(januaryCycle)).toBe("28 Des 2026 - 27 Jan 2027");
   });
 });
 

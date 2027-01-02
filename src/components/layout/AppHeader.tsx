@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Wallet,
-  Sparkles,
+  Target,
   BarChart3,
   ShieldCheck,
   Settings,
@@ -15,6 +15,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { touchHitAreaClassName } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -55,7 +56,7 @@ export function AppHeader({ user }: AppHeaderProps) {
     {
       href: "/dashboard/wishlists",
       label: "Wishlist",
-      icon: Sparkles,
+      icon: Target,
       isActive: pathname.startsWith("/dashboard/wishlists"),
     },
     {
@@ -66,7 +67,7 @@ export function AppHeader({ user }: AppHeaderProps) {
     },
     {
       href: "/dashboard/settings",
-      label: "Data & Backup",
+      label: "Pengaturan",
       icon: Settings,
       isActive: pathname.startsWith("/dashboard/settings"),
     },
@@ -127,30 +128,12 @@ export function AppHeader({ user }: AppHeaderProps) {
             className="flex items-center gap-2.5 transition-opacity hover:opacity-90"
             aria-label="Kembali ke Dashboard Kenzo Treasury"
           >
-            <div className="flex size-8 items-center justify-center rounded-lg border border-border bg-card text-foreground shadow-xs">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-foreground"
-              >
-                <path d="M12 2v20" />
-                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-              </svg>
+            <div className="flex size-8 items-center justify-center rounded-lg border-2 border-primary bg-card text-primary">
+              <Wallet className="size-4" aria-hidden="true" />
             </div>
-            <div className="flex flex-col">
-              <span className="text-sm font-bold tracking-tight text-foreground">
-                Kenzo Treasury
-              </span>
-              <span className="text-[10px] text-muted-foreground hidden sm:inline">
-                Sistem Anggaran Mandiri
-              </span>
-            </div>
+            <span className="text-sm font-bold tracking-tight text-foreground">
+              Kenzo Treasury
+            </span>
           </Link>
         </div>
 
@@ -167,7 +150,7 @@ export function AppHeader({ user }: AppHeaderProps) {
               aria-hidden="true"
               style={indicatorStyle}
               className={cn(
-                "pointer-events-none absolute top-1 bottom-1 left-0 z-0 rounded-full bg-card shadow-[0_1px_2px_rgba(17,24,39,0.08)] dark:shadow-xs",
+                "pointer-events-none absolute top-1 bottom-1 left-0 z-0 rounded-full bg-card shadow-xs",
                 !prefersReducedMotion &&
                   "transition-[transform,width] duration-200 ease-out"
               )}
@@ -204,7 +187,10 @@ export function AppHeader({ user }: AppHeaderProps) {
 
           <DropdownMenu>
             <DropdownMenuTrigger
-              className="flex items-center gap-2 rounded-full border border-border/70 bg-card p-1 pr-2.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-muted/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className={cn(
+                touchHitAreaClassName,
+                "relative flex items-center gap-2 rounded-full border border-border/70 bg-card p-1 pr-2.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-muted/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              )}
               aria-label="Menu akun pengguna"
             >
               <div className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary border border-primary/20">
@@ -239,42 +225,42 @@ export function AppHeader({ user }: AppHeaderProps) {
                   className="cursor-pointer gap-2 text-xs"
                 >
                   <LayoutDashboard className="size-3.5 text-muted-foreground" />
-                  <span>Dashboard Utama</span>
+                  <span>Dashboard</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => router.push("/dashboard#pos-anggaran")}
                   className="cursor-pointer gap-2 text-xs"
                 >
                   <Wallet className="size-3.5 text-muted-foreground" />
-                  <span>Pos Anggaran Bulanan</span>
+                  <span>Pos Anggaran</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => router.push("/dashboard/vault")}
                   className="cursor-pointer gap-2 text-xs"
                 >
                   <ShieldCheck className="size-3.5 text-muted-foreground" />
-                  <span>Brankas Dana Darurat</span>
+                  <span>Brankas Simpanan</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => router.push("/dashboard/wishlists")}
                   className="cursor-pointer gap-2 text-xs"
                 >
-                  <Sparkles className="size-3.5 text-muted-foreground" />
-                  <span>Wishlist Impian</span>
+                  <Target className="size-3.5 text-muted-foreground" />
+                  <span>Wishlist</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => router.push("/dashboard/analytics")}
                   className="cursor-pointer gap-2 text-xs"
                 >
                   <BarChart3 className="size-3.5 text-muted-foreground" />
-                  <span>Grafik Analitik</span>
+                  <span>Analitik</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => router.push("/dashboard/settings")}
                   className="cursor-pointer gap-2 text-xs"
                 >
                   <Settings className="size-3.5 text-muted-foreground" />
-                  <span>Pengaturan & Backup</span>
+                  <span>Pengaturan</span>
                 </DropdownMenuItem>
               </DropdownMenuGroup>
 
@@ -291,7 +277,7 @@ export function AppHeader({ user }: AppHeaderProps) {
                   <LogOut className="size-3.5" />
                 )}
                 <span>
-                  {isLoggingOut ? "Sedang Keluar..." : "Keluar (Logout)"}
+                  {isLoggingOut ? "Sedang Keluar..." : "Keluar"}
                 </span>
               </DropdownMenuItem>
             </DropdownMenuContent>

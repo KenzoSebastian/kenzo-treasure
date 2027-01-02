@@ -33,7 +33,7 @@ Seluruh warna UI, angka surplus, progress bar, badge status, dan grafik **wajib*
 | `card` | `#ffffff` | `#1c1917` | Panel data, modal |
 | `card-foreground` | `#111111` | `#fafaf9` | Teks dalam panel |
 | `primary` | `#c2410c` | `#ea580c` | Aksi utama, aksen brand, border brutalism |
-| `primary-foreground` | `#ffffff` | `#ffffff` | Teks putih pada tombol/badge `bg-primary` |
+| `primary-foreground` | `#ffffff` | `#141210` | Teks kontras pada tombol/badge `bg-primary` (5.35:1 Light, 5.25:1 Dark — WCAG AA) |
 | `success` | `#c2410c` | `#fb923c` | Angka surplus, progress bar sehat, status lunas/aktif |
 | `success-foreground` | `#ffffff` | `#141210` | Teks kontras pada latar `bg-success` |
 | `warning` | `#d97706` | `#fbbf24` | Status waspada, cicilan berjalan, alert perhatian |
@@ -47,11 +47,11 @@ Seluruh warna UI, angka surplus, progress bar, badge status, dan grafik **wajib*
 
 ## 3. Typography & Format Data
 
-- Gunakan **Inter** yang sudah ada di proyek (atau font sans-serif eksisting). Jangan memasang font baru hanya untuk mengikuti tren.
+- Gunakan **Geist** yang sudah terpasang di `src/app/layout.tsx`. Jangan memasang font baru hanya untuk mengikuti tren.
 - Display/heading menggunakan weight 600–700 dan tracking rapat yang tetap terbaca.
 - Body default `1rem` dengan line-height sekitar 1.5–1.6; label `0.875rem`; metadata `0.75rem` hanya bila kontras dan ukurannya tetap nyaman dibaca.
 - Skala desktop referensi: H1 `2.25rem`, H2 `1.5rem`, H3 `1.125rem`; skala mobile mengikuti konteks, bukan memaksa headline hero pada dashboard.
-- **Larangan Mutlak Monospace pada Angka:** Dilarang keras menggunakan kelas `font-mono` untuk angka, nominal Rupiah, saldo, persentase, rasio, metrik, KPI, kuota, atau penomoran langkah di antarmuka (UI). Semua angka dan nominal finansial wajib menggunakan font sans-serif standar proporsional aplikasi (Inter).
+- **Larangan Mutlak Monospace pada Angka:** Dilarang keras menggunakan kelas `font-mono` untuk angka, nominal Rupiah, saldo, persentase, rasio, metrik, KPI, kuota, atau penomoran langkah di antarmuka (UI). Semua angka dan nominal finansial wajib menggunakan font sans-serif standar proporsional aplikasi (`Geist`).
 - Untuk semua nominal dan kolom angka: gunakan `tabular-nums` (`font-variant-numeric: tabular-nums`) untuk perataan vertikal digit angka yang rapi dan rata kanan saat berbentuk tabel, dengan format `id-ID` Rupiah secara konsisten.
 - Monospace (`font-mono`) hanya diperbolehkan secara terbatas untuk kode pemrograman, UUID teknis, atau identitas sistem debug bila benar-benar diperlukan.
 - Label harus eksplisit: bedakan **Saldo tabungan**, **Sisa anggaran**, **Terpakai**, **Target**, dan **Total pemasukan**. Jangan memberi label "Total tabungan" pada hasil pemasukan minus pengeluaran tanpa aturan bisnis yang jelas.

@@ -234,11 +234,11 @@ export function formatCycleDate(dateStr: string): string {
   }).format(new Date(`${dateStr}T00:00:00Z`));
 }
 
-/** Contoh: `28 Des 2026 – 27 Jan 2027`. */
+/** Contoh: `28 Des 2026 - 27 Jan 2027`. */
 export function formatCycleRange(
   cycle: Pick<MonthCycle, "startDate" | "endDate">
 ): string {
-  return `${formatCycleDate(cycle.startDate)} – ${formatCycleDate(cycle.endDate)}`;
+  return `${formatCycleDate(cycle.startDate)} - ${formatCycleDate(cycle.endDate)}`;
 }
 
 /** Pesan penolakan tanggal yang menyebut rentang siklus dan langkah berikutnya. */

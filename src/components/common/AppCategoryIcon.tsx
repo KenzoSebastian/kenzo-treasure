@@ -69,13 +69,13 @@ export function AppCategoryIcon({
       "bg-muted/40 text-muted-foreground/80 border border-dashed border-border/80";
   } else if (liabilityId) {
     toneClasses =
-      "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20";
+      "bg-card text-warning border border-warning/40";
   } else if (group === "pos_wajib") {
     toneClasses =
-      "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20";
+      "bg-card text-chart-2 border border-chart-2/35";
   } else if (group === "uang_bebas_tabungan") {
     toneClasses =
-      "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20";
+      "bg-card text-primary border border-primary/35 dark:text-success dark:border-success/35";
   }
 
   const sizeConfig = BADGE_SIZE_CLASSES[size];

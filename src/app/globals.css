@@ -46,6 +46,11 @@
   --sidebar-accent-foreground: #111111;
   --sidebar-border: #111111;
   --sidebar-ring: #111111;
+  /* Permukaan mockup perangkat CSS murni (MobileShowcase — tanpa hardcoded hex di JSX) */
+  --device-chassis: #18181b;
+  --device-bezel: #27272a;
+  --device-screen: #141210;
+  --device-button: #3f3f46;
 }
 
 .dark {
@@ -56,7 +61,8 @@
   --popover: #221e1b;
   --popover-foreground: #fafaf9;
   --primary: #ea580c;
-  --primary-foreground: #ffffff;
+  /* K3 PLANANTISLOP: teks gelap #141210 di atas #ea580c menghasilkan kontras 5.25:1 (WCAG AA) */
+  --primary-foreground: #141210;
   --secondary: #26221e;
   --secondary-foreground: #fafaf9;
   --muted: #26221e;
@@ -88,6 +94,10 @@
   --sidebar-accent-foreground: #fafaf9;
   --sidebar-border: #44403c;
   --sidebar-ring: #facc15;
+  --device-chassis: #1c1917;
+  --device-bezel: #292524;
+  --device-screen: #141210;
+  --device-button: #44403c;
 }
 
 @theme inline {
@@ -133,6 +143,10 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-device-chassis: var(--device-chassis);
+  --color-device-bezel: var(--device-bezel);
+  --color-device-screen: var(--device-screen);
+  --color-device-button: var(--device-button);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
@@ -147,6 +161,19 @@
   }
   html {
     @apply font-sans scroll-smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
   }
 }
 
@@ -182,6 +209,11 @@
   .brutal-card {
     border: 2px solid var(--brutal-border) !important;
     box-shadow: 4px 4px 0px 0px var(--brutal-shadow) !important;
+  }
+
+  .brutal-card[data-state="overbudget"] {
+    border-color: var(--destructive) !important;
+    box-shadow: 4px 4px 0px 0px var(--destructive) !important;
   }
 
   .brutal-card-interactive {
@@ -244,6 +276,9 @@
   .brutal-card-interactive,
   .brutal-btn {
     transition: none !important;
+  }
+  .brutal-btn:active:not(:disabled) {
+    transform: none !important;
   }
 }
 

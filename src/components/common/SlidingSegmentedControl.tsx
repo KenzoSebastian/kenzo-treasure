@@ -92,7 +92,7 @@ export function SlidingSegmentedControl<T extends string = string>({
             !prefersReducedMotion &&
               "transition-[transform,width,background-color] duration-200 ease-out",
             activeOption?.activeClassName ??
-              "bg-card shadow-[0_1px_2px_rgba(17,24,39,0.08)] dark:shadow-xs"
+              "bg-card shadow-xs"
           )}
         />
       )}
@@ -101,7 +101,7 @@ export function SlidingSegmentedControl<T extends string = string>({
         const isActive = option.value === value;
         const fallbackActiveClass = !hasMeasured && isActive
           ? option.activeClassName ??
-            "bg-card text-foreground shadow-[0_1px_2px_rgba(17,24,39,0.08)] dark:shadow-xs"
+            "bg-card text-foreground shadow-xs"
           : "";
 
         return (
@@ -123,8 +123,8 @@ export function SlidingSegmentedControl<T extends string = string>({
               indicatorRadiusClass,
               fullWidth && "flex-1",
               size === "sm"
-                ? "min-h-8 px-2.5 py-1 text-xs"
-                : "min-h-9 px-3 py-1.5 text-xs",
+                ? "min-h-8 pointer-coarse:min-h-10 px-2.5 py-1 text-xs"
+                : "min-h-9 pointer-coarse:min-h-11 px-3 py-1.5 text-xs",
               isActive
                 ? cn(
                     "font-semibold text-foreground",

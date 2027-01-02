@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata: Metadata = {
-  title: "Kenzo Treasury — Aplikasi Keuangan Pribadi & Siklus Gajian",
+  title: "Kenzo Treasury | Keuangan Pribadi & Siklus Gajian",
   description:
-    "Web & PWA manajemen keuangan pribadi mobile-first berbasis siklus gajian, pos anggaran fleksibel, brankas dana darurat, dan target tabungan tanpa iklan.",
+    "Aplikasi web keuangan pribadi yang ringan di ponsel: kelola anggaran siklus gajian, brankas dana darurat, cicilan, dan wishlist tanpa iklan.",
   manifest: "/manifest.json",
   icons: {
     icon: [
@@ -39,6 +39,7 @@ export const viewport: Viewport = {
   // No 38 / K2: zoom tidak lagi diblokir. Kolom isian di HP sudah 16 px (PLANAUDITUI M8),
   // jadi Safari iOS tidak memperbesar layar sendiri saat kolom disentuh.
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#faf9f6" },
     { media: "(prefers-color-scheme: dark)", color: "#141210" },

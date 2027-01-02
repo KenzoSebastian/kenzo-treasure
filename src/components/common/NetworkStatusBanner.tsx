@@ -69,13 +69,13 @@ export function NetworkStatusBanner({ userId }: NetworkStatusBannerProps) {
   }
 
   let Icon = CloudUpload;
-  let message = pendingParts.join(" • ");
+  let message = pendingParts.join(", ");
   if (!isOnline) {
     Icon = WifiOff;
     message =
       pendingParts.length > 0
-        ? `Mode Offline: ${pendingParts.join(" • ")}`
-        : "Mode Offline: pengeluaran baru disimpan di perangkat";
+        ? `Sedang offline: ${pendingParts.join(", ")}`
+        : "Sedang offline: pengeluaran baru disimpan di perangkat";
   } else if (isSyncing) {
     Icon = RefreshCw;
     message = "Menyinkronkan data ke server...";
@@ -83,7 +83,7 @@ export function NetworkStatusBanner({ userId }: NetworkStatusBannerProps) {
     Icon = AlertCircle;
     const cancelSuffix =
       pendingCancelCount > 0
-        ? ` • ${pendingCancelCount} pembatalan menunggu server`
+        ? ` (${pendingCancelCount} pembatalan menunggu server)`
         : "";
     message = `${failedCount} transaksi offline ditolak server: ${failedItems[0].error ?? "penyebab tidak diketahui"}${cancelSuffix}`;
   }
@@ -146,12 +146,13 @@ export function NetworkStatusBanner({ userId }: NetworkStatusBannerProps) {
               </AlertDialogHeader>
               <ul className="max-h-48 space-y-2 overflow-y-auto text-xs">
                 {failedItems.map((item) => (
-                  <li key={item.payload.clientId}>
+                  <li key={item.payload.clientId} className="space-y-0.5">
                     <p className="font-medium text-foreground tabular-nums">
-                      {item.payload.description} •{" "}
-                      {formatRupiah(item.payload.amount)} • {item.payload.date}
+                      {item.payload.description} ({formatRupiah(item.payload.amount)})
                     </p>
-                    <p className="text-muted-foreground">{item.error}</p>
+                    <p className="text-muted-foreground tabular-nums">
+                      {item.payload.date} - {item.error}
+                    </p>
                   </li>
                 ))}
               </ul>

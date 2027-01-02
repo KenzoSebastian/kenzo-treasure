@@ -911,7 +911,7 @@ export function ShapeGrid({
 
     const onDown = (event: PointerEvent) => {
       const s = settingsRef.current;
-      if (!s.clickCascade) return;
+      if (!s.clickCascade || reduce) return;
       const point = pointFrom(event);
       if (!point) return;
       state.cascades.push({

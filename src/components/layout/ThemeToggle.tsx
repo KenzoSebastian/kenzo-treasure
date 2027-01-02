@@ -93,14 +93,19 @@ export function ThemeToggle({ className }: { className?: string }) {
       type="button"
       variant="ghost"
       size="icon"
-      className={cn("relative overflow-hidden", className)}
+      className={cn("relative", className)}
       onClick={handleToggle}
       aria-label={isDark ? "Ganti ke mode terang" : "Ganti ke mode gelap"}
       title={isDark ? "Mode Terang" : "Mode Gelap"}
     >
-      <Sun className="size-4 rotate-0 scale-100 text-warning transition-all duration-300 dark:-rotate-90 dark:scale-0" />
-      <Moon className="absolute size-4 rotate-90 scale-0 text-primary transition-all duration-300 dark:rotate-0 dark:scale-100" />
-      <span className="sr-only">Toggle mode tampilan</span>
+      <Sun
+        aria-hidden="true"
+        className="size-4 rotate-0 scale-100 text-warning transition-[transform,opacity] duration-200 motion-reduce:transition-none dark:-rotate-90 dark:scale-0"
+      />
+      <Moon
+        aria-hidden="true"
+        className="absolute size-4 rotate-90 scale-0 text-primary transition-[transform,opacity] duration-200 motion-reduce:transition-none dark:rotate-0 dark:scale-100"
+      />
     </Button>
   );
 }

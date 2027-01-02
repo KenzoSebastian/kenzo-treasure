@@ -3,23 +3,27 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, RefreshCw, Home, LifeBuoy } from "lucide-react";
+import { AlertCircle, RefreshCw, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface DashboardErrorBoundaryProps {
   error?: Error & { digest?: string };
   reset: () => void;
+  title?: string;
+  description?: string;
 }
 
 /**
- * Komponen Fail-Closed Error Boundary Fallback untuk Dashboard Kenzo Treasury.
- * Memberikan perlindungan antarmuka yang elegan saat terjadi kegagalan SSR/database,
+ * Komponen Fail-Closed Error Boundary Fallback untuk Kenzo Treasury.
+ * Memberikan perlindungan antarmuka saat terjadi kegagalan SSR/database,
  * tanpa mengekspos informasi sensitif atau koneksi rahasia ke layar pengguna.
  */
 export function DashboardErrorBoundary({
   error,
   reset,
+  title = "Kendala Memuat Dashboard",
+  description = "Data keuangan belum berhasil dimuat. Saldo dan catatan Anda tetap aman.",
 }: DashboardErrorBoundaryProps) {
   const router = useRouter();
   const [isResetting, startRetry] = React.useTransition();
@@ -34,24 +38,23 @@ export function DashboardErrorBoundary({
   };
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center px-4 py-8">
-      <Card className="w-full max-w-md rounded-2xl border-destructive/20 bg-card text-center shadow-sm">
+    <div className="flex min-h-[60dvh] items-center justify-center px-4 py-8">
+      <Card className="w-full max-w-md rounded-2xl bg-card text-center">
         <CardHeader className="flex flex-col items-center pb-2 pt-6">
-          <div className="flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive mb-3 ring-8 ring-destructive/5">
+          <div className="flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive mb-3">
             <AlertCircle className="size-6" />
           </div>
           <CardTitle className="text-xl font-bold tracking-tight text-foreground">
-            Kendala Memuat Dashboard
+            {title}
           </CardTitle>
           <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto leading-relaxed">
-            Terjadi gangguan teknis saat mengambil data siklus keuangan aktif Anda.
-            Seluruh saldo dan catatan tersimpan aman di database.
+            {description}
           </p>
         </CardHeader>
 
         <CardContent className="space-y-3 pb-4">
           {error?.digest && (
-            <div className="rounded-md border border-border/60 bg-muted/50 p-2 text-[11px] text-muted-foreground font-sans">
+            <div className="rounded-md border border-border/60 bg-muted/50 p-2 text-xs text-muted-foreground font-sans">
               <span className="font-semibold text-foreground/80">Kode Referensi:</span>{" "}
               {error.digest}
             </div>
@@ -73,7 +76,7 @@ export function DashboardErrorBoundary({
           <Button
             asChild
             variant="outline"
-            className="w-full sm:w-auto gap-2 text-xs border-border/80"
+            className="w-full sm:w-auto gap-2 text-xs"
           >
             <Link href="/">
               <Home className="size-3.5" />

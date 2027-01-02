@@ -58,7 +58,7 @@ export function IconPicker({
               disabled={disabled}
               onClick={() => onChange(option.key)}
               className={cn(
-                "flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border p-1.5 text-[10px] font-medium transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:pointer-events-none",
+                "flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border p-1.5 text-[10px] font-medium transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:pointer-events-none",
                 isSelected
                   ? "border-foreground bg-foreground text-background shadow-2xs"
                   : "border-border/70 bg-card text-muted-foreground hover:border-foreground/40 hover:bg-muted/40 hover:text-foreground"
