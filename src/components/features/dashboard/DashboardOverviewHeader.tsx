@@ -62,13 +62,10 @@ export function DashboardOverviewHeader({
           {currentMonthDetail?.isClosed ? (
             <span className="inline-flex items-center gap-1 text-muted-foreground">
               <Lock className="size-3" />
-              Tutup Buku (Arsip)
+              Sudah Ditutup
             </span>
           ) : currentMonthDetail ? (
-            <span className="inline-flex items-center gap-1 text-success">
-              <span className="size-1.5 rounded-full bg-success" />
-              Aktif Berjalan
-            </span>
+            <span className="font-semibold text-success">Aktif</span>
           ) : (
             <span className="text-muted-foreground">Siap Dimulai</span>
           )}
@@ -81,8 +78,8 @@ export function DashboardOverviewHeader({
         </p>
       </div>
 
-      {/* Right Header Controls: Baris 1 Selector Bulan Lebar Ringkas, Baris 2 Tiga Action Buttons Simetris (Bagi 3) */}
-      <div className="flex flex-col gap-2 w-full sm:w-90 shrink-0">
+      {/* Right Header Controls: Baris 1 Selector Bulan, Baris 2 Tiga Action Buttons */}
+      <div className="flex flex-col gap-2 w-full sm:w-96 shrink-0">
         {/* Baris 1: Selector Bulan (Lebar Penuh Anti-Truncate) */}
         <div className="w-full">
           <MonthSelector
@@ -95,9 +92,9 @@ export function DashboardOverviewHeader({
           />
         </div>
 
-        {/* Baris 2: 3 Action Buttons Simetris (Masing-masing 1/3 Lebar Baris 1) */}
-        <div className="grid grid-cols-3 gap-2 w-full">
-          {/* 1. Dialog Buat Bulan Baru (Single Plus) */}
+        {/* Baris 2: 2 tombol sejajar + tombol utama full-width di < sm, 3 sejajar di sm+ */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full">
+          {/* 1. Dialog Buat Bulan Baru */}
           <CreateMonthDialog
             latestMonth={monthsList[0] ?? null}
             defaultBaseSalary={defaultSalary}
@@ -107,10 +104,10 @@ export function DashboardOverviewHeader({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-9 px-2 rounded-xl gap-1 text-xs font-semibold w-full justify-center border-border/80 bg-background hover:bg-muted/50 text-foreground shadow-2xs"
+                className="h-9 px-2.5 rounded-xl gap-1.5 text-xs font-semibold w-full justify-center bg-background hover:bg-muted/50 text-foreground"
               >
                 <Plus className="size-3.5 text-success shrink-0" />
-                <span className="truncate">Bulan Baru</span>
+                <span>Bulan Baru</span>
               </Button>
             }
           />
@@ -131,10 +128,10 @@ export function DashboardOverviewHeader({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-9 px-2 rounded-xl gap-1 text-xs font-semibold border-warning/30 bg-warning/5 hover:bg-warning/10 text-foreground shadow-2xs w-full justify-center"
+                  className="h-9 px-2.5 rounded-xl gap-1.5 text-xs font-semibold bg-warning/10 hover:bg-warning/15 text-foreground w-full justify-center"
                 >
                   <Sparkles className="size-3.5 text-warning shrink-0" />
-                  <span className="truncate">Evaluasi AI</span>
+                  <span>Evaluasi AI</span>
                 </Button>
               }
             />
@@ -144,11 +141,11 @@ export function DashboardOverviewHeader({
               variant="outline"
               size="sm"
               disabled
-              title="Buat siklus bulan terlebih dahulu untuk evaluasi AI"
-              className="h-9 px-2 rounded-xl gap-1 text-xs font-semibold border-border/60 bg-muted/20 text-muted-foreground/60 shadow-2xs w-full justify-center opacity-60 cursor-not-allowed"
+              title="Buat bulan terlebih dahulu untuk evaluasi AI"
+              className="h-9 px-2.5 rounded-xl gap-1.5 text-xs font-semibold bg-muted/20 text-muted-foreground w-full justify-center cursor-not-allowed"
             >
-              <Sparkles className="size-3.5 text-muted-foreground/60 shrink-0" />
-              <span className="truncate">Evaluasi AI</span>
+              <Sparkles className="size-3.5 shrink-0" />
+              <span>Evaluasi AI</span>
             </Button>
           )}
 
@@ -166,29 +163,30 @@ export function DashboardOverviewHeader({
                 <Button
                   type="button"
                   size="sm"
-                  className="h-9 px-2 rounded-xl gap-1 font-semibold text-xs shadow-xs w-full justify-center bg-primary text-primary-foreground hover:bg-primary/90"
+                  className="h-9 px-2.5 rounded-xl gap-1.5 font-semibold text-xs w-full justify-center col-span-2 sm:col-span-1"
                 >
                   <Zap className="size-3.5 shrink-0" />
-                  <span className="truncate">Transaksi</span>
+                  <span>Transaksi</span>
                 </Button>
               }
             />
           ) : (
             <Button
               type="button"
+              variant="outline"
               size="sm"
               disabled
               title={
                 !currentMonthDetail
-                  ? "Buat siklus bulan terlebih dahulu untuk mencatat transaksi"
+                  ? "Buat bulan terlebih dahulu untuk mencatat transaksi"
                   : currentMonthDetail.isClosed
-                    ? "Siklus bulan telah diarsipkan"
+                    ? "Siklus bulan sudah ditutup"
                     : "Belum ada pos anggaran aktif"
               }
-              className="h-9 px-2 rounded-xl gap-1 font-semibold text-xs shadow-xs w-full justify-center opacity-50 cursor-not-allowed border border-border/60 bg-muted/20 text-muted-foreground/60"
+              className="h-9 px-2.5 rounded-xl gap-1.5 font-semibold text-xs w-full justify-center col-span-2 sm:col-span-1 cursor-not-allowed bg-muted/20 text-muted-foreground"
             >
               <Zap className="size-3.5 shrink-0" />
-              <span className="truncate">Transaksi</span>
+              <span>Transaksi</span>
             </Button>
           )}
         </div>

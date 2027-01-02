@@ -5,7 +5,13 @@
  */
 
 import Link from "next/link";
-import { AlertTriangle, Plus, Settings, Sparkles } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarPlus,
+  Plus,
+  Settings,
+  SlidersHorizontal,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CreateMonthDialog } from "@/components/features/months";
 
@@ -26,19 +32,19 @@ export function DashboardSetupNotices({
   return (
     <>
       {isSetupIncomplete && (
-        <div className="rounded-2xl border border-warning/40 bg-warning/5 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl border border-warning/40 bg-warning/10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning/15 text-warning">
               <AlertTriangle className="size-5" />
             </div>
             <div className="space-y-1">
               <h3 className="text-sm font-bold text-foreground">
-                Setup Keuangan Belum Lengkap
+                Pengaturan Awal Belum Lengkap
               </h3>
               <p className="text-xs text-muted-foreground max-w-xl leading-relaxed">
-                Anda belum mengatur gaji pokok default atau template pos
-                anggaran rutin. Lengkapi setup awal agar pembuatan siklus
-                bulanan terisi otomatis sesuai profil Anda.
+                Anda belum mengatur gaji pokok atau daftar pos anggaran rutin.
+                Lengkapi pengaturan awal agar bulan baru langsung terisi
+                otomatis.
               </p>
             </div>
           </div>
@@ -49,8 +55,8 @@ export function DashboardSetupNotices({
               className="h-9 px-3.5 rounded-xl text-xs font-semibold gap-1.5"
             >
               <Link href="/onboarding">
-                <Sparkles className="size-3.5" />
-                <span>Lengkapi via Wizard</span>
+                <SlidersHorizontal className="size-3.5" />
+                <span>Lengkapi Penyiapan</span>
               </Link>
             </Button>
             <Button
@@ -61,7 +67,7 @@ export function DashboardSetupNotices({
             >
               <Link href="/dashboard/settings">
                 <Settings className="size-3.5" />
-                <span>Buka Settings</span>
+                <span>Buka Pengaturan</span>
               </Link>
             </Button>
           </div>
@@ -71,15 +77,15 @@ export function DashboardSetupNotices({
       {monthsCount === 0 && (
         <div className="rounded-2xl border border-dashed border-border/80 p-6 bg-muted/20 text-center space-y-3">
           <div className="mx-auto size-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-            <Sparkles className="size-5" />
+            <CalendarPlus className="size-5" />
           </div>
           <div className="space-y-1">
             <h3 className="text-sm font-bold text-foreground">
-              Mulai Siklus Anggaran Pertama Anda
+              Buat Bulan Pertama Anda
             </h3>
             <p className="text-xs text-muted-foreground max-w-md mx-auto">
-              Belum ada lembar kerja siklus bulanan di database. Klik tombol di
-              bawah untuk membuat siklus bulan pertama Anda.
+              Belum ada catatan bulan aktif. Buat bulan pertama untuk mulai
+              mencatat pemasukan dan pengeluaran.
             </p>
           </div>
           <CreateMonthDialog
@@ -91,7 +97,7 @@ export function DashboardSetupNotices({
                 className="h-9 px-4 rounded-xl gap-1.5 font-medium"
               >
                 <Plus className="size-4" />
-                <span>Buat Lembar Bulan Pertama</span>
+                <span>Buat Bulan Pertama</span>
               </Button>
             }
           />

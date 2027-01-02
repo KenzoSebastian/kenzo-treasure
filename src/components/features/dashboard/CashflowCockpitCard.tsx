@@ -7,14 +7,14 @@
  *
  * Menampilkan ringkasan arus kas siklus berjalan dalam format kartu lebar penuh
  * (Full-Width Viewport-Fitted):
- * 1. Header: Nama Siklus, Subtitle Zero-Based Budgeting, Badge Status Kesehatan Anggaran.
+ * 1. Header: Nama Siklus, Status Siklus, Badge Status Kesehatan Anggaran.
  * 2. Headline: Sisa Kas Bulan Ini (pemasukan - belanja, bertanda): plus hijau, minus merah, tabular-nums.
- * 3. 2-Row Breakdown: Total Pemasukan (Gaji + Freelance) vs Realisasi Belanja aktual.
+ * 3. 2-Row Breakdown: Total Pemasukan vs Total Belanja aktual.
  * 4. Meter Progress Bar: Rasio penyerapan anggaran dan semantic financial advice.
  */
 
 import * as React from "react";
-import { ArrowDownLeft, ArrowUpRight, Sparkles } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -63,27 +63,27 @@ export function CashflowCockpitCard({
     totalSpent > totalIncome
       ? "overbudget"
       : getBudgetStatusFromPercent(usageRatio);
-  let statusBadgeLabel = "Anggaran Sehat";
+  let statusBadgeLabel = "Aman";
   let statusBadgeColor =
     "bg-success/10 text-success border-success/30";
   let statusBarColor = "bg-success";
   let statusAdvice =
-    `Kondisi kas prima, pengeluaran terkendali di bawah ${BUDGET_WARNING_PERCENT}% pemasukan.`;
+    `Pengeluaran masih di bawah ${BUDGET_WARNING_PERCENT}% pemasukan bulan ini.`;
 
   if (healthStatus === "overbudget") {
-    statusBadgeLabel = totalSpent > totalIncome ? "Defisit Kas" : "Overbudget";
+    statusBadgeLabel = "Defisit";
     statusBadgeColor =
       "bg-destructive/10 text-destructive border-destructive/30";
     statusBarColor = "bg-destructive";
     statusAdvice =
-      "Pengeluaran melampaui batas aman. Tahan belanja untuk mencegah defisit kas.";
+      "Pengeluaran melebihi total pemasukan bulan ini.";
   } else if (healthStatus === "warning") {
-    statusBadgeLabel = `Mendekati Batas >${BUDGET_WARNING_PERCENT}%`;
+    statusBadgeLabel = "Mendekati Batas";
     statusBadgeColor =
-      "bg-warning/10 text-warning border-warning/30";
+      "bg-warning/15 text-foreground border-warning/40";
     statusBarColor = "bg-warning";
     statusAdvice =
-      `Waspada: Belanja telah menyerap lebih dari ${BUDGET_WARNING_PERCENT}% batas kas bulan ini.`;
+      `Pengeluaran sudah mencapai ${usageRatio}% pemasukan.`;
   }
 
   const progressPercent = Math.min(100, Math.max(0, usageRatio));
@@ -91,7 +91,7 @@ export function CashflowCockpitCard({
   return (
     <Card
       className={cn(
-        "w-full rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-xs relative overflow-hidden flex flex-col justify-between space-y-4",
+        "w-full rounded-2xl bg-card p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between space-y-4",
         className
       )}
     >
@@ -100,14 +100,14 @@ export function CashflowCockpitCard({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3.5">
           <div className="flex items-center gap-2.5">
             <div className="size-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <Sparkles className="size-4" />
+              <ArrowLeftRight className="size-4" />
             </div>
             <div className="min-w-0">
               <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block truncate">
                 Arus Kas {monthName ?? "Bulan Ini"}
               </span>
               <span className="text-xs text-muted-foreground">
-                {isClosed ? "Arsip Bulan Lalu" : "Ringkasan Bulan Ini"}
+                {isClosed ? "Siklus Ditutup" : "Siklus Aktif"}
               </span>
             </div>
           </div>
@@ -115,7 +115,7 @@ export function CashflowCockpitCard({
           <Badge
             variant="outline"
             className={cn(
-              "rounded-full text-[11px] font-semibold px-2.5 py-0.5 shrink-0 border",
+              "rounded-full text-[11px] font-semibold px-2.5 py-0.5 shrink-0",
               statusBadgeColor
             )}
           >
@@ -140,17 +140,19 @@ export function CashflowCockpitCard({
           >
             {remainingCash > 0 ? `+${formatRupiah(remainingCash)}` : formatRupiah(remainingCash)}
           </div>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
             {remainingCash < 0
               ? "Belanja bulan ini melebihi pemasukan."
-              : "Pemasukan dikurangi belanja bulan ini, termasuk jatah pos yang belum dibayar."}
+              : isClosed
+                ? "Sisa akhir siklus yang tercatat pada bulan ini."
+                : "Pemasukan dikurangi belanja bulan ini (belum dipindah ke Brankas; sisa akhir masuk saat Tutup Buku)."}
           </p>
         </div>
 
         {/* Clean 2-Row Inflow vs Outflow Mini-Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
           {/* Row 1: Pemasukan Kas */}
-          <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 p-2.5 px-3">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-muted/35 p-3">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-lg bg-success/10 text-success flex items-center justify-center shrink-0">
                 <ArrowDownLeft className="size-3.5" />
@@ -159,9 +161,9 @@ export function CashflowCockpitCard({
                 <span className="text-xs font-semibold text-foreground block truncate">
                   Total Pemasukan
                 </span>
-                <span className="text-[10px] text-muted-foreground block truncate">
+                <span className="text-[11px] text-muted-foreground block truncate tabular-nums">
                   Gaji: {formatRupiah(baseSalary ?? totalIncome)}
-                  {additionalIncomes ? ` • Freelance: +${formatRupiah(additionalIncomes)}` : ""}
+                  {additionalIncomes ? ` • Tambahan: +${formatRupiah(additionalIncomes)}` : ""}
                 </span>
               </div>
             </div>
@@ -171,17 +173,17 @@ export function CashflowCockpitCard({
           </div>
 
           {/* Row 2: Pengeluaran Kas */}
-          <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 p-2.5 px-3">
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-muted/35 p-3">
             <div className="flex items-center gap-2 min-w-0">
               <div className="size-6 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
                 <ArrowUpRight className="size-3.5" />
               </div>
               <div className="min-w-0">
                 <span className="text-xs font-semibold text-foreground block truncate">
-                  Realisasi Belanja
+                  Total Belanja
                 </span>
-                <span className="text-[10px] text-muted-foreground block truncate">
-                  Terserap {usageRatio}% dari batas kas
+                <span className="text-[11px] text-muted-foreground block truncate tabular-nums">
+                  Terserap {usageRatio}% dari pemasukan
                 </span>
               </div>
             </div>
@@ -196,11 +198,14 @@ export function CashflowCockpitCard({
       <div className="pt-2 border-t border-border/60 space-y-1.5 relative z-10">
         <div className="flex justify-between text-[11px] text-muted-foreground tabular-nums">
           <span>Penyerapan Anggaran: {usageRatio}%</span>
-          <span>Batas Kas: {formatRupiah(totalIncome)}</span>
+          <span>Total Pemasukan: {formatRupiah(totalIncome)}</span>
         </div>
         <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
           <div
-            className={cn("h-full rounded-full transition-all duration-300", statusBarColor)}
+            className={cn(
+              "h-full rounded-full transition-[width] duration-200 motion-reduce:transition-none",
+              statusBarColor
+            )}
             style={{ width: `${progressPercent}%` }}
           />
         </div>

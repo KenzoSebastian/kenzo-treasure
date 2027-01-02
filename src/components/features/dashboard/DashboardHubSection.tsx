@@ -4,7 +4,7 @@
  * Tanpa hook, tetap dirender di server.
  */
 
-import { Sparkles, BarChart3 } from "lucide-react";
+import { Target, BarChart3 } from "lucide-react";
 import { AppCategoryIcon } from "@/components/common/AppCategoryIcon";
 import { formatRupiah } from "@/lib/financial-calculations";
 import { DashboardHubCard } from "./DashboardHubCard";
@@ -28,14 +28,14 @@ export function DashboardHubSection({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
       <DashboardHubCard
-        icon={<Sparkles className="size-4 text-primary" />}
-        title="Wishlist Barang Impian"
+        icon={<Target className="size-4 text-primary" />}
+        title="Wishlist"
         description="Sisihkan tabungan secara bertahap untuk barang impian Anda."
         href="/dashboard/wishlists"
-        linkText="Buka Hub"
+        linkText="Buka Wishlist"
       >
         {topWishlist ? (
-          <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3.5">
+          <div className="space-y-3 rounded-xl bg-muted/35 p-3.5">
             <div className="flex justify-between items-center text-xs">
               <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                 <AppCategoryIcon
@@ -68,20 +68,20 @@ export function DashboardHubSection({
           </div>
         ) : (
           <div className="rounded-xl border border-dashed border-border/60 bg-muted/15 p-3.5 text-xs text-muted-foreground">
-            Belum ada barang impian aktif. Tambahkan target impian pertama
-            Anda di halaman Wishlist.
+            Belum ada target aktif. Tambahkan target pertama Anda di halaman
+            Wishlist.
           </div>
         )}
       </DashboardHubCard>
 
       <DashboardHubCard
         icon={<BarChart3 className="size-4 text-primary" />}
-        title="Analitik & Historis Kas"
-        description="Pantau kestabilan rasio tabungan, tren pengeluaran mingguan, dan proyeksi pelunasan cicilan Anda."
+        title="Analitik Kas"
+        description="Pantau rasio tabungan, tren pengeluaran, dan progres pelunasan cicilan."
         href="/dashboard/analytics"
-        linkText="Lihat Tren"
+        linkText="Buka Analitik"
       >
-        <div className="flex items-center justify-around gap-2 rounded-xl border border-border/60 bg-muted/20 p-3.5 text-center">
+        <div className="flex items-center justify-around gap-2 rounded-xl bg-muted/35 p-3.5 text-center">
           <div>
             <span className="text-[11px] text-muted-foreground block">
               Rasio Tabungan
@@ -102,7 +102,7 @@ export function DashboardHubSection({
           <div className="h-8 w-px bg-border/60" />
           <div>
             <span className="text-[11px] text-muted-foreground block">
-              Ketahanan Darurat
+              Dana Darurat
             </span>
             <span className="text-base font-bold text-success tabular-nums">
               {activeVault.safetyMonths.toLocaleString("id-ID")} Bln

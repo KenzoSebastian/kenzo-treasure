@@ -18,7 +18,7 @@
 import * as React from "react";
 import {
   Briefcase,
-  Sparkles,
+  TrendingUp,
   Plus,
   Trash2,
   Loader2,
@@ -171,8 +171,8 @@ export function IncomeSection({
             }),
           success: () => ({
             type: "success",
-            title: `+${formatRupiah(numericAmount)} ditambahkan!`,
-            description: `Otomatis memperbesar kuota Uang Bebas / Tabungan dari "${trimmedSource}".`,
+            title: `+${formatRupiah(numericAmount)} ditambahkan`,
+            description: `Menambah kuota Uang Bebas dari "${trimmedSource}".`,
           }),
           failure: "Pemasukan belum tersimpan",
         });
@@ -245,11 +245,11 @@ export function IncomeSection({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold tracking-tight text-foreground">
-            Sumber Pemasukan: Gaji Pokok vs Freelance
+            Pemasukan Bulan Ini
           </h2>
           <p className="text-xs text-muted-foreground">
-            Gaji pokok mendanai pos anggaran rutin, sedangkan pendapatan freelance
-            otomatis memperbesar buffer Uang Bebas & Tabungan.
+            Gaji pokok mendanai pos rutin, sedangkan pemasukan tambahan
+            otomatis menambah kuota Uang Bebas.
           </p>
         </div>
 
@@ -262,14 +262,14 @@ export function IncomeSection({
                 className="h-9 px-3.5 rounded-xl gap-1.5 text-xs font-semibold self-start sm:self-auto"
               >
                 <Plus className="size-3.5 text-success" />
-                <span>Tambah Pemasukan Tambahan</span>
+                <span>Tambah Pemasukan</span>
               </Button>
             </DialogTrigger>
 
             <DialogContent className="sm:max-w-md max-h-[90dvh]">
               <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
                 <DialogTitle className="text-base font-bold text-foreground">
-                  Tambah Pemasukan Tambahan / Freelance
+                  Tambah Pemasukan Tambahan
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
                   Catat pemasukan di luar gaji pokok seperti proyek freelance,
@@ -284,9 +284,9 @@ export function IncomeSection({
               >
                 <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
 
-                {/* Notifikasi Buffer Otomatis */}
+                {/* Informasi Penambahan Kuota Uang Bebas */}
                 <div className="flex items-start gap-2.5 rounded-xl border border-success/25 bg-success/10 p-3 text-xs text-success">
-                  <Sparkles className="size-4 shrink-0 mt-0.5 text-success" />
+                  <TrendingUp className="size-4 shrink-0 mt-0.5 text-success" />
                   <p className="leading-relaxed">
                     Pemasukan tambahan ini otomatis menambah kuota{" "}
                     <strong>Uang Bebas / Tabungan</strong> tanpa mengubah alokasi
@@ -325,7 +325,7 @@ export function IncomeSection({
                             setSource(preset);
                             setFieldErrors((prev) => ({ ...prev, source: undefined }));
                           }}
-                          className="rounded-full border border-border/70 bg-muted/40 px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground hover:text-foreground transition-colors"
+                          className="min-h-8 pointer-coarse:min-h-11 rounded-full border border-border/70 bg-muted/40 px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                         >
                           {preset}
                         </button>
@@ -338,7 +338,7 @@ export function IncomeSection({
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <Label htmlFor="income-amount" className="text-xs font-medium">
                         Nominal (Rp)
@@ -408,7 +408,7 @@ export function IncomeSection({
                     type="submit"
                     size="sm"
                     disabled={isPending}
-                    className="rounded-xl gap-1.5 cursor-pointer font-semibold shadow-xs"
+                    className="rounded-xl gap-1.5 cursor-pointer font-semibold"
                   >
                     {isPending ? (
                       <Loader2 className="size-3.5 animate-spin" />
@@ -426,7 +426,7 @@ export function IncomeSection({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* 1. Kartu Gaji Pokok */}
-        <Card className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 space-y-3 shadow-xs">
+        <Card className="rounded-2xl bg-card p-4 sm:p-5 space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -450,13 +450,13 @@ export function IncomeSection({
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Pondasi anggaran bulanan yang menjamin seluruh pos kewajiban rutin,
-            kebutuhan harian, dan cicilan aktif terpenuhi secara terencana.
+            Dipakai untuk mendanai pos wajib, kebutuhan harian, dan cicilan
+            bulan ini.
           </p>
         </Card>
 
-        {/* 2. Kartu Pemasukan Tambahan / Freelance */}
-        <Card className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 space-y-3 shadow-xs">
+        {/* 2. Kartu Pemasukan Tambahan */}
+        <Card className="rounded-2xl bg-card p-4 sm:p-5 space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="flex size-10 items-center justify-center rounded-xl bg-success/10 text-success">
@@ -467,7 +467,7 @@ export function IncomeSection({
                   Penambah Uang Bebas
                 </span>
                 <h3 className="text-sm font-bold text-foreground tabular-nums">
-                  {`Freelance & Bonus: +${formatRupiah(totalExtra)}`}
+                  {`Pemasukan Tambahan: +${formatRupiah(totalExtra)}`}
                 </h3>
               </div>
             </div>
@@ -481,16 +481,15 @@ export function IncomeSection({
 
           {extraIncomes.length === 0 ? (
             <p className="text-xs text-muted-foreground py-1 leading-relaxed">
-              Belum ada pemasukan freelance pada siklus bulan ini. Setiap pemasukan
-              sampingan yang dicatat akan otomatis menambah kuota Uang Bebas /
-              Tabungan.
+              Belum ada pemasukan tambahan pada bulan ini. Setiap pemasukan di
+              luar gaji pokok otomatis menambah kuota Uang Bebas.
             </p>
           ) : (
             <div className="space-y-1.5 pt-1 max-h-36 overflow-y-auto pr-1">
               {extraIncomes.map((inc) => (
                 <div
                   key={inc.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-muted/20 px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-xl bg-muted/35 px-3 py-2 text-xs"
                 >
                   <div className="min-w-0">
                     <p className="font-semibold text-foreground truncate">
@@ -567,7 +566,7 @@ export function IncomeSection({
                 </div>
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Menghapus pemasukan ini akan mengurangi total pendapatan bulan ini dan otomatis menyesuaikan kuota buffer Uang Bebas / Tabungan.
+                Menghapus pemasukan ini akan mengurangi total pemasukan bulan ini dan menyesuaikan kuota Uang Bebas.
               </p>
             </div>
           )}
@@ -594,7 +593,7 @@ export function IncomeSection({
                   handleDeleteIncome(id, source, amount);
                 }
               }}
-              className="rounded-xl gap-1.5 font-semibold cursor-pointer shadow-xs"
+              className="rounded-xl gap-1.5 font-semibold cursor-pointer"
             >
               {deletingId === incomeToDelete?.id ? (
                 <Loader2 className="size-3.5 animate-spin" />
@@ -607,7 +606,7 @@ export function IncomeSection({
         </DialogContent>
       </Dialog>
 
-      {/* Modal Dialog Peringatan Shock Deficit (SC-06) */}
+      {/* Modal Dialog Peringatan Defisit Anggaran (SC-06) */}
       <Dialog
         open={Boolean(deficitWarning)}
         onOpenChange={(open) => !open && setDeficitWarning(null)}
@@ -617,7 +616,7 @@ export function IncomeSection({
             <div className="flex items-center gap-2 text-destructive">
               <AlertTriangle className="size-5 shrink-0" />
               <DialogTitle className="text-base font-bold text-foreground">
-                Peringatan Defisit Anggaran!
+                Peringatan Defisit Anggaran
               </DialogTitle>
             </div>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed mt-1">
@@ -677,14 +676,14 @@ export function IncomeSection({
                   handleDeleteIncome(id, source, amount, true);
                 }
               }}
-              className="rounded-xl gap-1.5 font-semibold cursor-pointer shadow-xs bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+              className="rounded-xl gap-1.5 font-semibold cursor-pointer"
             >
               {deletingId === deficitWarning?.id ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : (
                 <Trash2 className="size-3.5" />
               )}
-              <span>Tetap Hapus (Izinkan Defisit)</span>
+              <span>Tetap Hapus</span>
             </Button>
           </DialogFooter>
         </DialogContent>

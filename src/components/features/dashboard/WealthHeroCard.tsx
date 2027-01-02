@@ -32,6 +32,8 @@ export interface WealthHeroCardProps {
   vault: SavingsVaultSummary;
   /** Dataset time-series lengkap 4 timeframe untuk grafik */
   snapshotsByTimeframe: AllTimeframeSnapshots;
+  /** Sisa kas bulan aktif yang belum ditutup buku (Opsi B); hanya diisi bila > 0 */
+  openMonthRemainingCash?: number;
   /** Kelas styling tambahan */
   className?: string;
 }
@@ -39,6 +41,7 @@ export interface WealthHeroCardProps {
 export function WealthHeroCard({
   vault,
   snapshotsByTimeframe,
+  openMonthRemainingCash,
   className,
 }: WealthHeroCardProps) {
   const safetyMonthsFormatted = vault.safetyMonths.toLocaleString("id-ID", {
@@ -49,14 +52,14 @@ export function WealthHeroCard({
   return (
     <Card
       className={cn(
-        "w-full rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-xs relative overflow-hidden flex flex-col justify-between space-y-4 lg:min-h-120",
+        "w-full rounded-2xl bg-card p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between space-y-4 lg:min-h-120",
         className
       )}
     >
       {/* 1. Header Row: Label, Safety Months Badge & Action Link */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3.5 relative z-10">
         <div className="flex items-center gap-2.5">
-          <div className="size-8 rounded-xl bg-success/10 text-success border border-success/25 flex items-center justify-center shrink-0">
+          <div className="size-8 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
             <ShieldCheck className="size-4" />
           </div>
           <div>
@@ -77,12 +80,14 @@ export function WealthHeroCard({
               vault.safetyMonths >= 3
                 ? "border-success/30 bg-success/10 text-success"
                 : vault.safetyMonths > 0
-                ? "border-warning/30 bg-warning/10 text-warning"
+                ? "border-warning/40 bg-warning/15 text-foreground"
                 : "border-border/70 bg-muted/30 text-muted-foreground"
             )}
           >
             <ShieldCheck className="size-3" />
-            <span className="tabular-nums">{safetyMonthsFormatted} Bulan Aman</span>
+            <span className="tabular-nums">
+              Dana Darurat {safetyMonthsFormatted} Bln
+            </span>
           </Badge>
 
           <Button
@@ -101,39 +106,38 @@ export function WealthHeroCard({
 
       {/* 2. Headline Saldo & Sub-Vault Inset Chips */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 relative z-10">
-        <div className="space-y-0.5 md:shrink-0">
+        <div className="space-y-1 min-w-0 max-w-lg">
           <div className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground tabular-nums">
             {formatRupiah(vault.totalVaultBalance)}
           </div>
-          <p className="text-xs text-muted-foreground">
-            Total simpanan Anda saat ini.
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Dana terkumpul di Brankas, di luar kas belanja bulan berjalan.
           </p>
+          {openMonthRemainingCash !== undefined && openMonthRemainingCash > 0 && (
+            <p className="text-[11px] text-muted-foreground tabular-nums leading-relaxed">
+              Sisa kas bulan ini (+{formatRupiah(openMonthRemainingCash)}) masuk ke Tabungan Bebas saat Tutup Buku.
+            </p>
+          )}
         </div>
 
         {/* Sub-Vault Inset Chips (F-07) */}
         <div className="flex items-center gap-2 flex-wrap md:justify-end">
-          <div className="rounded-xl border border-border/70 bg-muted/20 px-3 py-1.5 flex items-center gap-2 text-xs">
+          <div className="rounded-xl bg-muted/35 px-3 py-2 flex items-center gap-2 text-xs">
             <Wallet className="size-3.5 text-primary shrink-0" />
             <div>
-              <span className="text-[10px] text-muted-foreground block font-medium">
+              <span className="text-[11px] text-muted-foreground block font-medium">
                 Tabungan Bebas
               </span>
               <span className="font-bold text-foreground tabular-nums">
                 {formatRupiah(vault.freeSavingsBalance)}
               </span>
             </div>
-            <Badge
-              variant="outline"
-              className="text-[9px] px-1 py-0 ml-1 border-primary/35 bg-card text-primary dark:text-chart-1"
-            >
-              Likuid
-            </Badge>
           </div>
 
-          <div className="rounded-xl border border-border/70 bg-muted/20 px-3 py-1.5 flex items-center gap-2 text-xs">
+          <div className="rounded-xl bg-muted/35 px-3 py-2 flex items-center gap-2 text-xs">
             <Lock className="size-3.5 text-warning shrink-0" />
             <div>
-              <span className="text-[10px] text-muted-foreground block font-medium">
+              <span className="text-[11px] text-muted-foreground block font-medium">
                 Dana Darurat
               </span>
               <span className="font-bold text-foreground tabular-nums">
@@ -142,28 +146,22 @@ export function WealthHeroCard({
             </div>
             <Badge
               variant="outline"
-              className="text-[9px] px-1 py-0 ml-1 border-warning/40 bg-warning/15 text-foreground tabular-nums"
+              className="text-[11px] px-1.5 py-0 ml-1 border-warning/40 bg-warning/15 text-foreground tabular-nums"
             >
               {vault.percentageOfTarget}% Target
             </Badge>
           </div>
 
-          <div className="rounded-xl border border-border/70 bg-muted/20 px-3 py-1.5 flex items-center gap-2 text-xs">
+          <div className="rounded-xl bg-muted/35 px-3 py-2 flex items-center gap-2 text-xs">
             <Target className="size-3.5 text-chart-2 shrink-0" />
             <div>
-              <span className="text-[10px] text-muted-foreground block font-medium">
+              <span className="text-[11px] text-muted-foreground block font-medium">
                 Dana Impian
               </span>
               <span className="font-bold text-foreground tabular-nums">
                 {formatRupiah(vault.wishlistSavingsBalance)}
               </span>
             </div>
-            <Badge
-              variant="outline"
-              className="text-[9px] px-1 py-0 ml-1 border-chart-2/35 bg-card text-chart-2"
-            >
-              Wishlist
-            </Badge>
           </div>
         </div>
       </div>

@@ -270,7 +270,7 @@ async function DashboardMonthContent({
 
   return (
     <DashboardMonthShell notice={monthFallbackNotice}>
-      <div className="space-y-8 animate-in fade-in-50 duration-200">
+      <div className="space-y-8">
         {/* 1. Header Ringkasan: Sapaan Personal & 2x2 Desktop Right Action Grid */}
         <DashboardOverviewHeader
           userId={userId}
@@ -297,6 +297,13 @@ async function DashboardMonthContent({
         <WealthHeroCard
           vault={activeVault}
           snapshotsByTimeframe={snapshotsData}
+          openMonthRemainingCash={
+            currentMonthDetail &&
+            !currentMonthDetail.isClosed &&
+            remainingCash > 0
+              ? remainingCash
+              : undefined
+          }
         />
 
         {/* 3. Tier 2: Full-Width Cashflow Cockpit Card */}

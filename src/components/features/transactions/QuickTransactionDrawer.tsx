@@ -2,10 +2,10 @@
 
 /**
  * ==============================================================================
- * Kenzo Treasury — Mobile Sub-Second Quick Add Drawer (<5 Detik) (Fase F8, R1, R6, R7)
+ * Kenzo Treasury - Quick Transaction Drawer (Fase F8, R1, R6, R7)
  * ==============================================================================
  *
- * Drawer/modal input pengeluaran harian kilat (<5 detik):
+ * Drawer/modal input pengeluaran harian cepat:
  * - Single-scroll sheet tanpa nested scroll container dan dengan sticky footer.
  * - Input nominal uang dengan auto-format titik ribuan (`tabular-nums`),
  *   keyboard angka ponsel (`inputMode="numeric"`), dan tombol `Semua Sisa (<nominal>)`.
@@ -517,27 +517,23 @@ export function QuickTransactionDrawer({
           <Button
             type="button"
             size="sm"
-            className="min-h-10 lg:h-9 lg:min-h-9 px-3.5 rounded-xl gap-1.5 font-medium shadow-xs"
+            className="min-h-10 lg:h-9 lg:min-h-9 px-3.5 rounded-xl gap-1.5 font-medium"
           >
             <Zap className="size-4" />
-            <span>+ Catat Pengeluaran</span>
+            <span>Catat Pengeluaran</span>
           </Button>
         )}
       </DrawerTrigger>
 
       <DrawerContent className="flex flex-col p-0 sm:max-w-lg sm:mx-auto">
-        {/* Saat keyboard HP terbuka, header dipadatkan (label kecil disembunyikan, judul
-            diperkecil) agar kolom isian dapat ruang lebih (permintaan Ken, uji HP 25 Des 2026). */}
+        {/* Saat keyboard HP terbuka, header dipadatkan (judul diperkecil, deskripsi
+            disembunyikan) agar kolom isian dapat ruang lebih (uji HP 25 Des 2026). */}
         <DrawerHeader className="px-6 pt-4 in-data-[keyboard=open]:pt-2 pb-2 text-left shrink-0 space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary in-data-[keyboard=open]:hidden">
-            <Zap className="size-3.5" />
-            <span>Sub-Second Quick Add</span>
-          </div>
           <DrawerTitle className="text-xl in-data-[keyboard=open]:text-base font-bold tracking-tight text-foreground">
             Catat Pengeluaran Harian
           </DrawerTitle>
           <DrawerDescription className="text-xs text-muted-foreground leading-relaxed in-data-[keyboard=open]:sr-only">
-            Masukkan nominal, pilih pos anggaran, dan simpan dalam hitungan detik.
+            Masukkan nominal, pilih pos anggaran, lalu simpan.
           </DrawerDescription>
         </DrawerHeader>
 
@@ -607,9 +603,9 @@ export function QuickTransactionDrawer({
                     onClick={() =>
                       form.setValue("amount", amt, { shouldValidate: true })
                     }
-                    className="rounded-lg border border-border/70 bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground tabular-nums transition-colors hover:bg-muted cursor-pointer active:scale-95"
+                    className="min-h-9 pointer-coarse:min-h-11 rounded-lg border border-border/70 bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground tabular-nums transition-[color,background-color,transform] duration-150 hover:bg-muted cursor-pointer active:scale-95 motion-reduce:active:scale-100"
                   >
-                    +{formatRupiah(amt, { prefix: false })}
+                    {formatRupiah(amt, { prefix: false })}
                   </button>
                 ))}
                 <button
@@ -623,10 +619,10 @@ export function QuickTransactionDrawer({
                     }
                   }}
                   className={cn(
-                    "rounded-lg border px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors",
+                    "min-h-9 pointer-coarse:min-h-11 rounded-lg border px-3 py-1.5 text-xs font-semibold tabular-nums transition-[color,background-color,transform] duration-150",
                     maxCategoryRemaining > 0
-                      ? "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15 cursor-pointer active:scale-95"
-                      : "border-border/50 bg-muted/20 text-muted-foreground/60 cursor-not-allowed"
+                      ? "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15 cursor-pointer active:scale-95 motion-reduce:active:scale-100"
+                      : "border-border/50 bg-muted/20 text-muted-foreground cursor-not-allowed opacity-60"
                   )}
                 >
                   {maxCategoryRemaining > 0
@@ -648,9 +644,9 @@ export function QuickTransactionDrawer({
                       type="button"
                       onClick={() => handleSelectCategory(cat)}
                       className={cn(
-                        "flex items-center justify-between gap-2.5 rounded-xl border p-3 text-left text-xs transition-all cursor-pointer",
+                        "flex items-center justify-between gap-2.5 rounded-xl border p-3 text-left text-xs transition-colors duration-150 cursor-pointer",
                         selected
-                          ? "border-primary bg-primary/10 text-foreground font-semibold shadow-2xs"
+                          ? "border-primary bg-primary/10 text-foreground font-semibold"
                           : "border-border/70 bg-card text-muted-foreground hover:text-foreground hover:bg-muted/30"
                       )}
                     >
@@ -776,7 +772,7 @@ export function QuickTransactionDrawer({
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="min-h-11 flex-2 rounded-xl text-xs font-semibold gap-1.5 cursor-pointer shadow-xs"
+              className="min-h-11 flex-2 rounded-xl text-xs font-semibold gap-1.5 cursor-pointer"
             >
               {isSubmitting ? (
                 <>

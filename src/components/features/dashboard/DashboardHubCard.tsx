@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Card } from "@/components/ui/card";
+import { touchHitAreaClassName } from "@/components/ui/button";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -18,23 +19,23 @@ import { cn } from "@/lib/utils";
 
 export interface DashboardHubCardProps {
   /**
-   * Ikon fitur (misal Lucide icon Sparkles, BarChart3, ShieldCheck).
+   * Ikon fitur (misal Lucide icon Target, BarChart3, ShieldCheck).
    */
   icon: React.ReactNode;
   /**
-   * Judul hub fitur (e.g. "Wishlist Barang Impian", "Analitik & Historis Kas").
+   * Judul kartu fitur (e.g. "Wishlist", "Analitik Kas").
    */
   title: string;
   /**
-   * Deskripsi penjelasan singkat mengenai peran hub.
+   * Deskripsi penjelasan singkat mengenai peran fitur.
    */
   description: string;
   /**
-   * URL tautan menuju halaman hub penuh (e.g. "/dashboard/wishlists").
+   * URL tautan menuju halaman penuh (e.g. "/dashboard/wishlists").
    */
   href: string;
   /**
-   * Label teks tombol tautan (e.g. "Buka Hub", "Lihat Tren").
+   * Label teks tombol tautan (e.g. "Buka Wishlist", "Buka Analitik").
    */
   linkText: string;
   /**
@@ -59,7 +60,7 @@ export function DashboardHubCard({
   return (
     <Card
       className={cn(
-        "brutal-card-interactive rounded-2xl bg-card p-5 flex flex-col justify-between space-y-4",
+        "rounded-2xl bg-card p-5 flex flex-col justify-between space-y-4",
         className
       )}
     >
@@ -71,7 +72,10 @@ export function DashboardHubCard({
           </div>
           <Link
             href={href}
-            className="text-xs font-semibold text-primary hover:underline flex items-center gap-0.5 shrink-0"
+            className={cn(
+              "relative text-xs font-semibold text-primary hover:underline flex items-center gap-0.5 shrink-0",
+              touchHitAreaClassName
+            )}
           >
             <span>{linkText}</span>
             <ArrowUpRight className="size-3.5" />

@@ -92,7 +92,7 @@ export function MonthSelector({
           variant="outline"
           size="sm"
           disabled={isSwitching}
-          className="h-9 px-3 gap-2 rounded-xl border-border/80 bg-background hover:bg-muted/50 font-medium text-xs shadow-2xs w-full justify-between"
+          className="h-9 px-3 gap-2 rounded-xl bg-background hover:bg-muted/50 font-medium text-xs w-full justify-between"
         >
           {isSwitching ? (
             <div className="flex items-center gap-1.5 min-w-0">
@@ -121,13 +121,10 @@ export function MonthSelector({
                   {selectedMonth.isClosed ? (
                     <>
                       <Lock className="size-2.5" />
-                      <span>Arsip</span>
+                      <span>Sudah Ditutup</span>
                     </>
                   ) : (
-                    <>
-                      <span className="size-1.5 rounded-full bg-success" />
-                      <span>Aktif</span>
-                    </>
+                    <span>Aktif</span>
                   )}
                 </span>
               )}
@@ -144,12 +141,12 @@ export function MonthSelector({
           width: "var(--radix-dropdown-menu-trigger-width)",
           minWidth: "var(--radix-dropdown-menu-trigger-width)",
         }}
-        className="w-(--radix-dropdown-menu-trigger-width) sm:w-90 min-w-(--radix-dropdown-menu-trigger-width) rounded-xl border-border/80 p-1.5 shadow-md"
+        className="w-(--radix-dropdown-menu-trigger-width) min-w-(--radix-dropdown-menu-trigger-width) rounded-xl border-border/80 p-1.5 shadow-md"
       >
         {activeMonths.length > 0 && (
           <>
             <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground px-2 py-1 uppercase tracking-wider">
-              Siklus Berjalan (Aktif)
+              Bulan Aktif
             </DropdownMenuLabel>
             {activeMonths.map((m) => {
               const isSelected = selectedMonth?.id === m.id;
@@ -160,7 +157,7 @@ export function MonthSelector({
                   className="flex items-center justify-between text-xs py-2 px-2.5 rounded-lg cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="size-2 rounded-full bg-success" />
+                    <Calendar className="size-3 text-success shrink-0" />
                     <div>
                       <p className="font-medium text-foreground">{m.name}</p>
                       {m.cycle && (
@@ -185,7 +182,7 @@ export function MonthSelector({
               <DropdownMenuSeparator className="my-1" />
             )}
             <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground px-2 py-1 uppercase tracking-wider">
-              Riwayat Arsip (Tutup Buku)
+              Riwayat Tutup Buku
             </DropdownMenuLabel>
             {archivedMonths.map((m) => {
               const isSelected = selectedMonth?.id === m.id;
@@ -215,7 +212,7 @@ export function MonthSelector({
 
         {months.length === 0 && (
           <div className="p-3 text-center text-xs text-muted-foreground">
-            Belum ada lembar kerja siklus bulan.
+            Belum ada siklus bulan.
           </div>
         )}
       </DropdownMenuContent>

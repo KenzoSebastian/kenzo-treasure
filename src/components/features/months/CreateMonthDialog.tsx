@@ -5,14 +5,20 @@
  * Kenzo Treasury — 1-Click Month Generator Dialog (CreateMonthDialog)
  * ==============================================================================
  *
- * Antarmuka modal untuk membuat siklus bulan baru (Zero-Based Budgeting).
+ * Antarmuka modal untuk membuat siklus bulan baru.
  * Mewarisi `defaultBaseSalary` pengguna dari database dan menavigasikan ke
  * siklus bulan baru menggunakan `startMonthSwitch` (`MonthNavigationContext`).
  */
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Loader2, Sparkles, AlertCircle, CheckCircle2 } from "lucide-react";
+import {
+  Plus,
+  Loader2,
+  CalendarPlus,
+  AlertCircle,
+  CheckCircle2,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -185,7 +191,7 @@ export function CreateMonthDialog({
           }),
         success: (data) => ({
           type: "success",
-          title: "Siklus bulan berhasil dibuat!",
+          title: "Bulan baru dibuat",
           description: `${data.name} aktif dengan ${data.categoriesCreated} pos anggaran.`,
         }),
         failure: (failed) =>
@@ -233,7 +239,7 @@ export function CreateMonthDialog({
         {trigger || (
           <Button
             size="sm"
-            className="h-9 px-3.5 gap-1.5 font-medium rounded-xl shadow-xs"
+            className="h-9 px-3.5 gap-1.5 font-medium rounded-xl"
           >
             <Plus className="size-4" />
             <span>Buat Bulan Baru</span>
@@ -244,36 +250,36 @@ export function CreateMonthDialog({
       <DialogContent className="sm:max-w-md max-h-[90dvh]">
         <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14 space-y-1">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            <Sparkles className="size-3.5 text-foreground/80" />
+            <CalendarPlus className="size-3.5 text-foreground/80" />
             <span>Siklus Bulanan</span>
           </div>
           <DialogTitle className="text-xl font-bold tracking-tight text-foreground">
-            Buat Lembar Bulan Baru
+            Buat Bulan Baru
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
             {latestMonth
               ? "Menyalin pos anggaran dan cicilan aktif dari bulan sebelumnya."
               : templateCount > 0
-              ? `Membuat Bulan 1 dari ${templateCount} template pos anggaran Anda.`
-              : "Buat lembar anggaran baru untuk bulan ini."}
+              ? `Membuat bulan pertama dari ${templateCount} pos anggaran rutin Anda.`
+              : "Buat catatan anggaran untuk bulan ini."}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 w-full m-0 p-0">
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
             {unclosedWarning && (
-              <div className="rounded-xl border border-warning/30 bg-warning/10 p-3.5 space-y-2.5">
-                <div className="flex items-start gap-2 text-xs text-warning">
+              <div className="rounded-xl border border-warning/40 bg-warning/15 p-3.5 space-y-3">
+                <div className="flex items-start gap-2 text-xs text-foreground">
                   <AlertCircle className="size-4 shrink-0 text-warning mt-0.5" />
                   <span className="leading-relaxed">{unclosedWarning}</span>
                 </div>
-                <div className="flex items-center justify-end gap-2 pt-1">
+                <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={() => setUnclosedWarning(null)}
-                    className="rounded-lg h-7 px-2.5 text-[11px] cursor-pointer"
+                    className="rounded-lg h-9 px-3 text-xs cursor-pointer"
                   >
                     Batal
                   </Button>
@@ -282,9 +288,9 @@ export function CreateMonthDialog({
                     size="sm"
                     disabled={isPending}
                     onClick={() => executeCreateMonth(true)}
-                    className="rounded-lg h-7 px-2.5 text-[11px] font-semibold bg-warning hover:bg-warning/90 text-warning-foreground cursor-pointer shadow-xs"
+                    className="rounded-lg h-9 px-3 text-xs font-semibold bg-warning hover:bg-warning/90 text-warning-foreground cursor-pointer"
                   >
-                    Tetap Buat (Lompati Tutup Buku)
+                    Tetap Buat
                   </Button>
                 </div>
               </div>
@@ -426,10 +432,10 @@ export function CreateMonthDialog({
               </p>
             </div>
 
-            {/* 4. Swiss Infobox: Penegasan Invarian Otomasi */}
-            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-warning/10 border border-warning/20 text-warning">
+            {/* 4. Infobox Cicilan Lunas */}
+            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-warning/15 border border-warning/40 text-foreground">
               <AlertCircle className="size-4 shrink-0 mt-0.5 text-warning" />
-              <div className="text-[11px] leading-relaxed">
+              <div className="text-xs leading-relaxed">
                 <strong>Cicilan Lunas:</strong> Cicilan yang sudah{" "}
                 <span className="inline-flex items-center gap-0.5 font-semibold">
                   <CheckCircle2 className="size-3 inline shrink-0" />
@@ -455,7 +461,7 @@ export function CreateMonthDialog({
               type="submit"
               size="sm"
               disabled={isPending || baseSalary <= 0 || isBeforeLatestMonth || Boolean(startDateError)}
-              className="h-9 px-4 rounded-xl gap-1.5 font-medium cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-9 px-4 rounded-xl gap-1.5 font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isPending ? (
                 <>
@@ -465,7 +471,7 @@ export function CreateMonthDialog({
               ) : (
                 <>
                   <Plus className="size-4" />
-                  <span>Generate Bulan</span>
+                  <span>Buat Bulan</span>
                 </>
               )}
             </Button>

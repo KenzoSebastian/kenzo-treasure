@@ -11,7 +11,7 @@
  * - Ikon semantik Lucide (`AppCategoryIcon`) & nama pos
  * - Target Alokasi, Realisasi Terpakai, dan Sisa Budget (`tabular-nums`)
  * - Progress bar pemakaian dengan warna semantik & badge status (`Aman`,
- *   `Mendekati Limit >80%`, `Overbudget`)
+ *   `Mendekati Batas`, `Lewat Batas`)
  * - Edit cepat Target Alokasi (`updateCategoryTarget`) secara inline
  * - Hapus Pos Anggaran (`deleteCategory`) dengan proteksi cashflow (Hentikan
  *   Mulai Bulan Depan atau Hapus Permanen & Pindahkan Transaksi)
@@ -171,7 +171,7 @@ export function BudgetCategoryCard({
   // "Overbudget"/"Waspada" sehingga tidak pernah cocok, lalu bocor ke badge sebagai teks
   // Inggris berwarna hijau.
   if (isOverbudget) {
-    statusLabel = "Overbudget";
+    statusLabel = "Lewat Batas";
     badgeClassName =
       "bg-destructive/10 text-destructive border-destructive/25";
     barClassName = "bg-destructive";
@@ -181,9 +181,9 @@ export function BudgetCategoryCard({
       "bg-success/10 text-success border-success/25";
     barClassName = "bg-success";
   } else if (isWarning) {
-    statusLabel = `Mendekati Limit >${BUDGET_WARNING_PERCENT}%`;
+    statusLabel = "Mendekati Batas";
     badgeClassName =
-      "bg-warning/10 text-warning border-warning/25";
+      "bg-warning/15 text-foreground border-warning/40";
     barClassName = "bg-warning";
   }
 
@@ -193,14 +193,14 @@ export function BudgetCategoryCard({
 
     if (category.liabilityId) {
       setTargetError(
-        "Pos cicilan terikat kontrak utang. Kelola nominal melalui Tracking Cicilan di bawah."
+        "Pos cicilan terikat pada data cicilan. Ubah nominalnya di bagian Cicilan & Utang."
       );
       return;
     }
 
     if (category.group === "uang_bebas_tabungan") {
       setTargetError(
-        "Target Uang Bebas / Tabungan diatur otomatis sebagai penyeimbang anggaran Zero-Based Budgeting."
+        "Target Uang Bebas / Tabungan dihitung otomatis dari sisa pemasukan setelah pos lain dialokasikan."
       );
       return;
     }
@@ -282,9 +282,10 @@ export function BudgetCategoryCard({
 
   return (
     <Card
+      data-state={isOverbudget ? "overbudget" : undefined}
       className={cn(
-        "brutal-card-interactive rounded-xl bg-card p-4 space-y-3.5",
-        isOverbudget && "border-destructive/40 bg-destructive/5"
+        "rounded-xl bg-card p-4 space-y-3.5",
+        isOverbudget && "bg-destructive/5"
       )}
     >
       {/* Baris Header: Ikon, Nama Pos, Target & Status Badge */}
@@ -349,12 +350,12 @@ export function BudgetCategoryCard({
                     <DialogContent className="sm:max-w-md max-h-[90dvh]">
                       <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
                         <DialogTitle className="text-base font-bold text-foreground">
-                          Kelola Penghapusan Pos &ldquo;{category.name}&rdquo;
+                          Hapus Pos &ldquo;{category.name}&rdquo;
                         </DialogTitle>
                         <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
                           {txList.length === 0
                             ? `Pos ini belum memiliki catatan pengeluaran di bulan berjalan. Target alokasi ${formatRupiah(category.target)} akan dikembalikan ke pos Uang Bebas / Tabungan.`
-                            : `Pos ini memiliki ${txList.length} transaksi senilai ${formatRupiah(category.spent)}. Pilih cara penanganan agar arus kas tetap akurat:`}
+                            : `Pos ini memiliki ${txList.length} transaksi senilai ${formatRupiah(category.spent)}. Pilih cara penanganan transaksi sebelum melanjutkan.`}
                         </DialogDescription>
                       </DialogHeader>
 
@@ -375,7 +376,7 @@ export function BudgetCategoryCard({
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs font-semibold text-foreground">
-                                  Hentikan Mulai Bulan Depan (Direkomendasikan)
+                                  Hentikan Mulai Bulan Depan
                                 </span>
                                 <Badge
                                   variant="outline"
@@ -424,7 +425,7 @@ export function BudgetCategoryCard({
                                   onChange={(e) =>
                                     setReassignTargetId(e.target.value)
                                   }
-                                  className="flex h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                  className="brutal-input flex h-10 w-full rounded-xl bg-background px-3 py-2 text-xs max-md:text-base pointer-coarse:text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
                                   {reassignOptions.map((opt) => (
                                     <option key={opt.id} value={opt.id}>
@@ -472,7 +473,7 @@ export function BudgetCategoryCard({
                               !reassignTargetId)
                           }
                           onClick={handleDeleteCategory}
-                          className="rounded-xl gap-1.5 cursor-pointer font-semibold shadow-xs"
+                          className="rounded-xl gap-1.5 cursor-pointer font-semibold"
                         >
                           {isSaving ? (
                             <Loader2 className="size-3.5 animate-spin" />
@@ -563,12 +564,12 @@ export function BudgetCategoryCard({
         </Badge>
       </div>
 
-      {/* Ringkasan Realisasi Terpakai vs Sisa Budget */}
+      {/* Ringkasan Terpakai vs Sisa */}
       <div className="space-y-2 pt-2 border-t border-border/40">
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div>
             <span className="text-[10px] text-muted-foreground block">
-              Realisasi Terpakai
+              Terpakai
             </span>
             <span className="font-semibold text-foreground tabular-nums">
               {formatRupiah(category.spent)}
@@ -576,7 +577,7 @@ export function BudgetCategoryCard({
           </div>
           <div className="text-right">
             <span className="text-[10px] text-muted-foreground block">
-              Sisa Budget
+              Sisa
             </span>
             <span
               className={cn(
@@ -598,7 +599,7 @@ export function BudgetCategoryCard({
           <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
             <div
               className={cn(
-                "h-full rounded-full transition-all duration-300 motion-reduce:transition-none",
+                "h-full rounded-full transition-[width] duration-200 motion-reduce:transition-none",
                 barClassName
               )}
               style={{ width: `${Math.min(usageRatio, 100)}%` }}
@@ -726,7 +727,7 @@ export function BudgetCategoryDetailsPanel({
         </div>
         <div className="flex flex-col gap-0.5 text-right">
           <span className="text-[10px] text-muted-foreground">
-            {isOverbudget ? "Overbudget" : "Sisa"}
+            {isOverbudget ? "Lewat Batas" : "Sisa"}
           </span>
           <span
             className={cn(

@@ -167,11 +167,10 @@ export function BudgetCategoryList({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold tracking-tight text-foreground tabular-nums">
-            {categories.length} Pos Anggaran & Alokasi Bulan Ini
+            Pos Anggaran ({categories.length})
           </h2>
           <p className="text-xs text-muted-foreground tabular-nums">
-            Alokasi pos terencana dari pemasukan {formatRupiah(salaryBase)} untuk
-            mencegah kebocoran kas.
+            Alokasi dari total pemasukan {formatRupiah(salaryBase)} bulan ini.
           </p>
         </div>
 
@@ -196,10 +195,10 @@ export function BudgetCategoryList({
               <DialogContent className="sm:max-w-md max-h-[90dvh]">
                 <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
                   <DialogTitle className="text-base font-bold text-foreground">
-                    Tambah Pos Anggaran Kustom
+                    Tambah Pos Anggaran
                   </DialogTitle>
                   <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-                    Buat pos pengeluaran tambahan khusus untuk siklus bulan ini.
+                    Tambahkan pos pengeluaran untuk bulan ini.
                   </DialogDescription>
                 </DialogHeader>
 
@@ -291,7 +290,7 @@ export function BudgetCategoryList({
                       type="submit"
                       size="sm"
                       disabled={isPending}
-                      className="rounded-xl gap-1.5 cursor-pointer font-semibold shadow-xs"
+                      className="rounded-xl gap-1.5 cursor-pointer font-semibold"
                     >
                       {isPending ? (
                         <Loader2 className="size-3.5 animate-spin" />

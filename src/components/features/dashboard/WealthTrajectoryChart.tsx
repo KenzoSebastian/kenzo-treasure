@@ -68,6 +68,21 @@ export function WealthTrajectoryChart({
   const [hoveredValue, setHoveredValue] = React.useState<number | null>(null);
   const [hoveredPoint, setHoveredPoint] =
     React.useState<WealthSnapshotPoint | null>(null);
+  const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(false);
+
+  React.useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return;
+    }
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => setPrefersReducedMotion(mediaQuery.matches);
+    updatePreference();
+    mediaQuery.addEventListener("change", updatePreference);
+    return () => mediaQuery.removeEventListener("change", updatePreference);
+  }, []);
 
   const activeData = React.useMemo(() => {
     return snapshotsByTimeframe[timeframe] || [];
@@ -150,8 +165,8 @@ export function WealthTrajectoryChart({
       value: "daily" as const,
       label: (
         <span className="tabular-nums">
-          <span className="hidden sm:inline">Harian (30D)</span>
-          <span className="inline sm:hidden">30D</span>
+          <span className="hidden sm:inline">30 Hari</span>
+          <span className="inline sm:hidden">30H</span>
         </span>
       ),
     },
@@ -159,8 +174,8 @@ export function WealthTrajectoryChart({
       value: "weekly" as const,
       label: (
         <span className="tabular-nums">
-          <span className="hidden sm:inline">Mingguan (12W)</span>
-          <span className="inline sm:hidden">12W</span>
+          <span className="hidden sm:inline">12 Minggu</span>
+          <span className="inline sm:hidden">12Mgg</span>
         </span>
       ),
     },
@@ -168,8 +183,8 @@ export function WealthTrajectoryChart({
       value: "monthly" as const,
       label: (
         <span className="tabular-nums">
-          <span className="hidden sm:inline">Bulanan (12M)</span>
-          <span className="inline sm:hidden">12M</span>
+          <span className="hidden sm:inline">12 Bulan</span>
+          <span className="inline sm:hidden">12Bln</span>
         </span>
       ),
     },
@@ -180,8 +195,8 @@ export function WealthTrajectoryChart({
       value: "yearly" as const,
       label: (
         <span className="tabular-nums">
-          <span className="hidden sm:inline">Tahunan (3Y)</span>
-          <span className="inline sm:hidden">3Y</span>
+          <span className="hidden sm:inline">3 Tahun</span>
+          <span className="inline sm:hidden">3Thn</span>
         </span>
       ),
     },
@@ -274,13 +289,7 @@ export function WealthTrajectoryChart({
         ) : (
           <span className="text-[11px] text-muted-foreground flex items-center gap-1.5">
             <Layers className="size-3 text-muted-foreground/80" />
-            <span>Arahkan kursor atau sentuh grafik untuk melihat riwayat nominal saldo</span>
-          </span>
-        )}
-
-        {hoveredValue !== null && (
-          <span className="hidden sm:inline text-[11px] font-semibold text-primary tabular-nums">
-            Sumbu Y: {formatRupiah(hoveredValue)}
+            <span>Sentuh atau arahkan kursor ke grafik untuk detail saldo.</span>
           </span>
         )}
       </div>
@@ -380,6 +389,8 @@ export function WealthTrajectoryChart({
                 strokeWidth={2.5}
                 fillOpacity={1}
                 fill="url(#wealthGradient)"
+                isAnimationActive={!prefersReducedMotion}
+                animationDuration={200}
                 activeDot={{
                   r: 5,
                   fill: "var(--chart-1)",
@@ -447,6 +458,8 @@ export function WealthTrajectoryChart({
                 fill="var(--chart-1)"
                 radius={[4, 4, 0, 0]}
                 maxBarSize={32}
+                isAnimationActive={!prefersReducedMotion}
+                animationDuration={200}
               />
             </BarChart>
           )}
@@ -467,7 +480,7 @@ export function WealthChartCustomTooltip({ active, payload }: ChartTooltipProps)
   if (!data) return null;
 
   return (
-    <div className="rounded-xl border border-border/80 bg-popover/95 p-3 shadow-md backdrop-blur-md text-xs space-y-1.5 min-w-55">
+    <div className="rounded-xl border border-border bg-popover p-3 shadow-md text-xs space-y-1.5 min-w-55">
       <div className="flex items-center justify-between gap-4 border-b border-border/60 pb-1">
         <span className="font-semibold text-foreground">{data.label}</span>
         <span className="text-[10px] text-muted-foreground tabular-nums">{data.date}</span>

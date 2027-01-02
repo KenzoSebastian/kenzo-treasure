@@ -85,7 +85,7 @@ export function TransactionSubList({
       success: (_, actionToast) => ({
         type: "message",
         title: `Transaksi "${label}" dihapus`,
-        description: `${formatRupiah(item.amount)} • Klik Undo dalam 5 detik untuk membatalkan.`,
+        description: `${formatRupiah(item.amount)} • Bisa dibatalkan dalam 5 detik.`,
         duration: 5000,
         isUndo: true,
         action: buildUndoAction(item, actionToast),
@@ -109,7 +109,7 @@ export function TransactionSubList({
     actionToast: ActionToast
   ): ToastAction {
     return {
-      label: "Batalkan (Undo)",
+      label: "Batalkan",
       onClick: async () => {
         // Pulihkan secara instan di layar
         setItems((prev) => [item, ...prev]);
@@ -119,7 +119,7 @@ export function TransactionSubList({
           run: () => restoreTransaction(item.id),
           success: () => ({
             type: "success",
-            title: "Transaksi berhasil dipulihkan!",
+            title: "Transaksi dipulihkan",
             icon: <RotateCcw className="size-4" />,
           }),
           failure: (failed) => ({
@@ -246,7 +246,7 @@ export function TransactionSubList({
                 </div>
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Realisasi terpakai pada pos ini akan berkurang otomatis. Anda tetap dapat membatalkan aksi ini melalui notifikasi Toast Undo (5 detik).
+                Total terpakai pada pos ini akan berkurang otomatis. Bisa dibatalkan dalam 5 detik.
               </p>
             </div>
           )}
@@ -275,7 +275,7 @@ export function TransactionSubList({
                   void handleSoftDelete(target);
                 }
               }}
-              className="rounded-xl gap-1.5 font-semibold cursor-pointer shadow-xs"
+              className="rounded-xl gap-1.5 font-semibold cursor-pointer"
             >
               <Trash2 className="size-3.5" />
               <span>Hapus Transaksi</span>
