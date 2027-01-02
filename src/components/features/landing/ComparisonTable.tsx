@@ -13,8 +13,8 @@ interface ComparisonRow {
 
 const ROWS: ComparisonRow[] = [
   {
-    feature: "Input nominal langsung aktif",
-    kenzo: "Formulir dari bawah layar, papan angka langsung fokus",
+    feature: "Formulir pencatatan di ponsel",
+    kenzo: "Laci bawah satu tangan, pintasan nominal, dan papan angka khusus",
     kenzoOk: true,
     apps: "Umumnya melewati beberapa menu dan kolom tambahan",
     appsOk: "warn",

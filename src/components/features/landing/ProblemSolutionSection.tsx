@@ -31,7 +31,7 @@ const APPROACHES = [
   },
   {
     title: "Catat pengeluaran dalam 3 langkah",
-    desc: "Formulir terbuka dari bawah layar dengan papan angka langsung aktif, plus tombol Batal 5 detik setelah simpan.",
+    desc: "Formulir terbuka dari bawah layar dengan pintasan nominal dan papan angka khusus, plus tombol Batal 5 detik setelah simpan.",
   },
   {
     title: "Pemasukan tambahan langsung masuk Uang Bebas",

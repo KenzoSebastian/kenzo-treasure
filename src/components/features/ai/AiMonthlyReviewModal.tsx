@@ -475,7 +475,7 @@ export function AiMonthlyReviewModal({
                 </div>
 
                 {/* Pos Lewat Batas */}
-                <div className="rounded-xl bg-warning/15 p-3.5 space-y-1.5">
+                <div className="rounded-xl border border-warning/40 bg-card p-3.5 space-y-1.5">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
                     <AlertTriangle className="size-3.5 text-warning shrink-0" />
                     <span>Pos Lewat Batas</span>

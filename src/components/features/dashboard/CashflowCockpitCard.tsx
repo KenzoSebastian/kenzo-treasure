@@ -25,6 +25,8 @@ import {
 import { cn } from "@/lib/utils";
 
 export interface CashflowCockpitCardProps {
+  /** Apakah sudah ada siklus bulan aktif/terpilih */
+  hasMonth?: boolean;
   /** Nama bulan siklus (misal: "November 2026") */
   monthName?: string;
   /** Status tutup buku siklus */
@@ -46,6 +48,7 @@ export interface CashflowCockpitCardProps {
 }
 
 export function CashflowCockpitCard({
+  hasMonth = true,
   monthName,
   isClosed = false,
   totalIncome,
@@ -70,7 +73,14 @@ export function CashflowCockpitCard({
   let statusAdvice =
     `Pengeluaran masih di bawah ${BUDGET_WARNING_PERCENT}% pemasukan bulan ini.`;
 
-  if (healthStatus === "overbudget") {
+  if (!hasMonth) {
+    statusBadgeLabel = "Belum Dimulai";
+    statusBadgeColor =
+      "bg-muted text-muted-foreground border-border";
+    statusBarColor = "bg-muted";
+    statusAdvice =
+      "Buat siklus bulan pertama untuk mulai memantau arus kas bulanan.";
+  } else if (healthStatus === "overbudget") {
     statusBadgeLabel = "Defisit";
     statusBadgeColor =
       "bg-destructive/10 text-destructive border-destructive/30";
@@ -107,7 +117,11 @@ export function CashflowCockpitCard({
                 Arus Kas {monthName ?? "Bulan Ini"}
               </span>
               <span className="text-xs text-muted-foreground">
-                {isClosed ? "Siklus Ditutup" : "Siklus Aktif"}
+                {!hasMonth
+                  ? "Belum Ada Siklus"
+                  : isClosed
+                    ? "Sudah Ditutup"
+                    : "Aktif"}
               </span>
             </div>
           </div>
@@ -141,11 +155,13 @@ export function CashflowCockpitCard({
             {remainingCash > 0 ? `+${formatRupiah(remainingCash)}` : formatRupiah(remainingCash)}
           </div>
           <p className="text-[11px] text-muted-foreground leading-relaxed">
-            {remainingCash < 0
-              ? "Belanja bulan ini melebihi pemasukan."
-              : isClosed
-                ? "Sisa akhir siklus yang tercatat pada bulan ini."
-                : "Pemasukan dikurangi belanja bulan ini (belum dipindah ke Brankas; sisa akhir masuk saat Tutup Buku)."}
+            {!hasMonth
+              ? "Belum ada siklus bulan yang tercatat."
+              : remainingCash < 0
+                ? "Belanja bulan ini melebihi pemasukan."
+                : isClosed
+                  ? "Sisa akhir siklus yang tercatat pada bulan ini."
+                  : "Pemasukan dikurangi belanja bulan ini (belum dipindah ke Brankas; sisa akhir masuk saat Tutup Buku)."}
           </p>
         </div>
 

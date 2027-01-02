@@ -193,7 +193,7 @@ export function AppHeader({ user }: AppHeaderProps) {
               )}
               aria-label="Menu akun pengguna"
             >
-              <div className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary border border-primary/20">
+              <div className="flex size-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                 {initial}
               </div>
               <span className="hidden sm:inline-block max-w-27.5 truncate text-xs font-medium">

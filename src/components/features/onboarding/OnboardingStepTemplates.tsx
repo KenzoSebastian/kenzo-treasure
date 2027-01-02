@@ -133,6 +133,7 @@ export function OnboardingStepTemplates({
                     <Input
                       id={`onboard-tpl-name-${tpl.id}`}
                       type="text"
+                      maxLength={50}
                       aria-label={`Nama pos anggaran ${index + 1}`}
                       placeholder="Nama pos anggaran (misal: Kebutuhan Pokok)"
                       value={tpl.name}

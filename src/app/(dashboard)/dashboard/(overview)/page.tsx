@@ -171,7 +171,11 @@ async function DashboardMonthContent({
   // Selisih bertanda dari `calculateNetCashflow` (lewat query); defisit tampil minus.
   const remainingCash = currentMonthDetail ? currentMonthDetail.netCashflow : 0;
   const usageRatio =
-    salaryBase > 0 ? Math.round((totalSpent / salaryBase) * 100) : 0;
+    salaryBase > 0
+      ? Math.round((totalSpent / salaryBase) * 100)
+      : totalSpent > 0
+        ? 100
+        : 0;
 
   const baseSalary =
     currentMonthDetail?.incomes?.find((inc) => inc.isBaseSalary)?.amount ?? 0;
@@ -308,6 +312,7 @@ async function DashboardMonthContent({
 
         {/* 3. Tier 2: Full-Width Cashflow Cockpit Card */}
         <CashflowCockpitCard
+          hasMonth={Boolean(currentMonthDetail)}
           monthName={currentMonthDetail?.name}
           isClosed={currentMonthDetail?.isClosed}
           totalIncome={salaryBase}

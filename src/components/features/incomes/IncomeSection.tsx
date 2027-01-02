@@ -85,6 +85,7 @@ export function IncomeSection({
   const [fieldErrors, setFieldErrors] = React.useState<{
     source?: string;
     amount?: string;
+    date?: string;
   }>({});
   const [isPending, startTransition] = React.useTransition();
   const requestIdKeeperRef = React.useRef(createRequestIdKeeper());
@@ -178,9 +179,17 @@ export function IncomeSection({
         });
 
         if (!res.success) {
+          const hasSpecificFieldError = Boolean(
+            res.fieldErrors?.source?.[0] ||
+              res.fieldErrors?.amount?.[0] ||
+              res.fieldErrors?.date?.[0]
+          );
           setFieldErrors({
-            source: res.fieldErrors?.source?.[0] ?? res.error,
+            source:
+              res.fieldErrors?.source?.[0] ??
+              (hasSpecificFieldError ? undefined : res.error),
             amount: res.fieldErrors?.amount?.[0],
+            date: res.fieldErrors?.date?.[0],
           });
           return;
         }
@@ -254,7 +263,17 @@ export function IncomeSection({
         </div>
 
         {monthId && !isClosed && (
-          <Dialog open={openModal} onOpenChange={setOpenModal}>
+          <Dialog
+            open={openModal}
+            onOpenChange={(next) => {
+              setOpenModal(next);
+              if (!next) {
+                setSource("");
+                setAmountRaw("");
+                setFieldErrors({});
+              }
+            }}
+          >
             <DialogTrigger asChild>
               <Button
                 variant="outline"
@@ -302,6 +321,7 @@ export function IncomeSection({
                     <Input
                       id="income-source"
                       placeholder="Contoh: Proyek Freelance / Komisi"
+                      aria-invalid={Boolean(fieldErrors.source) || undefined}
                       value={source}
                       onChange={(e) => {
                         setSource(e.target.value);
@@ -347,6 +367,7 @@ export function IncomeSection({
                         id="income-amount"
                         type="text"
                         inputMode="numeric"
+                        aria-invalid={Boolean(fieldErrors.amount) || undefined}
                         placeholder="250.000"
                         value={
                           parseRupiah(amountRaw) > 0
@@ -376,7 +397,11 @@ export function IncomeSection({
                       <DatePicker
                         id="income-date"
                         value={date}
-                        onChange={setDate}
+                        onChange={(nextDate) => {
+                          setDate(nextDate);
+                          setFieldErrors((prev) => ({ ...prev, date: undefined }));
+                        }}
+                        invalid={Boolean(fieldErrors.date)}
                         isDateAllowed={
                           cycle && ((d) => isDateWithinMonthCycle(d, cycle))
                         }
@@ -389,6 +414,11 @@ export function IncomeSection({
                         }
                         className="h-10 text-xs"
                       />
+                      {fieldErrors.date && (
+                        <p className="text-xs font-medium text-destructive">
+                          {fieldErrors.date}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -427,12 +457,12 @@ export function IncomeSection({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* 1. Kartu Gaji Pokok */}
         <Card className="rounded-2xl bg-card p-4 sm:p-5 space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <Briefcase className="size-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Pemasukan Utama Rutin
                 </span>
@@ -457,12 +487,12 @@ export function IncomeSection({
 
         {/* 2. Kartu Pemasukan Tambahan */}
         <Card className="rounded-2xl bg-card p-4 sm:p-5 space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-success/10 text-success">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success/10 text-success">
                 <ArrowUpRight className="size-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Penambah Uang Bebas
                 </span>

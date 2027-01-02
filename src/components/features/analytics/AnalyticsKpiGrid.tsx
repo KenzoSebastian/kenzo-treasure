@@ -60,10 +60,12 @@ export function AnalyticsKpiGrid({
         </p>
       </Card>
 
-      {/* 2. Surplus Bersih Tahunan */}
+      {/* 2. Surplus / Defisit Bersih Tahunan */}
       <Card className="rounded-2xl bg-card p-4 sm:p-5 space-y-2">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span className="font-medium">Surplus Bersih ({selectedYear})</span>
+          <span className="font-medium">
+            {isSurplus ? "Surplus Bersih" : "Defisit Bersih"} ({selectedYear})
+          </span>
           <div
             className={cn(
               "size-7 rounded-lg flex items-center justify-center shrink-0",
@@ -77,7 +79,7 @@ export function AnalyticsKpiGrid({
         </div>
         <div
           className={cn(
-            "text-2xl font-extrabold tracking-tight tabular-nums",
+            "text-xl xl:text-2xl font-extrabold tracking-tight tabular-nums wrap-break-word",
             isSurplus ? "text-success" : "text-destructive"
           )}
         >
@@ -109,7 +111,7 @@ export function AnalyticsKpiGrid({
             <Flame className="size-3.5" />
           </div>
         </div>
-        <div className="text-2xl font-extrabold tracking-tight text-foreground tabular-nums">
+        <div className="text-xl xl:text-2xl font-extrabold tracking-tight text-foreground tabular-nums wrap-break-word">
           {formatRupiah(avgMonthlyExpense)}
         </div>
         <p className="text-[11px] text-muted-foreground">
@@ -127,7 +129,10 @@ export function AnalyticsKpiGrid({
         </div>
         {topCategory && topCategory.amount > 0 ? (
           <>
-            <div className="text-xl font-extrabold tracking-tight text-foreground truncate">
+            <div
+              title={topCategory.categoryName}
+              className="text-xl font-extrabold tracking-tight text-foreground truncate"
+            >
               {topCategory.categoryName}
             </div>
             <p className="text-[11px] text-muted-foreground tabular-nums">

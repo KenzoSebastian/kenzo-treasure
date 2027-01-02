@@ -11,8 +11,8 @@ const MECHANISMS = [
   {
     icon: ListChecks,
     label: "Catat 3 Langkah",
-    title: "Papan Angka Langsung Aktif",
-    desc: "Ketik nominal, pilih pos belanja, lalu simpan. Tombol Batal muncul 5 detik jika salah ketik.",
+    title: "Dari Bawah Layar HP",
+    desc: "Pilih pintasan atau ketik nominal di papan angka, pilih pos belanja, lalu simpan. Tombol Batal muncul 5 detik.",
   },
   {
     icon: Shield,

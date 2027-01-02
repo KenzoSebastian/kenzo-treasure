@@ -101,7 +101,7 @@ export function MobileBottomNav() {
               ref={registerItem(item.href)}
               href={item.href}
               className={cn(
-                "relative z-10 flex flex-1 flex-col items-center justify-center min-h-12 min-w-12 py-1 px-1 rounded-xl transition-[transform,color] duration-150 select-none motion-reduce:active:scale-100",
+                "relative z-10 flex flex-1 flex-col items-center justify-center min-h-12 min-w-12 py-1 px-1 rounded-xl transition-[transform,scale,color] duration-150 select-none motion-reduce:active:scale-100",
                 active
                   ? "text-foreground font-semibold"
                   : "text-muted-foreground hover:text-foreground active:scale-95"

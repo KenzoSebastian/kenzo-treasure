@@ -22,8 +22,8 @@ const MOBILE_STEPS = [
   },
   {
     num: "2",
-    title: "Papan angka langsung aktif",
-    desc: "Kolom nominal langsung fokus membuka papan ketik angka tanpa perlu beralih dari keyboard huruf.",
+    title: "Pilihan nominal cepat & papan angka",
+    desc: "Ketuk pintasan nominal atau ketik jumlah lewat papan angka ponsel tanpa berpindah dari keyboard huruf.",
   },
   {
     num: "3",
@@ -48,8 +48,8 @@ export function MobileShowcase() {
             </h2>
 
             <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Buka formulir dari bawah layar, ketik nominal dengan papan angka yang
-              langsung aktif, pilih pos, lalu simpan.
+              Buka formulir dari bawah layar, pilih atau ketik nominal belanja, tentukan pos, lalu
+              simpan.
             </p>
 
             <div className="space-y-4 pt-2">

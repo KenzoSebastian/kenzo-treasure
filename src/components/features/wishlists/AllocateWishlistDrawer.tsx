@@ -97,10 +97,17 @@ export function AllocateWishlistDrawer({
 
   const fireCelebrationConfetti = () => {
     try {
+      if (
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      ) {
+        return;
+      }
       confetti({
         particleCount: 85,
         spread: 70,
         origin: { y: 0.6 },
+        disableForReducedMotion: true,
       });
     } catch {
       // Abaikan jika dijalankan pada environment non-canvas (SSR/test)
@@ -258,13 +265,23 @@ export function AllocateWishlistDrawer({
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) {
+          setAmountRaw("");
+          setNote("");
+          setErrorMsg(null);
+        }
+      }}
+    >
       <DialogTrigger asChild>
         {trigger || (
           <Button
             size="sm"
             variant="default"
-            className="h-9 px-3.5 rounded-xl gap-1.5 text-xs font-semibold flex-1"
+            className="h-9 px-3.5 rounded-xl gap-1.5 text-xs font-semibold flex-1 min-w-fit"
           >
             <PiggyBank className="size-3.5" />
             <span>Alokasi / Tarik Dana</span>
@@ -343,6 +360,7 @@ export function AllocateWishlistDrawer({
               id="alloc-amount"
               type="text"
               inputMode="numeric"
+              aria-invalid={Boolean(errorMsg) || undefined}
               placeholder="0"
               value={
                 parseRupiah(amountRaw) > 0
@@ -383,18 +401,20 @@ export function AllocateWishlistDrawer({
                   </button>
                 );
               })}
-              {mode === "allocate" && maxAllocate > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setErrorMsg(null);
-                    setAmountRaw(String(maxAllocate));
-                  }}
-                  className="min-h-9 pointer-coarse:min-h-11 rounded-full border border-success/30 bg-success/10 px-3 py-1.5 text-xs font-semibold text-success hover:bg-success/20 transition-colors cursor-pointer tabular-nums"
-                >
-                  Genapkan ({formatRupiah(maxAllocate)})
-                </button>
-              )}
+              {mode === "allocate" &&
+                remainingNeeded > 0 &&
+                freeSavingsBalance >= remainingNeeded && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setErrorMsg(null);
+                      setAmountRaw(String(remainingNeeded));
+                    }}
+                    className="min-h-9 pointer-coarse:min-h-11 rounded-full border border-success/30 bg-success/10 px-3 py-1.5 text-xs font-semibold text-success hover:bg-success/20 transition-colors cursor-pointer tabular-nums"
+                  >
+                    Genapkan ({formatRupiah(remainingNeeded)})
+                  </button>
+                )}
             </div>
 
             {errorMsg && (

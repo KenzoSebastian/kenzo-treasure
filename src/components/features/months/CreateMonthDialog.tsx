@@ -126,6 +126,9 @@ export function CreateMonthDialog({
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
     if (nextOpen) {
+      setYear(defaultYear);
+      setYearText(String(defaultYear));
+      setMonthIndex(defaultMonthIndex);
       setHasEditedSalary(false);
       setCustomStartDate(null);
       setBaseSalary(defaultBaseSalary && defaultBaseSalary > 0 ? defaultBaseSalary : 0);
@@ -156,6 +159,8 @@ export function CreateMonthDialog({
       previousMonth: latestMonth,
     });
   const startDateError = getStartDateError(startDate);
+  const yearError =
+    yearText.length !== 4 ? "Tahun harus 4 digit, misalnya 2027." : null;
 
   const executeCreateMonth = (allowUnclosed = false) => {
     // Enter ditekan saat kolom Tahun belum 4 digit: jangan diam-diam memakai tahun sah terakhir.
@@ -351,6 +356,7 @@ export function CreateMonthDialog({
                   inputMode="numeric"
                   pattern="[0-9]*"
                   maxLength={4}
+                  aria-invalid={Boolean(yearError) || undefined}
                   value={yearText}
                   onChange={(e) => {
                     const next = sanitizeDigitInput(e.target.value, 4);
@@ -368,6 +374,12 @@ export function CreateMonthDialog({
                 />
               </div>
             </div>
+
+            {yearError && (
+              <p className="text-xs font-medium text-destructive">
+                {yearError}
+              </p>
+            )}
 
             {isBeforeLatestMonth && (
               <p className="text-[11px] font-medium text-destructive">
@@ -460,7 +472,13 @@ export function CreateMonthDialog({
             <Button
               type="submit"
               size="sm"
-              disabled={isPending || baseSalary <= 0 || isBeforeLatestMonth || Boolean(startDateError)}
+              disabled={
+                isPending ||
+                baseSalary <= 0 ||
+                isBeforeLatestMonth ||
+                Boolean(startDateError) ||
+                Boolean(yearError)
+              }
               className="h-9 px-4 rounded-xl gap-1.5 font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isPending ? (

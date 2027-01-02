@@ -133,7 +133,7 @@ export function BudgetDisciplineSection({
                         variant="inline"
                         className="text-muted-foreground shrink-0"
                       />
-                      <span className="wrap-break-word">{item.categoryName}</span>
+                      <span className="min-w-0 wrap-anywhere">{item.categoryName}</span>
                     </span>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="text-[11px] text-muted-foreground">
@@ -288,8 +288,15 @@ function SavingsRateTooltip({ active, payload }: ChartTooltipProps) {
         </span>
       </div>
       <div className="flex justify-between items-center gap-4">
-        <span className="text-muted-foreground">Surplus:</span>
-        <span className="font-semibold text-foreground tabular-nums">
+        <span className="text-muted-foreground">
+          {pt.netSavings >= 0 ? "Surplus:" : "Defisit:"}
+        </span>
+        <span
+          className={cn(
+            "font-semibold tabular-nums",
+            pt.netSavings >= 0 ? "text-foreground" : "text-destructive"
+          )}
+        >
           {formatRupiah(pt.netSavings)}
         </span>
       </div>

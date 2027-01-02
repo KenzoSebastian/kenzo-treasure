@@ -145,10 +145,12 @@ export function OnboardingWizard({
             <button
               key={item.num}
               type="button"
-              disabled={item.num >= step}
+              disabled={item.num >= step || isSubmitting || isSkipping}
               aria-current={isCurrent ? "step" : undefined}
               onClick={() => {
-                if (item.num < step) setStep(item.num as 1 | 2 | 3);
+                if (item.num < step && !isSubmitting && !isSkipping) {
+                  setStep(item.num as 1 | 2 | 3);
+                }
               }}
               className={cn(
                 "min-h-11 rounded-xl border px-2.5 sm:px-3 py-2 text-left text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -222,6 +224,7 @@ export function OnboardingWizard({
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={isSubmitting || isSkipping}
                 onClick={() => setStep((prev) => (prev - 1) as 1 | 2 | 3)}
                 className="h-11 sm:h-10 w-full sm:w-auto px-4 rounded-xl gap-1.5 text-xs font-semibold"
               >

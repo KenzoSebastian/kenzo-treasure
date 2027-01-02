@@ -224,11 +224,11 @@ export function ExpenseDonutSection({
             </ResponsiveContainer>
 
             {/* Center Label inside Donut */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-4">
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-6">
               <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                 Total Belanja
               </span>
-              <span className="text-sm sm:text-base font-extrabold text-foreground tabular-nums">
+              <span className="max-w-28 text-xs sm:text-sm font-extrabold leading-tight text-foreground tabular-nums wrap-break-word">
                 {formatRupiah(totalSpent)}
               </span>
             </div>
@@ -254,7 +254,7 @@ export function ExpenseDonutSection({
                         variant="inline"
                         className="text-muted-foreground shrink-0"
                       />
-                      <span className="wrap-break-word">{cat.categoryName}</span>
+                      <span className="min-w-0 wrap-anywhere">{cat.categoryName}</span>
                     </span>
                     <span className="text-foreground font-semibold shrink-0">
                       {formatRupiah(cat.amount)}{" "}

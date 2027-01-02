@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 export default function RegisterPage() {
   const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
+  const isSubmittingRef = React.useRef(false);
   const [formData, setFormData] = React.useState({
     fullName: "",
     email: "",
@@ -46,6 +47,7 @@ export default function RegisterPage() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isPending || isSubmittingRef.current) return;
 
     const validation = registerFormSchema.safeParse(formData);
     if (!validation.success) {
@@ -60,46 +62,51 @@ export default function RegisterPage() {
     }
 
     setErrors({});
+    isSubmittingRef.current = true;
 
     startTransition(async () => {
-      const { fullName, email, password } = validation.data;
-      const result = await runWithActionToast({
-        loading: "Mendaftarkan akun…",
-        // Bila jawabannya hilang di jalan, akunnya bisa sudah jadi dengan kata sandi ini. Mendaftar
-        // ulang dengan kata sandi lain akan ditolak dan yang berlaku tetap yang pertama.
-        run: () =>
-          register({ fullName, email, password }).catch(() => ({
-            success: false,
-            error:
-              "Koneksi terputus. Akun Anda mungkin sudah dibuat, jadi coba masuk dulu dengan email dan kata sandi tadi.",
-          })),
-        success: () => ({
-          type: "success",
-          title: "Akun berhasil didaftarkan",
-          description: "Silakan masuk menggunakan akun baru Anda.",
-        }),
-        failure: (failed) => ({
-          type: "error",
-          // Bukan "akun belum terdaftar": server bisa sudah membuat akunnya lalu gagal di profil.
-          title: "Pendaftaran belum selesai",
-          description: failed.error || "Gagal mendaftarkan akun",
-          duration: 10_000,
-        }),
-      });
+      try {
+        const { fullName, email, password } = validation.data;
+        const result = await runWithActionToast({
+          loading: "Mendaftarkan akun…",
+          // Bila jawabannya hilang di jalan, akunnya bisa sudah jadi dengan kata sandi ini. Mendaftar
+          // ulang dengan kata sandi lain akan ditolak dan yang berlaku tetap yang pertama.
+          run: () =>
+            register({ fullName, email, password }).catch(() => ({
+              success: false,
+              error:
+                "Koneksi terputus. Akun Anda mungkin sudah dibuat, jadi coba masuk dulu dengan email dan kata sandi tadi.",
+            })),
+          success: () => ({
+            type: "success",
+            title: "Akun berhasil didaftarkan",
+            description: "Silakan masuk menggunakan akun baru Anda.",
+          }),
+          failure: (failed) => ({
+            type: "error",
+            // Bukan "akun belum terdaftar": server bisa sudah membuat akunnya lalu gagal di profil.
+            title: "Pendaftaran belum selesai",
+            description: failed.error || "Gagal mendaftarkan akun",
+            duration: 10_000,
+          }),
+        });
 
-      if (!result.success) {
-        if (result.fieldErrors) {
-          setErrors({
-            fullName: result.fieldErrors.fullName?.[0],
-            email: result.fieldErrors.email?.[0],
-            password: result.fieldErrors.password?.[0],
-          });
+        if (!result.success) {
+          if (result.fieldErrors) {
+            setErrors({
+              fullName: result.fieldErrors.fullName?.[0],
+              email: result.fieldErrors.email?.[0],
+              password: result.fieldErrors.password?.[0],
+            });
+          }
+          return;
         }
-        return;
-      }
 
-      router.push("/login?registered=1");
-      router.refresh();
+        router.push("/login?registered=1");
+        router.refresh();
+      } finally {
+        isSubmittingRef.current = false;
+      }
     });
   }
 

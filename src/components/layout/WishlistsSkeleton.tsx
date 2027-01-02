@@ -19,22 +19,22 @@ export function WishlistsSkeleton() {
     >
       {/* 1. Header Halaman */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-5">
-        <div className="space-y-1.5">
-          <Skeleton className="h-8 w-56 sm:w-72 rounded-lg" />
-          <Skeleton className="h-4 w-72 sm:w-96 rounded-md" />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <Skeleton className="h-8 w-full max-w-56 sm:max-w-72 rounded-lg" />
+          <Skeleton className="h-4 w-full max-w-72 sm:max-w-96 rounded-md" />
         </div>
         <Skeleton className="h-9 w-40 rounded-xl self-start sm:self-auto shrink-0" />
       </div>
 
       {/* 2. Banner Ringkasan Dana Impian & Tombol Tambah */}
       <div className="brutal-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-card p-5">
-        <div className="space-y-1.5">
+        <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-center gap-2">
-            <Skeleton className="size-4 rounded" />
-            <Skeleton className="h-3.5 w-52 rounded" />
+            <Skeleton className="size-4 shrink-0 rounded" />
+            <Skeleton className="h-3.5 w-full max-w-52 rounded" />
           </div>
-          <Skeleton className="h-8 w-44 rounded-lg" />
-          <Skeleton className="h-3 w-72 rounded-md" />
+          <Skeleton className="h-8 w-full max-w-44 rounded-lg" />
+          <Skeleton className="h-3 w-full max-w-72 rounded-md" />
         </div>
         <Skeleton className="h-10 w-40 rounded-xl self-start sm:self-auto shrink-0" />
       </div>

@@ -103,7 +103,7 @@ export function NetworkStatusBanner({ userId }: NetworkStatusBannerProps) {
         <Icon
           className={cn(
             "size-3.5 shrink-0",
-            hasFailed ? "text-destructive" : "text-warning",
+            hasFailed ? "text-destructive" : "text-foreground",
             isSyncing && isOnline && "animate-spin"
           )}
           aria-hidden="true"
@@ -127,9 +127,9 @@ export function NetworkStatusBanner({ userId }: NetworkStatusBannerProps) {
             <AlertDialogTrigger asChild>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                className="min-h-9 rounded-lg px-3 text-xs text-destructive cursor-pointer"
+                className="min-h-9 rounded-lg px-3 text-xs text-destructive hover:text-destructive cursor-pointer"
               >
                 Hapus
               </Button>
@@ -147,11 +147,11 @@ export function NetworkStatusBanner({ userId }: NetworkStatusBannerProps) {
               <ul className="max-h-48 space-y-2 overflow-y-auto text-xs">
                 {failedItems.map((item) => (
                   <li key={item.payload.clientId} className="space-y-0.5">
-                    <p className="font-medium text-foreground tabular-nums">
+                    <p className="font-medium text-foreground tabular-nums wrap-anywhere">
                       {item.payload.description} ({formatRupiah(item.payload.amount)})
                     </p>
-                    <p className="text-muted-foreground tabular-nums">
-                      {item.payload.date} - {item.error}
+                    <p className="text-muted-foreground tabular-nums wrap-anywhere">
+                      {item.payload.date} - {item.error ?? "penyebab tidak diketahui"}
                     </p>
                   </li>
                 ))}

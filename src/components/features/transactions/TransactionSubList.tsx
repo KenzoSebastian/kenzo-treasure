@@ -64,6 +64,7 @@ export function TransactionSubList({
   const [deleteItem, setDeleteItem] = React.useState<TransactionItem | null>(
     null
   );
+  const restoringIdsRef = React.useRef<Set<string>>(new Set());
 
   React.useEffect(() => {
     setItems(initialTransactions);
@@ -111,27 +112,35 @@ export function TransactionSubList({
     return {
       label: "Batalkan",
       onClick: async () => {
-        // Pulihkan secara instan di layar
-        setItems((prev) => [item, ...prev]);
-        const res = await runWithActionToast({
-          toast: actionToast,
-          loading: "Memulihkan transaksi…",
-          run: () => restoreTransaction(item.id),
-          success: () => ({
-            type: "success",
-            title: "Transaksi dipulihkan",
-            icon: <RotateCcw className="size-4" />,
-          }),
-          failure: (failed) => ({
-            type: "error",
-            title: "Tidak bisa memulihkan transaksi",
-            description: failed.error,
-          }),
-        });
-        // Tarik lagi baris yang sempat ditampilkan. Tidak memakai `router.refresh()`: saat
-        // offline, Next gagal mengambil data lalu memindahkan browser ke halaman error.
-        if (!res.success) {
-          setItems((prev) => prev.filter((t) => t.id !== item.id));
+        if (restoringIdsRef.current.has(item.id)) return;
+        restoringIdsRef.current.add(item.id);
+        // Pulihkan secara instan di layar (deduplikasi mencegah key ganda saat ketuk cepat)
+        setItems((prev) =>
+          prev.some((t) => t.id === item.id) ? prev : [item, ...prev]
+        );
+        try {
+          const res = await runWithActionToast({
+            toast: actionToast,
+            loading: "Memulihkan transaksi…",
+            run: () => restoreTransaction(item.id),
+            success: () => ({
+              type: "success",
+              title: "Transaksi dipulihkan",
+              icon: <RotateCcw className="size-4" />,
+            }),
+            failure: (failed) => ({
+              type: "error",
+              title: "Tidak bisa memulihkan transaksi",
+              description: failed.error,
+            }),
+          });
+          // Tarik lagi baris yang sempat ditampilkan. Tidak memakai `router.refresh()`: saat
+          // offline, Next gagal mengambil data lalu memindahkan browser ke halaman error.
+          if (!res.success) {
+            setItems((prev) => prev.filter((t) => t.id !== item.id));
+          }
+        } finally {
+          restoringIdsRef.current.delete(item.id);
         }
       },
     };

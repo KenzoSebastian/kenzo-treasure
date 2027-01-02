@@ -69,6 +69,7 @@ export function LandingNavbar({ isLoggedIn = false }: LandingNavbarProps) {
   return (
     <>
       <header
+        onFocusCapture={() => setIsVisible(true)}
         className={cn(
           "fixed top-0 left-0 right-0 z-50 w-full bg-background transition-transform duration-300 ease-in-out motion-reduce:transition-none",
           isVisible ? "translate-y-0" : "-translate-y-full"
@@ -154,7 +155,7 @@ export function LandingNavbar({ isLoggedIn = false }: LandingNavbarProps) {
         {mobileMenuOpen && (
           <div
             id="landing-mobile-nav"
-            className="bg-background px-4 py-4 shadow-md lg:hidden"
+            className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain bg-background px-4 py-4 shadow-md lg:hidden"
           >
             <nav aria-label="Navigasi seluler" className="flex flex-col gap-1">
               {NAV_LINKS.map((link) => (

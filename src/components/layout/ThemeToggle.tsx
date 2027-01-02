@@ -71,21 +71,23 @@ export function ThemeToggle({ className }: { className?: string }) {
       executeSwitch();
     });
 
-    transition.ready.then(() => {
-      document.documentElement.animate(
-        {
-          clipPath: [
-            `circle(0px at ${x}px ${y}px)`,
-            `circle(${endRadius}px at ${x}px ${y}px)`,
-          ],
-        },
-        {
-          duration: 480,
-          easing: "cubic-bezier(0.2, 0, 0, 1)",
-          pseudoElement: "::view-transition-new(root)",
-        }
-      );
-    });
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 480,
+            easing: "cubic-bezier(0.2, 0, 0, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          }
+        );
+      })
+      .catch(() => {});
   };
 
   return (
@@ -100,11 +102,11 @@ export function ThemeToggle({ className }: { className?: string }) {
     >
       <Sun
         aria-hidden="true"
-        className="size-4 rotate-0 scale-100 text-warning transition-[transform,opacity] duration-200 motion-reduce:transition-none dark:-rotate-90 dark:scale-0"
+        className="size-4 rotate-0 scale-100 text-warning transition-[transform,rotate,scale,opacity] duration-200 motion-reduce:transition-none dark:-rotate-90 dark:scale-0"
       />
       <Moon
         aria-hidden="true"
-        className="absolute size-4 rotate-90 scale-0 text-primary transition-[transform,opacity] duration-200 motion-reduce:transition-none dark:rotate-0 dark:scale-100"
+        className="absolute size-4 rotate-90 scale-0 text-primary transition-[transform,rotate,scale,opacity] duration-200 motion-reduce:transition-none dark:rotate-0 dark:scale-100"
       />
     </Button>
   );

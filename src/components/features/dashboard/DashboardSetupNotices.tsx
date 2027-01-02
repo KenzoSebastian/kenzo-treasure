@@ -10,7 +10,6 @@ import {
   CalendarPlus,
   Plus,
   Settings,
-  SlidersHorizontal,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CreateMonthDialog } from "@/components/features/months";
@@ -54,20 +53,9 @@ export function DashboardSetupNotices({
               size="sm"
               className="h-9 px-3.5 rounded-xl text-xs font-semibold gap-1.5"
             >
-              <Link href="/onboarding">
-                <SlidersHorizontal className="size-3.5" />
-                <span>Lengkapi Penyiapan</span>
-              </Link>
-            </Button>
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="h-9 px-3.5 rounded-xl text-xs font-medium gap-1.5"
-            >
               <Link href="/dashboard/settings">
                 <Settings className="size-3.5" />
-                <span>Buka Pengaturan</span>
+                <span>Lengkapi di Pengaturan</span>
               </Link>
             </Button>
           </div>

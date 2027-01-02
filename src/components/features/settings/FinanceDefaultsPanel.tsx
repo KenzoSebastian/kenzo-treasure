@@ -142,6 +142,7 @@ export function FinanceDefaultsPanel({
               type="text"
               inputMode="numeric"
               placeholder="0"
+              aria-invalid={Boolean(errorMsg) || undefined}
               value={
                 parseRupiah(salaryRaw) > 0
                   ? parseRupiah(salaryRaw).toLocaleString("id-ID")
@@ -173,6 +174,7 @@ export function FinanceDefaultsPanel({
               id="settings-emergency-target"
               type="text"
               inputMode="numeric"
+              aria-invalid={Boolean(errorMsg) || undefined}
               placeholder="0"
               value={
                 parseRupiah(emergencyRaw) > 0
@@ -208,7 +210,7 @@ export function FinanceDefaultsPanel({
                       setEmergencyRaw(String(opt.val));
                       setErrorMsg(null);
                     }}
-                    className="min-h-8 pointer-coarse:min-h-10 rounded-lg border border-success/30 bg-success/10 hover:bg-success/20 px-2.5 py-1 text-xs font-medium text-success tabular-nums cursor-pointer transition-colors"
+                    className="min-h-8 pointer-coarse:min-h-11 rounded-lg border border-success/30 bg-success/10 hover:bg-success/20 px-2.5 py-1 text-xs font-medium text-success tabular-nums cursor-pointer transition-colors"
                   >
                     {opt.label} ({formatRupiah(opt.val)})
                   </button>

@@ -55,7 +55,13 @@ export function WishlistAddDialog({
   handleCreateWishlist,
 }: WishlistAddDialogProps) {
   return (
-    <Dialog open={openAddModal} onOpenChange={setOpenAddModal}>
+    <Dialog
+      open={openAddModal}
+      onOpenChange={(next) => {
+        setOpenAddModal(next);
+        if (!next) setFormError(null);
+      }}
+    >
       <DialogTrigger asChild>
         <Button
           size="sm"

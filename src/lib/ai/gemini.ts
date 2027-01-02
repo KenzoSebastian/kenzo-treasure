@@ -153,15 +153,20 @@ export function buildDeterministicMonthlyEvaluation(
     }
   }
 
+  const onTrackSentence =
+    categories.length > 0
+      ? ` Sebanyak ${
+          categories.length - overbudgetCategories.length
+        } dari ${categories.length} pos anggaran tetap sesuai target.`
+      : "";
+
   const executiveSummary =
     netCashflow >= 0
       ? `Siklus ${name} mencatat surplus bersih sebesar ${formatRupiah(
           netCashflow
         )} (${savingsRate}% dari total pemasukan ${formatRupiah(
           totalIncome
-        )}). Sebanyak ${
-          categories.length - overbudgetCategories.length
-        } dari ${categories.length} pos anggaran berhasil dijaga dalam batas kuota.`
+        )}).${onTrackSentence}`
       : `Siklus ${name} mengalami tekanan arus kas dengan defisit ${formatRupiah(
           Math.abs(netCashflow)
         )}. Total pengeluaran ${formatRupiah(

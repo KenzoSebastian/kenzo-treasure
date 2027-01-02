@@ -219,7 +219,7 @@ export async function skipOnboarding(
     console.error("Gagal melewati onboarding:", err);
     return {
       success: false,
-      error: "Terjadi kesalahan saat melewati setup awal.",
+      error: "Terjadi kesalahan saat melewati penyiapan awal.",
     };
   }
 }
@@ -492,7 +492,7 @@ export async function completeOnboarding(
     console.error("Gagal menyelesaikan onboarding:", err);
     return {
       success: false,
-      error: "Terjadi kesalahan saat menyelesaikan setup awal.",
+      error: "Terjadi kesalahan saat menyelesaikan penyiapan awal.",
     };
   }
 }

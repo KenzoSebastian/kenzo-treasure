@@ -331,7 +331,16 @@ export function BudgetCategoryCard({
                   </button>
                 )}
                 {canDelete && (
-                  <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+                  <Dialog
+                    open={isDeleteOpen}
+                    onOpenChange={(next) => {
+                      setIsDeleteOpen(next);
+                      if (!next) {
+                        setDeleteMode("deactivate_next_month");
+                        setDeleteError(null);
+                      }
+                    }}
+                  >
                     <DialogTrigger asChild>
                       <button
                         type="button"
@@ -493,62 +502,9 @@ export function BudgetCategoryCard({
                 )}
               </div>
             ) : (
-              <form
-                onSubmit={handleSaveTarget}
-                className="mt-1.5 space-y-1"
-              >
-                {/* Layar sentuh: jarak 16 px agar area sentuh tombol 28 px tidak menumpuk kolom & tombol sebelahnya. */}
-                <div className="flex items-center gap-1 pointer-coarse:gap-4">
-                  <Input
-                    type="text"
-                    inputMode="numeric"
-                    value={
-                      parseRupiah(targetInput) > 0
-                        ? parseRupiah(targetInput).toLocaleString("id-ID")
-                        : "0"
-                    }
-                    onChange={(e) => {
-                      setTargetInput(String(parseRupiah(e.target.value)));
-                      setTargetError(null);
-                    }}
-                    disabled={isSaving}
-                    className={cn(
-                      "h-7 text-xs px-2 py-0.5 w-28 rounded-lg tabular-nums",
-                      targetError && "border-destructive"
-                    )}
-                  />
-                  <Button
-                    type="submit"
-                    size="icon"
-                    variant="ghost"
-                    disabled={isSaving}
-                    className="size-7 rounded-lg text-success hover:bg-success/10"
-                    aria-label="Simpan target"
-                  >
-                    <Check className="size-3.5" />
-                  </Button>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    disabled={isSaving}
-                    onClick={() => {
-                      setIsEditingTarget(false);
-                      setTargetError(null);
-                      setTargetInput(String(category.target));
-                    }}
-                    className="size-7 rounded-lg text-muted-foreground"
-                    aria-label="Batal ubah target"
-                  >
-                    <X className="size-3.5" />
-                  </Button>
-                </div>
-                {targetError && (
-                  <p className="text-[10px] text-destructive font-medium">
-                    {targetError}
-                  </p>
-                )}
-              </form>
+              <span className="mt-0.5 block text-[11px] font-medium text-primary">
+                Mengubah target alokasi...
+              </span>
             )}
           </div>
         </div>
@@ -563,6 +519,65 @@ export function BudgetCategoryCard({
           {statusLabel}
         </Badge>
       </div>
+
+      {/* Form edit target inline diletakkan penuh di bawah header agar tombol tidak terpotong di 360px / 3 kolom */}
+      {isEditingTarget && (
+        <form onSubmit={handleSaveTarget} className="space-y-1.5">
+          {/* Layar sentuh: jarak 16 px agar area sentuh tombol 28 px tidak menumpuk kolom & tombol sebelahnya. */}
+          <div className="flex items-center gap-1.5 pointer-coarse:gap-4">
+            <Input
+              type="text"
+              inputMode="numeric"
+              aria-label={`Target anggaran ${category.name}`}
+              aria-invalid={Boolean(targetError) || undefined}
+              value={
+                parseRupiah(targetInput) > 0
+                  ? parseRupiah(targetInput).toLocaleString("id-ID")
+                  : "0"
+              }
+              onChange={(e) => {
+                setTargetInput(String(parseRupiah(e.target.value)));
+                setTargetError(null);
+              }}
+              disabled={isSaving}
+              className={cn(
+                "h-8 text-xs px-2.5 py-0.5 flex-1 min-w-0 rounded-lg tabular-nums",
+                targetError && "border-destructive"
+              )}
+            />
+            <Button
+              type="submit"
+              size="icon"
+              variant="ghost"
+              disabled={isSaving}
+              className="size-7 shrink-0 rounded-lg text-success hover:bg-success/10"
+              aria-label="Simpan target"
+            >
+              <Check className="size-3.5" />
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              disabled={isSaving}
+              onClick={() => {
+                setIsEditingTarget(false);
+                setTargetError(null);
+                setTargetInput(String(category.target));
+              }}
+              className="size-7 shrink-0 rounded-lg text-muted-foreground"
+              aria-label="Batal ubah target"
+            >
+              <X className="size-3.5" />
+            </Button>
+          </div>
+          {targetError && (
+            <p className="text-xs text-destructive font-medium">
+              {targetError}
+            </p>
+          )}
+        </form>
+      )}
 
       {/* Ringkasan Terpakai vs Sisa */}
       <div className="space-y-2 pt-2 border-t border-border/40">

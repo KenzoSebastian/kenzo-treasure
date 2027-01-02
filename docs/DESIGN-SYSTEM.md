@@ -78,7 +78,7 @@ Seluruh warna UI, angka surplus, progress bar, badge status, dan grafik **wajib*
   - **`.brutal-input`**: Input dengan border `2px solid var(--brutal-border)` dan focus shadow `2px 2px`.
 - **Modal & Sheet (`DialogContent`):** Kontainer luar modal cukup menggunakan border `primary` (`border-2 border-primary`) tanpa shadow brutalism agar tetap bersih, sedangkan tombol Close (`X`) di sudut modal menggunakan `.brutal-btn`.
 - Card data: satu permukaan, satu hierarki judul, satu fokus informasi.
-- Button: primary (`bg-primary text-primary-foreground` teks putih), secondary outline/ghost, destructive eksplisit. Hover/focus/disabled/loading harus mudah dibedakan.
+- Button: primary (`bg-primary text-primary-foreground`), secondary outline/ghost, destructive eksplisit. Hover/focus/disabled/loading harus mudah dibedakan.
 - Input: label tetap terlihat di atas field, focus ring jelas. Jangan mengandalkan placeholder sebagai label. **Saat input salah:** jangan memunculkan toast melayang di atas; wajib mengubah border input menjadi merah (`border-destructive focus:ring-destructive`) dan menampilkan pesan error merah kecil (`text-xs text-destructive`) persis di bawah field yang bermasalah. Toast hanya dipakai untuk status aksi global/sukses/undo.
 
 ## 6. Komponen & Interaksi
@@ -130,7 +130,7 @@ Seluruh warna UI, angka surplus, progress bar, badge status, dan grafik **wajib*
 - Hindari copywriting hiperbolik dan teks yang membuat aplikasi terasa seperti iklan.
 - Jangan mengubah desain semua halaman hanya demi konsistensi visual jika pengguna hanya meminta satu perubahan kecil.
 - **Sistem Ikon Vektor Semantik (Zero Emoji Policy — Fase R1 & R2):** Seluruh antarmuka produksi, nama pos anggaran, cicilan, milestone wishlist, lencana status, dan landing page **dilarang menggunakan literal karakter emoji**. Gunakan 24 ikon kurasi `lucide-react` dari `src/lib/category-icons.ts` yang dirender melalui primitif `<AppCategoryIcon />` dan dipilih melalui `<IconPicker />`. Data historis di database yang masih menyimpan karakter emoji dinormalisasi secara transparan ke key Lucide yang sesuai.
-- **Sliding Segmented Control & Navigasi Taktil (Fase R6 & R10):** Seluruh selector tab, grup pos, metode pembayaran, dan toggle grafik wajib menggunakan `<SlidingSegmentedControl />` berbasis hook `useSlidingIndicator` (`ResizeObserver` + `window.resize` + `recalculateTrigger`) dengan indikator latar yang bergeser mulus (`transition-all duration-200 ease-out`).
+- **Sliding Segmented Control & Navigasi Taktil (Fase R6 & R10):** Seluruh selector tab, grup pos, metode pembayaran, dan toggle grafik wajib menggunakan `<SlidingSegmentedControl />` berbasis hook `useSlidingIndicator` (`ResizeObserver` + `window.resize` + `recalculateTrigger`) dengan indikator latar yang bergeser mulus (`transition-[transform,width,background-color] duration-200 ease-out`).
 - **Grid Kontrol Siklus Desktop 2x2 (Fase R5):** Pada viewport desktop (`lg:`), area kontrol kanan header dashboard ditata dalam grid simetris 2 kolom × 2 baris (`lg:grid lg:grid-cols-2 lg:gap-2.5 lg:w-[440px]`) agar keempat tombol aksi siklus memiliki proporsi tinggi dan lebar yang seragam.
 
 ## 10. Kriteria Pemeriksaan Sebelum UI Dinyatakan Selesai

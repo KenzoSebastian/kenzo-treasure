@@ -287,7 +287,10 @@ export function WishlistCard({
           <div className="flex items-start gap-2.5">
             <AppCategoryIcon iconKey={wishlist.icon} size="sm" />
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-foreground leading-snug truncate">
+              <h3
+                title={wishlist.name}
+                className="text-sm font-bold text-foreground leading-snug truncate"
+              >
                 {wishlist.name}
               </h3>
               <span className="text-xs text-muted-foreground tabular-nums">
@@ -310,7 +313,7 @@ export function WishlistCard({
               />
             </div>
 
-            <div className="flex items-center justify-between text-[11px] tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
               <span className="text-muted-foreground">
                 Terkumpul:{" "}
                 <strong className="text-foreground">
@@ -329,7 +332,7 @@ export function WishlistCard({
       </div>
 
       {/* Footer Actions */}
-      <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-2 border-t border-border/40 flex items-center gap-2">
+      <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-2 border-t border-border/40 flex flex-wrap items-center gap-2">
         {!wishlist.isPurchased ? (
           <>
             <AllocateWishlistDrawer
@@ -344,7 +347,7 @@ export function WishlistCard({
                 disabled={isMarking}
                 onClick={() => setShowPurchaseConfirm(true)}
                 aria-label={`Tandai terbeli ${wishlist.name}`}
-                className="h-9 px-3 rounded-xl gap-1 text-xs font-semibold text-success hover:bg-success/10 cursor-pointer"
+                className="h-9 px-3 rounded-xl gap-1 text-xs font-semibold text-success hover:bg-success/10 cursor-pointer flex-1 min-w-fit"
               >
                 {isMarking ? (
                   <Loader2 className="size-3.5 animate-spin" />

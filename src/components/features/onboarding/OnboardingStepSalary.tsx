@@ -17,6 +17,7 @@ import {
   resolveCurrentCycle,
 } from "@/lib/month-cycle";
 import { INDONESIAN_MONTH_NAMES } from "@/lib/month-generator";
+import { MAX_RUPIAH_AMOUNT } from "@/schemas/money";
 
 /** Siklus yang akan dibuat di akhir onboarding untuk tanggal gajian yang sedang diisi. */
 function describeFirstCycle(payday: number): string {
@@ -93,7 +94,7 @@ export function OnboardingStepSalary({
                   key={preset}
                   type="button"
                   onClick={() => applyBaseSalary(preset)}
-                  className="min-h-8 pointer-coarse:min-h-10 rounded-lg border border-border/70 bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums cursor-pointer"
+                  className="min-h-8 pointer-coarse:min-h-11 rounded-lg border border-border/70 bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums cursor-pointer"
                 >
                   {formatRupiah(preset)}
                 </button>
@@ -139,14 +140,14 @@ export function OnboardingStepSalary({
           {baseSalary > 0 && (
             <div className="flex flex-wrap gap-2 pt-1">
               {[
-                { label: "3x Gaji", val: baseSalary * 3 },
-                { label: "6x Gaji", val: baseSalary * 6 },
+                { label: "3x Gaji", val: Math.min(baseSalary * 3, MAX_RUPIAH_AMOUNT) },
+                { label: "6x Gaji", val: Math.min(baseSalary * 6, MAX_RUPIAH_AMOUNT) },
               ].map((opt) => (
                 <button
                   key={opt.label}
                   type="button"
                   onClick={() => setEmergencyRaw(String(opt.val))}
-                  className="min-h-8 pointer-coarse:min-h-10 rounded-lg border border-success/30 bg-success/10 px-2.5 py-1 text-xs font-medium text-success transition-colors duration-150 hover:bg-success/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums cursor-pointer"
+                  className="min-h-8 pointer-coarse:min-h-11 rounded-lg border border-success/30 bg-success/10 px-2.5 py-1 text-xs font-medium text-success transition-colors duration-150 hover:bg-success/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums cursor-pointer"
                 >
                   {opt.label} ({formatRupiah(opt.val)})
                 </button>

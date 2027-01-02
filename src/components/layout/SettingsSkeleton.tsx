@@ -20,9 +20,9 @@ export function SettingsSkeleton() {
     >
       {/* 1. Header Halaman */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-5">
-        <div className="space-y-1.5">
-          <Skeleton className="h-8 w-64 sm:w-80 rounded-lg" />
-          <Skeleton className="h-4 w-72 sm:w-96 rounded-md" />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <Skeleton className="h-8 w-full max-w-64 sm:max-w-80 rounded-lg" />
+          <Skeleton className="h-4 w-full max-w-72 sm:max-w-96 rounded-md" />
         </div>
         <Skeleton className="h-9 w-40 rounded-xl self-start sm:self-auto shrink-0" />
       </div>
@@ -30,30 +30,30 @@ export function SettingsSkeleton() {
       {/* 2. Panel 1: Pengaturan Dasar Keuangan (Gaji, Dana Darurat, Tanggal Gajian) */}
       <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <Skeleton className="size-10 rounded-xl shrink-0" />
-            <div className="space-y-1">
-              <Skeleton className="h-4 w-56 rounded-md" />
-              <Skeleton className="h-3 w-72 rounded-md" />
+            <div className="min-w-0 flex-1 space-y-1">
+              <Skeleton className="h-4 w-full max-w-56 rounded-md" />
+              <Skeleton className="h-3 w-full max-w-72 rounded-md" />
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Skeleton className="h-3.5 w-48 rounded" />
+            <Skeleton className="h-3.5 w-full max-w-48 rounded" />
             <Skeleton className="h-11 w-full rounded-xl" />
-            <Skeleton className="h-3 w-56 rounded" />
+            <Skeleton className="h-3 w-full max-w-56 rounded" />
           </div>
           <div className="space-y-2">
-            <Skeleton className="h-3.5 w-48 rounded" />
+            <Skeleton className="h-3.5 w-full max-w-48 rounded" />
             <Skeleton className="h-11 w-full rounded-xl" />
-            <Skeleton className="h-3 w-56 rounded" />
+            <Skeleton className="h-3 w-full max-w-56 rounded" />
           </div>
           <div className="space-y-2">
-            <Skeleton className="h-3.5 w-40 rounded" />
+            <Skeleton className="h-3.5 w-full max-w-40 rounded" />
             <Skeleton className="h-11 w-full rounded-xl" />
-            <Skeleton className="h-3 w-64 rounded" />
+            <Skeleton className="h-3 w-full max-w-64 rounded" />
           </div>
         </div>
 
@@ -65,11 +65,11 @@ export function SettingsSkeleton() {
       {/* 3. Panel 2: Daftar Pos Anggaran Rutin */}
       <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <Skeleton className="size-10 rounded-xl shrink-0" />
-            <div className="space-y-1">
-              <Skeleton className="h-4 w-56 rounded-md" />
-              <Skeleton className="h-3 w-64 rounded-md" />
+            <div className="min-w-0 flex-1 space-y-1">
+              <Skeleton className="h-4 w-full max-w-56 rounded-md" />
+              <Skeleton className="h-3 w-full max-w-64 rounded-md" />
             </div>
           </div>
           <Skeleton className="h-9 w-36 rounded-xl self-start sm:self-auto shrink-0" />
@@ -101,11 +101,11 @@ export function SettingsSkeleton() {
       {/* 4. Panel 3: Ekspor & Cadangan Data (2 format: CSV & JSON) */}
       <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <Skeleton className="size-10 rounded-xl shrink-0" />
-            <div className="space-y-1">
-              <Skeleton className="h-4 w-52 rounded-md" />
-              <Skeleton className="h-3 w-72 rounded-md" />
+            <div className="min-w-0 flex-1 space-y-1">
+              <Skeleton className="h-4 w-full max-w-52 rounded-md" />
+              <Skeleton className="h-3 w-full max-w-72 rounded-md" />
             </div>
           </div>
         </div>

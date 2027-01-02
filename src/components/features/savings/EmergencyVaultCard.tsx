@@ -29,7 +29,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button, touchHitAreaClassName } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -64,11 +64,35 @@ type VaultMutationMode =
 
 const VAULT_MODE_OPTIONS: Array<{
   value: VaultMutationMode;
-  label: string;
+  label: React.ReactNode;
 }> = [
-  { value: "deposit_emergency", label: "Setor Darurat" },
-  { value: "withdraw_emergency", label: "Tarik Darurat" },
-  { value: "topup_free", label: "Setor Bebas" },
+  {
+    value: "deposit_emergency",
+    label: (
+      <>
+        <span className="sm:hidden">Darurat</span>
+        <span className="hidden sm:inline">Setor Darurat</span>
+      </>
+    ),
+  },
+  {
+    value: "withdraw_emergency",
+    label: (
+      <>
+        <span className="sm:hidden">Tarik</span>
+        <span className="hidden sm:inline">Tarik Darurat</span>
+      </>
+    ),
+  },
+  {
+    value: "topup_free",
+    label: (
+      <>
+        <span className="sm:hidden">Bebas</span>
+        <span className="hidden sm:inline">Setor Bebas</span>
+      </>
+    ),
+  },
 ];
 
 export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
@@ -301,6 +325,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
                   id="vault-amount"
                   type="text"
                   inputMode="numeric"
+                  aria-invalid={Boolean(errorMsg) || undefined}
                   placeholder="250.000"
                   value={
                     parseRupiah(amountRaw) > 0
@@ -464,7 +489,10 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
           ) : (
             <Link
               href="/dashboard/settings"
-              className="text-[11px] font-medium text-primary underline underline-offset-4 hover:text-primary/80 inline-block"
+              className={cn(
+                "relative text-[11px] font-medium text-primary underline underline-offset-4 hover:text-primary/80 inline-block",
+                touchHitAreaClassName
+              )}
             >
               Atur target di Pengaturan
             </Link>

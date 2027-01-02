@@ -209,7 +209,9 @@ export function LiabilityTrackerCard({
       return;
     }
     if (monthlyPayment <= 0 || monthlyPayment > totalAmount) {
-      setFormError("Cicilan per bulan harus > Rp 0 dan <= total utang");
+      setFormError(
+        "Cicilan per bulan harus lebih dari Rp 0 dan tidak melebihi total utang"
+      );
       return;
     }
     if (totalTenorMonths === null) {
@@ -250,6 +252,7 @@ export function LiabilityTrackerCard({
       setIcon("credit-card");
       setTotalRaw("");
       setMonthlyRaw("");
+      setTenorMonths("12");
       setOpenAddModal(false);
     });
   };
@@ -280,7 +283,9 @@ export function LiabilityTrackerCard({
       return;
     }
     if (monthlyPayment <= 0 || monthlyPayment > totalAmount) {
-      setEditFormError("Cicilan per bulan harus > Rp 0 dan <= total utang");
+      setEditFormError(
+        "Cicilan per bulan harus lebih dari Rp 0 dan tidak melebihi total utang"
+      );
       return;
     }
     if (totalTenorMonths === null) {

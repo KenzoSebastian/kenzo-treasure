@@ -177,7 +177,9 @@ function CashflowTooltip({ active, payload }: ChartTooltipProps) {
           </span>
         </div>
         <div className="flex justify-between items-center gap-4 pt-1 border-t border-border/50 font-bold">
-          <span className="text-foreground">Surplus Bersih:</span>
+          <span className="text-foreground">
+            {isSurplus ? "Surplus Bersih:" : "Defisit Bersih:"}
+          </span>
           <span
             className={cn(
               "tabular-nums",

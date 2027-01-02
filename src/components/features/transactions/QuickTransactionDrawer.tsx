@@ -364,15 +364,18 @@ export function QuickTransactionDrawer({
     }
 
     isSubmittingRef.current = false;
-    // Pertahankan input & error server saat drawer dibuka kembali
-    shouldSkipNextOpenResetRef.current = true;
-    setOpen(true);
-    if (res.fieldErrors?.date?.[0]) {
-      form.setError("date", { message: res.fieldErrors.date[0] });
-    } else {
-      form.setError("description", {
-        message: res.error || "Gagal mencatat pengeluaran.",
-      });
+    // Pertahankan input & error server hanya bila drawer masih tertutup; bila pengguna sudah
+    // membuka ulang drawer untuk draf baru saat request masih berjalan, jangan timpa draf barunya.
+    if (!wasOpenRef.current) {
+      shouldSkipNextOpenResetRef.current = true;
+      setOpen(true);
+      if (res.fieldErrors?.date?.[0]) {
+        form.setError("date", { message: res.fieldErrors.date[0] });
+      } else {
+        form.setError("description", {
+          message: res.error || "Gagal mencatat pengeluaran.",
+        });
+      }
     }
   }
 
@@ -557,6 +560,7 @@ export function QuickTransactionDrawer({
                   ref={amountInputRef}
                   type="text"
                   inputMode="numeric"
+                  aria-invalid={Boolean(errors.amount) || undefined}
                   placeholder="0"
                   value={
                     Number(watchedAmount) > 0
@@ -603,7 +607,7 @@ export function QuickTransactionDrawer({
                     onClick={() =>
                       form.setValue("amount", amt, { shouldValidate: true })
                     }
-                    className="min-h-9 pointer-coarse:min-h-11 rounded-lg border border-border/70 bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground tabular-nums transition-[color,background-color,transform] duration-150 hover:bg-muted cursor-pointer active:scale-95 motion-reduce:active:scale-100"
+                    className="min-h-9 pointer-coarse:min-h-11 rounded-lg border border-border/70 bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground tabular-nums transition-[color,background-color,transform,scale] duration-150 hover:bg-muted cursor-pointer active:scale-95 motion-reduce:active:scale-100"
                   >
                     {formatRupiah(amt, { prefix: false })}
                   </button>
@@ -619,7 +623,7 @@ export function QuickTransactionDrawer({
                     }
                   }}
                   className={cn(
-                    "min-h-9 pointer-coarse:min-h-11 rounded-lg border px-3 py-1.5 text-xs font-semibold tabular-nums transition-[color,background-color,transform] duration-150",
+                    "min-h-9 pointer-coarse:min-h-11 rounded-lg border px-3 py-1.5 text-xs font-semibold tabular-nums transition-[color,background-color,transform,scale] duration-150",
                     maxCategoryRemaining > 0
                       ? "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15 cursor-pointer active:scale-95 motion-reduce:active:scale-100"
                       : "border-border/50 bg-muted/20 text-muted-foreground cursor-not-allowed opacity-60"
@@ -635,7 +639,7 @@ export function QuickTransactionDrawer({
             {/* 2. Selector Cepat Pos Kategori Anggaran (Single-scroll tanpa nested overflow) */}
             <div className="space-y-2.5">
               <Label className="text-xs font-semibold text-foreground/90">Pilih Pos Anggaran</Label>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2.5">
                 {validCategories.map((cat) => {
                   const selected = watchedCategoryId === cat.id;
                   return (
@@ -710,6 +714,7 @@ export function QuickTransactionDrawer({
                 <Input
                   id="quick-desc"
                   type="text"
+                  aria-invalid={Boolean(errors.description) || undefined}
                   placeholder="Contoh: Isi bensin Pertamax, Kopi..."
                   {...form.register("description")}
                   className={cn(

@@ -82,7 +82,7 @@ export function WishlistPhotoField({ id, label, photo }: WishlistPhotoFieldProps
       </Label>
       <label
         htmlFor={id}
-        className="relative flex flex-col items-center justify-center h-36 w-full rounded-xl border border-dashed border-border/80 bg-muted/20 hover:bg-muted/40 cursor-pointer overflow-hidden transition-colors"
+        className="relative flex flex-col items-center justify-center h-36 w-full rounded-xl border border-dashed border-border/80 bg-muted/20 hover:bg-muted/40 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/50 cursor-pointer overflow-hidden transition-colors"
       >
         {photoUrl ? (
           <>

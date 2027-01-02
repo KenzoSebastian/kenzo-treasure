@@ -22,6 +22,7 @@ import {
   TENOR_MONTHS_ERROR,
 } from "@/lib/numeric-input";
 import { completeOnboarding, skipOnboarding } from "@/actions/onboarding";
+import { MAX_RUPIAH_AMOUNT } from "@/schemas/money";
 import type { CategoryGroup } from "@/db/schema";
 import type { OnboardingWizardProps } from "./OnboardingWizard";
 
@@ -126,6 +127,7 @@ export function useOnboardingWizard({
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [isSubmitting, startTransition] = React.useTransition();
   const [isSkipping, startSkipTransition] = React.useTransition();
+  const actionLockRef = React.useRef(false);
 
   const baseSalary = parseRupiah(salaryRaw);
   const payday = parsePayday(paydayRaw);
@@ -146,8 +148,18 @@ export function useOnboardingWizard({
 
   /** Satu pintu ubah gaji: pos bertipe persen ikut dihitung ulang (audit No 22). */
   const applyBaseSalary = (nextSalary: number) => {
-    setSalaryRaw(String(nextSalary));
-    setTemplates((prev) => recalculatePercentTemplates(prev, nextSalary));
+    const safeSalary = Math.max(0, nextSalary);
+    setSalaryRaw(String(safeSalary));
+    setTemplates((prev) => {
+      const recalculated = recalculatePercentTemplates(prev, safeSalary);
+      if (safeSalary > 0) return recalculated;
+      // Saat gaji kembali 0, tombol `%` tidak aktif — kembalikan mode pos ke `rp` agar tidak terjebak.
+      return recalculated.map((tpl) =>
+        tpl.targetMode === "percent"
+          ? { ...tpl, targetMode: "rp", targetPercent: 0 }
+          : tpl
+      );
+    });
   };
 
   const remainingUnallocated = baseSalary - allocatedFixedBudget;
@@ -225,6 +237,15 @@ export function useOnboardingWizard({
         setErrorMsg("Nominal tidak boleh bernilai negatif.");
         return;
       }
+      if (
+        baseSalary > MAX_RUPIAH_AMOUNT ||
+        emergencyFundTarget > MAX_RUPIAH_AMOUNT ||
+        initialFreeSavings > MAX_RUPIAH_AMOUNT ||
+        initialEmergencyFund > MAX_RUPIAH_AMOUNT
+      ) {
+        setErrorMsg("Nominal melebihi batas maksimum yang didukung.");
+        return;
+      }
       if (payday === null) {
         setErrorMsg("Tanggal gajian harus antara 1 dan 31.");
         return;
@@ -241,34 +262,45 @@ export function useOnboardingWizard({
         );
         return;
       }
+      if (templates.some((t) => t.name.trim().length > 50)) {
+        setErrorMsg("Nama pos anggaran maksimal 50 karakter.");
+        return;
+      }
       setStep(3);
     }
   };
 
   const handleSkip = () => {
+    if (actionLockRef.current || isSubmitting || isSkipping) return;
+    actionLockRef.current = true;
     setErrorMsg(null);
     startSkipTransition(async () => {
-      const res = await runWithActionToast({
-        loading: "Melewati penyiapan awal…",
-        run: () => skipOnboarding(),
-        success: () => ({
-          type: "info",
-          title: "Penyiapan awal dilewati",
-          description: "Anda dapat mengaturnya kapan saja di Pengaturan.",
-        }),
-        failure: "Penyiapan awal belum dilewati",
-      });
-      if (!res.success) {
-        setErrorMsg(res.error);
-        return;
+      try {
+        const res = await runWithActionToast({
+          loading: "Melewati penyiapan awal…",
+          run: () => skipOnboarding(),
+          success: () => ({
+            type: "info",
+            title: "Penyiapan awal dilewati",
+            description: "Anda dapat mengaturnya kapan saja di Pengaturan.",
+          }),
+          failure: "Penyiapan awal belum dilewati",
+        });
+        if (!res.success) {
+          setErrorMsg(res.error);
+          return;
+        }
+        router.push("/dashboard");
+        router.refresh();
+      } finally {
+        actionLockRef.current = false;
       }
-      router.push("/dashboard");
-      router.refresh();
     });
   };
 
   const handleComplete = (e: React.FormEvent) => {
     e.preventDefault();
+    if (actionLockRef.current || isSubmitting || isSkipping) return;
     if (step < 3) {
       handleNextStep();
       return;
@@ -299,7 +331,7 @@ export function useOnboardingWizard({
       }
       if (liab.totalAmount <= 0 || liab.monthlyPayment <= 0) {
         setErrorMsg(
-          `Cicilan "${liab.name}" wajib memiliki total utang dan cicilan bulanan > Rp 0.`
+          `Cicilan "${liab.name}" wajib memiliki total utang dan cicilan bulanan lebih dari Rp 0.`
         );
         return;
       }
@@ -315,43 +347,48 @@ export function useOnboardingWizard({
       }
     }
 
+    actionLockRef.current = true;
     startTransition(async () => {
-      const res = await runWithActionToast({
-        loading: "Menyimpan penyiapan awal…",
-        run: () =>
-          completeOnboarding({
-            defaultBaseSalary: baseSalary,
-            payday: payday ?? DEFAULT_PAYDAY,
-            emergencyFundTarget,
-            initialFreeSavings,
-            initialEmergencyFund,
-            budgetTemplates: validTemplates,
-            liabilities: liabilities.map((l) => ({
-              name: l.name.trim(),
-              icon: l.icon || "credit-card",
-              totalAmount: l.totalAmount,
-              paidAmount: l.paidAmount,
-              monthlyPayment: l.monthlyPayment,
-              // Sudah lolos validasi di atas; `?? 1` hanya penjaga tipe.
-              totalMonths: parseTenorMonths(l.totalMonths) ?? 1,
-            })),
-            createInitialMonth: true,
+      try {
+        const res = await runWithActionToast({
+          loading: "Menyimpan penyiapan awal…",
+          run: () =>
+            completeOnboarding({
+              defaultBaseSalary: baseSalary,
+              payday: payday ?? DEFAULT_PAYDAY,
+              emergencyFundTarget,
+              initialFreeSavings,
+              initialEmergencyFund,
+              budgetTemplates: validTemplates,
+              liabilities: liabilities.map((l) => ({
+                name: l.name.trim(),
+                icon: l.icon || "credit-card",
+                totalAmount: l.totalAmount,
+                paidAmount: l.paidAmount,
+                monthlyPayment: l.monthlyPayment,
+                // Sudah lolos validasi di atas; `?? 1` hanya penjaga tipe.
+                totalMonths: parseTenorMonths(l.totalMonths) ?? 1,
+              })),
+              createInitialMonth: true,
+            }),
+          success: () => ({
+            type: "success",
+            title: "Penyiapan awal berhasil disimpan",
+            description: "Siklus bulan pertama Anda siap digunakan.",
           }),
-        success: () => ({
-          type: "success",
-          title: "Penyiapan awal berhasil disimpan",
-          description: "Siklus bulan pertama Anda siap digunakan.",
-        }),
-        failure: "Penyiapan awal belum tersimpan",
-      });
+          failure: "Penyiapan awal belum tersimpan",
+        });
 
-      if (!res.success) {
-        setErrorMsg(res.error);
-        return;
+        if (!res.success) {
+          setErrorMsg(res.error);
+          return;
+        }
+
+        router.push("/dashboard");
+        router.refresh();
+      } finally {
+        actionLockRef.current = false;
       }
-
-      router.push("/dashboard");
-      router.refresh();
     });
   };
 

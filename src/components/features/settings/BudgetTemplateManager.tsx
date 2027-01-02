@@ -259,9 +259,12 @@ export function BudgetTemplateManager({
                   group={tpl.group}
                   size="md"
                 />
-                <div className="min-w-0 space-y-0.5">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-foreground truncate">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      title={tpl.name}
+                      className="text-xs font-bold text-foreground wrap-break-word"
+                    >
                       {tpl.name}
                     </span>
                     <Badge
@@ -288,7 +291,7 @@ export function BudgetTemplateManager({
                   size="icon"
                   onClick={() => openEditModal(tpl)}
                   className="size-8 rounded-lg text-muted-foreground hover:text-foreground"
-                  aria-label={`Ubah template ${tpl.name}`}
+                  aria-label={`Ubah pos rutin ${tpl.name}`}
                 >
                   <Pencil className="size-3.5" />
                 </Button>
@@ -299,7 +302,7 @@ export function BudgetTemplateManager({
                   disabled={deletingId === tpl.id || isPending}
                   onClick={() => setTemplateToDelete(tpl)}
                   className="size-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
-                  aria-label={`Hapus template ${tpl.name}`}
+                  aria-label={`Hapus pos rutin ${tpl.name}`}
                 >
                   {deletingId === tpl.id ? (
                     <Loader2 className="size-3.5 animate-spin" />
@@ -367,6 +370,9 @@ export function BudgetTemplateManager({
                             )
                           );
                           setTargetPercent(pct);
+                          setTargetRaw(
+                            String(Math.round((pct / 100) * defaultBaseSalary))
+                          );
                         }
                         setTargetMode(next);
                       }}
@@ -380,7 +386,7 @@ export function BudgetTemplateManager({
 
                 <div className="relative">
                   {targetMode === "percent" ? (
-                    <div className="flex h-10 w-full items-center rounded-xl border border-input bg-transparent dark:bg-input/30 px-3 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 transition-[border-color,box-shadow] duration-150">
+                    <div className="brutal-input flex h-10 w-full items-center rounded-xl bg-card px-3 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40 transition-[border-color,box-shadow] duration-150">
                       <div className="inline-flex items-center">
                         <input
                           id="tpl-target"
@@ -477,7 +483,7 @@ export function BudgetTemplateManager({
                             setTargetPercent(pct);
                           }}
                           className={cn(
-                            "min-h-8 pointer-coarse:min-h-10 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
+                            "min-h-8 pointer-coarse:min-h-11 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
                             Math.round(
                               (parseRupiah(targetRaw) / defaultBaseSalary) * 100
                             ) === pct
@@ -500,7 +506,7 @@ export function BudgetTemplateManager({
                   value={group}
                   onValueChange={setGroup}
                   role="radiogroup"
-                  ariaLabel="Kelompok template pos anggaran"
+                  ariaLabel="Kelompok pos anggaran rutin"
                   fullWidth
                   size="sm"
                   recalculateTrigger={dialogOpen}

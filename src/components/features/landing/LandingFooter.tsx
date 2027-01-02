@@ -2,6 +2,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getJakartaYear } from "@/lib/month-cycle";
 
 interface LandingFooterProps {
   isLoggedIn?: boolean;
@@ -15,9 +16,8 @@ const FOOTER_LINKS = [
   { label: "Tanya Jawab", href: "#faq" },
 ] as const;
 
-const COPYRIGHT_YEAR = new Date().getFullYear();
-
 export function LandingFooter({ isLoggedIn = false }: LandingFooterProps) {
+  const currentYear = getJakartaYear();
   return (
     <footer className="border-t bg-muted/30">
       {/* Final Conversion CTA Banner */}
@@ -82,7 +82,7 @@ export function LandingFooter({ isLoggedIn = false }: LandingFooterProps) {
                 <li key={link.href}>
                   <a
                     href={link.href}
-                    className="inline-block py-1 transition-colors hover:text-foreground"
+                    className="inline-flex items-center py-1 pointer-coarse:min-h-11 transition-colors hover:text-foreground"
                   >
                     {link.label}
                   </a>
@@ -100,7 +100,7 @@ export function LandingFooter({ isLoggedIn = false }: LandingFooterProps) {
               <li>
                 <Link
                   href="/login"
-                  className="inline-block py-1 transition-colors hover:text-foreground"
+                  className="inline-flex items-center py-1 pointer-coarse:min-h-11 transition-colors hover:text-foreground"
                 >
                   Masuk
                 </Link>
@@ -108,7 +108,7 @@ export function LandingFooter({ isLoggedIn = false }: LandingFooterProps) {
               <li>
                 <Link
                   href="/register"
-                  className="inline-block py-1 transition-colors hover:text-foreground"
+                  className="inline-flex items-center py-1 pointer-coarse:min-h-11 transition-colors hover:text-foreground"
                 >
                   Mulai Gratis
                 </Link>
@@ -116,7 +116,7 @@ export function LandingFooter({ isLoggedIn = false }: LandingFooterProps) {
               <li>
                 <Link
                   href="/dashboard"
-                  className="inline-block py-1 transition-colors hover:text-foreground"
+                  className="inline-flex items-center py-1 pointer-coarse:min-h-11 transition-colors hover:text-foreground"
                 >
                   Buka Dashboard
                 </Link>
@@ -127,7 +127,7 @@ export function LandingFooter({ isLoggedIn = false }: LandingFooterProps) {
 
         {/* Copyright */}
         <div className="mt-10 border-t pt-6 text-xs text-muted-foreground">
-          <p>Copyright {COPYRIGHT_YEAR} Kenzo Treasury. Seluruh hak cipta dilindungi.</p>
+          <p>Copyright {currentYear} Kenzo Treasury. Seluruh hak cipta dilindungi.</p>
         </div>
       </div>
     </footer>

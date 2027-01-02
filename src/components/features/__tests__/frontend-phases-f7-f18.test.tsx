@@ -651,7 +651,7 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
       />
     );
     expect(tplHtml).toContain("Daftar Pos Anggaran Rutin");
-    expect(tplHtml).toContain('aria-label="Hapus template Makan Siang"');
+    expect(tplHtml).toContain('aria-label="Hapus pos rutin Makan Siang"');
     expect(tplHtml).not.toContain("Aktifkan pos ini pada pembuatan siklus bulan baru");
     expect(tplHtml).not.toContain(FORBIDDEN_MONO_CLASS);
 

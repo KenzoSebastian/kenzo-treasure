@@ -370,7 +370,7 @@ describe("CashflowCockpitCard (Full-Width Tier 2 Overview)", () => {
 
     expect(html).toContain("Arus Kas");
     expect(html).toContain("November 2026");
-    expect(html).toContain("Siklus Aktif");
+    expect(html).toContain("Aktif");
     expect(html).toContain("Aman");
     expect(html).toContain("Sisa Kas Bulan Ini");
     expect(html).toContain("+Rp 3.068.000");
@@ -408,9 +408,28 @@ describe("CashflowCockpitCard (Full-Width Tier 2 Overview)", () => {
       )
     );
 
-    expect(html).toContain("Siklus Ditutup");
+    expect(html).toContain("Sudah Ditutup");
     expect(html).toContain("Sisa akhir siklus yang tercatat pada bulan ini.");
     expect(html).not.toContain("belum dipindah ke Brankas");
+  });
+
+  it("renders neutral empty state when hasMonth is false instead of Aktif / Aman", () => {
+    const html = stripHtmlComments(
+      renderToString(
+        <CashflowCockpitCard
+          hasMonth={false}
+          totalIncome={0}
+          totalSpent={0}
+          remainingCash={0}
+          usageRatio={0}
+        />
+      )
+    );
+
+    expect(html).toContain("Belum Ada Siklus");
+    expect(html).toContain("Belum Dimulai");
+    expect(html).toContain("Belum ada siklus bulan yang tercatat.");
+    expect(html).not.toContain("Pengeluaran masih di bawah 80%");
   });
 
   it("keeps healthy status below the shared 80% threshold (K4, audit No 41)", () => {

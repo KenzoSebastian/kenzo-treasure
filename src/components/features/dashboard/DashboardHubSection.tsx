@@ -36,16 +36,19 @@ export function DashboardHubSection({
       >
         {topWishlist ? (
           <div className="space-y-3 rounded-xl bg-muted/35 p-3.5">
-            <div className="flex justify-between items-center text-xs">
-              <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+            <div className="flex justify-between items-center gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-medium text-foreground min-w-0">
                 <AppCategoryIcon
                   iconKey={topWishlist.icon}
                   size="xs"
                   variant="inline"
+                  className="shrink-0"
                 />
-                <span>{topWishlist.name}</span>
+                <span className="truncate" title={topWishlist.name}>
+                  {topWishlist.name}
+                </span>
               </span>
-              <span className="font-semibold text-foreground tabular-nums">
+              <span className="font-semibold text-foreground tabular-nums shrink-0">
                 {topWishlist.progress.percentage}% Tercapai
               </span>
             </div>
@@ -61,7 +64,7 @@ export function DashboardHubSection({
                 }}
               />
             </div>
-            <div className="flex justify-between text-[11px] text-muted-foreground tabular-nums">
+            <div className="flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground tabular-nums">
               <span>Terkumpul: {formatRupiah(topWishlist.savedAmount)}</span>
               <span>Target: {formatRupiah(topWishlist.targetAmount)}</span>
             </div>

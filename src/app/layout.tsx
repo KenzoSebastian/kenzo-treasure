@@ -39,7 +39,6 @@ export const viewport: Viewport = {
   // No 38 / K2: zoom tidak lagi diblokir. Kolom isian di HP sudah 16 px (PLANAUDITUI M8),
   // jadi Safari iOS tidak memperbesar layar sendiri saat kolom disentuh.
   viewportFit: "cover",
-  interactiveWidget: "resizes-content",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#faf9f6" },
     { media: "(prefers-color-scheme: dark)", color: "#141210" },

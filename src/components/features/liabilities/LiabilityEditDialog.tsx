@@ -127,7 +127,7 @@ export function LiabilityEditDialog({
               >
                 <span>Tandai cicilan ini lunas sekarang</span>
                 <span className="text-[10px] text-muted-foreground font-normal">
-                  Sisa kuota bulan berjalan akan otomatis kembali ke Uang Bebas
+                  Sisa batas bulan berjalan akan otomatis kembali ke Uang Bebas
                 </span>
               </Label>
             </div>

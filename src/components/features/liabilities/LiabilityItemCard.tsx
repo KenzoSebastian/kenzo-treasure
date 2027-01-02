@@ -78,10 +78,10 @@ export function LiabilityItemCard({
       )}
     >
       {/* Header */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           {item.isSettled ? (
-            <div className="flex size-10 items-center justify-center rounded-xl bg-success/15 text-success">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-success/15 text-success">
               <Trophy className="size-5" />
             </div>
           ) : (
@@ -92,7 +92,7 @@ export function LiabilityItemCard({
               size="md"
             />
           )}
-          <div>
+          <div className="min-w-0">
             {/* Layar sentuh: jarak 24 px agar area sentuh 44 px tombol ubah & hapus tidak menumpuk. */}
             <div className="flex items-center gap-1.5 pointer-coarse:gap-6">
               <h3 className="text-sm font-bold text-foreground">

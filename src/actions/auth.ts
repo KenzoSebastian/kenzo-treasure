@@ -107,7 +107,7 @@ export async function register(
     return {
       success: false,
       error:
-        "Akun berhasil dibuat namun inisialisasi profil database gagal. Silakan login kembali.",
+        "Akun berhasil dibuat namun inisialisasi profil akun gagal. Silakan masuk kembali.",
     };
   }
 
@@ -158,7 +158,7 @@ export async function login(
     const isInvalidCreds = authError.message === "Invalid login credentials";
     return {
       success: false,
-      error: isInvalidCreds ? "Email atau password salah" : authError.message,
+      error: isInvalidCreds ? "Email atau kata sandi salah" : authError.message,
     };
   }
 

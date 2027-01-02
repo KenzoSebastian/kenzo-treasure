@@ -180,7 +180,19 @@ export function BudgetCategoryList({
           </span>
 
           {monthId && !isClosed && (
-            <Dialog open={openAddDialog} onOpenChange={setOpenAddDialog}>
+            <Dialog
+              open={openAddDialog}
+              onOpenChange={(next) => {
+                setOpenAddDialog(next);
+                if (!next) {
+                  setName("");
+                  setIcon("package");
+                  setGroup("kebutuhan");
+                  setTargetRaw("150000");
+                  setFormError(null);
+                }
+              }}
+            >
               <DialogTrigger asChild>
                 <Button
                   variant="outline"
@@ -214,6 +226,7 @@ export function BudgetCategoryList({
                       <Input
                         id="cat-name"
                         placeholder="Contoh: Kursus & Buku"
+                        aria-invalid={Boolean(formError) || undefined}
                         value={name}
                         onChange={(e) => {
                           setName(e.target.value);

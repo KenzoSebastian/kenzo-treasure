@@ -69,7 +69,13 @@ export function LiabilityAddDialog({
   handleCreateLiability,
 }: LiabilityAddDialogProps) {
   return (
-    <Dialog open={openAddModal} onOpenChange={setOpenAddModal}>
+    <Dialog
+      open={openAddModal}
+      onOpenChange={(next) => {
+        setOpenAddModal(next);
+        if (!next) setFormError(null);
+      }}
+    >
       <DialogTrigger asChild>
         <Button
           variant="outline"
@@ -125,7 +131,7 @@ export function LiabilityAddDialog({
                 />
                 <span className="leading-relaxed text-foreground">
                   Alokasikan pos cicilan ke anggaran bulan berjalan
-                  (otomatis memotong kuota Uang Bebas
+                  (otomatis memotong batas Uang Bebas
                   {typeof freeBudgetRemaining === "number"
                     ? `, sisa saat ini: ${formatRupiah(freeBudgetRemaining)}`
                     : ""}
