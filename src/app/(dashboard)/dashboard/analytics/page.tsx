@@ -11,8 +11,8 @@ import { AnalyticsDashboard } from "@/components/features/analytics";
 import type { AnalyticsDashboardData } from "@/types/analytics";
 
 export const metadata = {
-  title: "Analitik Finansial • Kenzo Treasury",
-  description: "Grafik arus kas, komposisi pengeluaran, dan disiplin anggaran.",
+  title: "Analitik Finansial | Kenzo Treasury",
+  description: "Grafik arus kas bulanan, sebaran pengeluaran, dan rasio tabungan.",
 };
 
 interface AnalyticsPageProps {
@@ -74,14 +74,14 @@ async function AnalyticsPageContent({ targetYear }: { targetYear: number }) {
       : emptyAnalytics;
 
   return (
-    <div className="space-y-6 animate-in fade-in-50 duration-200">
+    <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-5">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
             Grafik & Analitik Finansial
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Pantau arus kas bulanan, komposisi pos pengeluaran, dan konsistensi menabung Anda.
+            Pantau arus kas bulanan, sebaran pos pengeluaran, dan konsistensi menabung Anda.
           </p>
         </div>
 

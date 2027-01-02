@@ -126,7 +126,7 @@ describe("AnalyticsDashboard (4-Tier Architecture)", () => {
     expect(html).toContain("2026");
 
     // Tier 1: 4 KPI Cards
-    expect(html).toContain("Rata-rata Savings Rate");
+    expect(html).toContain("Rata-rata Rasio Tabungan");
     expect(html).toContain("60%");
     expect(html).toContain("Surplus Bersih (2026)");
     expect(html).toContain("+Rp 3.000.000");
@@ -138,17 +138,20 @@ describe("AnalyticsDashboard (4-Tier Architecture)", () => {
     // Tier 2: Arus Kas Bulanan
     expect(html).toContain("Arus Kas Bulanan (2026)");
 
-    // Tier 3: Kemana Uang Pergi
-    expect(html).toContain("Kemana Uang Pergi");
+    // Tier 3: Sebaran Pengeluaran
+    expect(html).toContain("Sebaran Pengeluaran");
     expect(html).toContain("Total Belanja");
     expect(html).toContain("Tagihan Listrik");
 
-    // Tier 4: Disiplin Anggaran & Tren Savings Rate
+    // Tier 4: Disiplin Anggaran & Tren Rasio Tabungan
     expect(html).toContain("Target vs Realisasi Anggaran");
-    expect(html).toContain("Tren Savings Rate (2026)");
+    expect(html).toContain("Tren Rasio Tabungan (2026)");
 
-    // Invarian Tipografi: tabular-nums & zero monospace
+    // Invarian Anti-Slop & Tipografi: tabular-nums, zero monospace, zero static interactive/blur, explicit progress transition
     expect(html).toContain("tabular-nums");
+    expect(html).toContain("transition-[width]");
+    expect(html).not.toContain("brutal-card-interactive");
+    expect(html).not.toContain("backdrop-blur-md");
     const forbiddenMono = ["font", "mono"].join("-");
     expect(html).not.toContain(forbiddenMono);
   });

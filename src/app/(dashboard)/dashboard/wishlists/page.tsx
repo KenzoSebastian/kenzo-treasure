@@ -8,8 +8,9 @@ import { assertLoaded, assertSessionReadable } from "@/lib/queries/assert-loaded
 import { WishlistGrid } from "@/components/features/wishlists";
 
 export const metadata = {
-  title: "Wishlist Impian • Kenzo Treasury",
-  description: "Daftar barang impian dan tabungan Sinking Fund terencana.",
+  title: "Wishlist | Kenzo Treasury",
+  description:
+    "Sisihkan dana dari Tabungan Bebas secara bertahap hingga target pembelian tercapai.",
 };
 
 export default async function WishlistsPage() {
@@ -38,15 +39,15 @@ export default async function WishlistsPage() {
       : 0;
 
   return (
-    <div className="space-y-6 animate-in fade-in-50 duration-200">
+    <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-5">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-            Wishlist Barang Impian
+            Wishlist
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Sinking fund barang impian bertahap dengan milestone progres,
-            selebrasi Confetti, dan kompresor foto WebP.
+            Sisihkan dana dari Tabungan Bebas secara bertahap hingga target
+            pembelian tercapai.
           </p>
         </div>
 

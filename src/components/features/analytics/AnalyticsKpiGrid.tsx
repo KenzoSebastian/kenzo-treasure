@@ -42,10 +42,10 @@ export function AnalyticsKpiGrid({
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-      {/* 1. Rata-rata Savings Rate */}
-      <Card className="brutal-card-interactive rounded-2xl bg-card p-4 sm:p-5 space-y-2">
+      {/* 1. Rata-rata Rasio Tabungan */}
+      <Card className="rounded-2xl bg-card p-4 sm:p-5 space-y-2">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span className="font-medium">Rata-rata Savings Rate</span>
+          <span className="font-medium">Rata-rata Rasio Tabungan</span>
           <div className="size-7 rounded-lg bg-success/10 text-success flex items-center justify-center shrink-0">
             <Percent className="size-3.5" />
           </div>
@@ -61,7 +61,7 @@ export function AnalyticsKpiGrid({
       </Card>
 
       {/* 2. Surplus Bersih Tahunan */}
-      <Card className="brutal-card-interactive rounded-2xl bg-card p-4 sm:p-5 space-y-2">
+      <Card className="rounded-2xl bg-card p-4 sm:p-5 space-y-2">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span className="font-medium">Surplus Bersih ({selectedYear})</span>
           <div
@@ -85,13 +85,24 @@ export function AnalyticsKpiGrid({
             ? `+${formatRupiah(totalNetSavings)}`
             : formatRupiah(totalNetSavings)}
         </div>
-        <p className="text-[11px] text-muted-foreground tabular-nums truncate">
-          Masuk {formatRupiah(totalIncome)} • Keluar {formatRupiah(totalExpense)}
-        </p>
+        <div className="space-y-0.5 text-[11px] text-muted-foreground tabular-nums">
+          <div className="flex items-center justify-between gap-2">
+            <span>Masuk</span>
+            <span className="font-medium text-foreground">
+              {formatRupiah(totalIncome)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span>Keluar</span>
+            <span className="font-medium text-foreground">
+              {formatRupiah(totalExpense)}
+            </span>
+          </div>
+        </div>
       </Card>
 
       {/* 3. Rata-rata Belanja / Bulan */}
-      <Card className="brutal-card-interactive rounded-2xl bg-card p-4 sm:p-5 space-y-2">
+      <Card className="rounded-2xl bg-card p-4 sm:p-5 space-y-2">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span className="font-medium">Rata-rata Belanja / Bulan</span>
           <div className="size-7 rounded-lg bg-warning/10 text-warning flex items-center justify-center shrink-0">
@@ -102,12 +113,12 @@ export function AnalyticsKpiGrid({
           {formatRupiah(avgMonthlyExpense)}
         </div>
         <p className="text-[11px] text-muted-foreground">
-          Rata-rata pengeluaran aktual bulanan
+          Rata-rata pengeluaran bulanan
         </p>
       </Card>
 
       {/* 4. Pos Pengeluaran Terbesar */}
-      <Card className="brutal-card-interactive rounded-2xl bg-card p-4 sm:p-5 space-y-2">
+      <Card className="rounded-2xl bg-card p-4 sm:p-5 space-y-2">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span className="font-medium">Pos Terbesar</span>
           <div className="size-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">

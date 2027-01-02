@@ -22,7 +22,6 @@ import {
 } from "recharts";
 import { BarChart3 } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { formatRupiah } from "@/lib/financial-calculations";
 import { cn } from "@/lib/utils";
 import type { MonthlyCashflowPoint } from "@/types/analytics";
@@ -37,6 +36,22 @@ export function MonthlyCashflowChart({
   data,
   selectedYear,
 }: MonthlyCashflowChartProps) {
+  const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(false);
+
+  React.useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return;
+    }
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => setPrefersReducedMotion(mediaQuery.matches);
+    updatePreference();
+    mediaQuery.addEventListener("change", updatePreference);
+    return () => mediaQuery.removeEventListener("change", updatePreference);
+  }, []);
+
   const hasData = data.length > 0 && data.some((d) => d.income > 0 || d.expense > 0);
 
   const formatYAxis = (val: number) => {
@@ -53,19 +68,14 @@ export function MonthlyCashflowChart({
   };
 
   return (
-    <Card className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-4 shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3.5">
-        <div>
-          <h3 className="text-sm sm:text-base font-bold text-foreground">
-            Arus Kas Bulanan ({selectedYear})
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Perbandingan Pemasukan vs Pengeluaran tiap bulan untuk memastikan arus kas tetap surplus.
-          </p>
-        </div>
-        <Badge variant="secondary" className="text-[10px] rounded-full shrink-0">
-          Rupiah (Rp)
-        </Badge>
+    <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-4">
+      <div className="border-b border-border/60 pb-3.5">
+        <h3 className="text-sm sm:text-base font-bold text-foreground">
+          Arus Kas Bulanan ({selectedYear})
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          Perbandingan pemasukan dan pengeluaran setiap bulan.
+        </p>
       </div>
 
       <div className="w-full h-60 sm:h-70">
@@ -87,7 +97,7 @@ export function MonthlyCashflowChart({
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={data}
-              margin={{ top: 10, right: 10, left: -12, bottom: 0 }}
+              margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
             >
               <CartesianGrid
                 strokeDasharray="3 3"
@@ -104,6 +114,7 @@ export function MonthlyCashflowChart({
                 dy={6}
               />
               <YAxis
+                width={54}
                 tickFormatter={formatYAxis}
                 stroke="var(--muted-foreground)"
                 fontSize={11}
@@ -113,6 +124,7 @@ export function MonthlyCashflowChart({
               <Tooltip
                 cursor={{ fill: "var(--muted)", fillOpacity: 0.25 }}
                 content={<CashflowTooltip />}
+                isAnimationActive={false}
               />
               <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
               <Bar
@@ -121,6 +133,8 @@ export function MonthlyCashflowChart({
                 fill="var(--chart-1)"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={36}
+                isAnimationActive={!prefersReducedMotion}
+                animationDuration={200}
               />
               <Bar
                 dataKey="expense"
@@ -128,6 +142,8 @@ export function MonthlyCashflowChart({
                 fill="var(--chart-5)"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={36}
+                isAnimationActive={!prefersReducedMotion}
+                animationDuration={200}
               />
             </BarChart>
           </ResponsiveContainer>
@@ -143,7 +159,7 @@ function CashflowTooltip({ active, payload }: ChartTooltipProps) {
   const isSurplus = pt.netSavings >= 0;
 
   return (
-    <div className="rounded-xl border border-border/80 bg-popover/95 p-3 shadow-md backdrop-blur-md text-xs space-y-1.5 min-w-55">
+    <div className="rounded-xl border border-border bg-popover p-3 shadow-md text-xs space-y-1.5 min-w-55">
       <div className="font-semibold text-foreground border-b border-border/60 pb-1">
         {pt.monthName}
       </div>

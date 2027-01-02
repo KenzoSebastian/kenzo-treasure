@@ -117,7 +117,7 @@ export function AnalyticsDashboard({ data }: AnalyticsDashboardProps) {
               Periode Analisis Tahun {data.selectedYear}
             </h2>
             <p className="text-[11px] text-muted-foreground">
-              Seluruh rapor KPI, arus kas, dan tren tabungan mengikuti tahun terpilih.
+              Ringkasan arus kas, sebaran pengeluaran, dan rasio tabungan mengikuti tahun terpilih.
             </p>
           </div>
         </div>

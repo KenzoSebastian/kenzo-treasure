@@ -19,7 +19,6 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { PaydayField, parsePayday } from "@/components/common/PaydayField";
 import { runWithActionToast } from "@/lib/action-toast";
 import { formatRupiah, parseRupiah } from "@/lib/financial-calculations";
@@ -100,7 +99,7 @@ export function FinanceDefaultsPanel({
           }),
         success: () => ({
           type: "success",
-          title: "Konfigurasi dasar finansial disimpan!",
+          title: "Pengaturan dasar keuangan disimpan",
         }),
         failure: "Pengaturan belum tersimpan",
       });
@@ -110,29 +109,22 @@ export function FinanceDefaultsPanel({
   };
 
   return (
-    <Card className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-5 shadow-xs">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-4">
+    <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-5">
+      <div className="border-b border-border/60 pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary shrink-0">
             <Wallet className="size-5" />
           </div>
           <div>
             <h2 className="text-base font-bold tracking-tight text-foreground">
-              Konfigurasi Gaji Pokok & Target Dana Darurat
+              Pengaturan Dasar Keuangan
             </h2>
             <p className="text-xs text-muted-foreground">
-              Nilai dasar ini digunakan otomatis saat membuka siklus bulan baru
-              dan menghitung progres ketahanan Brankas Dana Darurat.
+              Nilai ini terisi otomatis saat membuat bulan baru dan menghitung
+              progres Brankas Dana Darurat.
             </p>
           </div>
         </div>
-
-        <Badge
-          variant="outline"
-          className="rounded-full text-[10px] self-start sm:self-auto"
-        >
-          Pengaturan Dasar
-        </Badge>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -143,7 +135,7 @@ export function FinanceDefaultsPanel({
               className="text-xs font-semibold flex items-center gap-1.5"
             >
               <Wallet className="size-3.5 text-primary" />
-              <span>Gaji Pokok Bulanan Default (Rp)</span>
+              <span>Gaji Pokok Bulanan (Rp)</span>
             </Label>
             <Input
               id="settings-default-salary"
@@ -165,7 +157,7 @@ export function FinanceDefaultsPanel({
               )}
             />
             <p className="text-[11px] text-muted-foreground">
-              Menjadi nilai pre-fill otomatis saat membuat siklus bulan baru.
+              Terisi otomatis saat membuat bulan baru.
             </p>
           </div>
 
@@ -197,12 +189,13 @@ export function FinanceDefaultsPanel({
               )}
             />
             <p className="text-[11px] text-muted-foreground">
-              Rekomendasi umum adalah 3–6x pengeluaran wajib bulanan Anda.
+              Umumnya 3-6x pengeluaran rutin bulanan; pintasan di bawah memakai
+              kelipatan gaji.
             </p>
             {parseRupiah(salaryRaw) > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                 <span className="text-[11px] text-muted-foreground mr-0.5">
-                  Rekomendasi:
+                  Pintasan:
                 </span>
                 {[
                   { label: "3x Gaji", val: parseRupiah(salaryRaw) * 3 },
@@ -215,7 +208,7 @@ export function FinanceDefaultsPanel({
                       setEmergencyRaw(String(opt.val));
                       setErrorMsg(null);
                     }}
-                    className="rounded-lg border border-success/30 bg-success/10 hover:bg-success/20 px-2 py-0.5 text-[11px] font-medium text-success tabular-nums cursor-pointer transition-colors"
+                    className="min-h-8 pointer-coarse:min-h-10 rounded-lg border border-success/30 bg-success/10 hover:bg-success/20 px-2.5 py-1 text-xs font-medium text-success tabular-nums cursor-pointer transition-colors"
                   >
                     {opt.label} ({formatRupiah(opt.val)})
                   </button>
@@ -253,7 +246,7 @@ export function FinanceDefaultsPanel({
             ) : (
               <Check className="size-3.5" />
             )}
-            <span>Simpan Konfigurasi Dasar</span>
+            <span>Simpan Pengaturan</span>
           </Button>
         </div>
       </form>

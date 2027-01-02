@@ -208,31 +208,31 @@ flowchart TD
 ### [ ] Fase 5 — Sub-Halaman, AI Modal & Penyelarasan Shared UI Tests
 > Delegasi: worker
 
-- [ ] Perbarui halaman & skeleton (`wishlists`, `vault`, `analytics`, `settings`):
+- [x] Perbarui halaman & skeleton (`wishlists`, `vault`, `analytics`, `settings`):
   - Hapus `animate-in fade-in-50 duration-200` pada keempat `page.tsx` dan keempat `*Skeleton.tsx`.
   - `settings/page.tsx`: **hapus klaim palsu `"Excel"`** → `"CSV atau JSON"`, seragamkan judul `Pengaturan & Cadangan Data`.
   - `wishlists/page.tsx`: hapus jargon `"Sinking fund ... selebrasi Confetti, dan kompresor foto WebP"` → copy lugas manfaat pengguna.
   - `vault/page.tsx`: selaraskan subtitle & hindari duplikasi H1/H2 identik dengan `EmergencyVaultCard`.
   - `SettingsSkeleton.tsx`, `WishlistsSkeleton.tsx`, `AnalyticsSkeleton.tsx`, `VaultSkeleton.tsx`: perbaiki jumlah kolom ekspor Settings (`3 → 2`), tambah skeleton `PaydayField`, tambah `pt-0` pada kartu gambar `WishlistsSkeleton`, samakan surface `.brutal-card`.
-- [ ] Perbarui `src/components/features/liabilities/*.tsx`:
+- [x] Perbarui `src/components/features/liabilities/*.tsx`:
   - Ganti `"Tracking Cicilan & Utang Bertarget Lunas"` → `"Cicilan & Utang"`; hapus `"secara atomik"` → `"otomatis"`; ringkas duplikasi pesan Uang Bebas di `LiabilityPayDialog`; ganti `Sparkles` non-AI; ubah empty state `<Card border-dashed>` → `<div>` dashed dengan CTA; hapus `.brutal-card-interactive` dari `LiabilityItemCard` non-clickable; ganti `transition-all duration-500` → `transition-[width] duration-200 motion-reduce:transition-none`.
-- [ ] Perbarui `src/components/features/wishlists/*.tsx`:
+- [x] Perbarui `src/components/features/wishlists/*.tsx`:
   - Seragamkan istilah (`Wishlist` / `Dana Impian`), ganti `"Hampir Lunas!"` / `"Lunasi"` → `"95% terkumpul"` / `"Genapkan"`, hapus `"WebP Auto-Compress <200KB"`, `"Alokasi Sinking Fund"`, `"Penyelamatan Dana Otomatis:"`, dan tanda seru `!` berlebih.
   - Ganti `Sparkles` di `WishlistEditDialog` (`<Check />`), `WishlistCard` (`<Wallet />`), & `AllocateWishlistDrawer`; ubah empty state `<Card border-dashed>` → `<div>` dashed; hapus `.brutal-card-interactive` & `hover:scale-105` gambar statis; ganti overlay `backdrop-blur-md` ke surface solid kontras tinggi; naikkan tap target quick pills di `AllocateWishlistDrawer`; ganti `transition-all`.
-- [ ] Perbarui `src/components/features/savings/EmergencyVaultCard.tsx`:
+- [x] Perbarui `src/components/features/savings/EmergencyVaultCard.tsx`:
   - Ubah H2 kartu ke `"Ringkasan Simpanan"` (tidak menduplikasi H1 halaman), hapus badge dekoratif `"Terproteksi"`, ganti `"Top-Up Bebas"` → `"Setor Bebas"`, ubah `"menu Settings"` jadi `<Link href="/dashboard/settings">Atur target di Pengaturan</Link>`, hilangkan colon reveal & pengulangan teks ketahanan, kurangi nested borders sub-kotak (`bg-muted/35` tanpa border ganda), ganti `transition-all duration-500` → `transition-[width] duration-200 motion-reduce:transition-none`, dan reset `allowOverTarget` + `amountRaw` saat dialog ditutup.
-- [ ] Perbarui `src/components/features/analytics/*.tsx` & `AnalyticsDashboard.test.tsx`:
+- [x] Perbarui `src/components/features/analytics/*.tsx` & `AnalyticsDashboard.test.tsx`:
   - Hapus `.brutal-card-interactive` dari 4 kartu KPI statis (`AnalyticsKpiGrid`); ganti 3 tooltip `backdrop-blur-md` → `bg-popover` solid; ganti `transition-all duration-300` → `transition-[width] duration-200 motion-reduce:transition-none`; perbaiki kepadatan 360px (pisah Masuk/Keluar & nama kategori agar tidak terpotong `truncate`, cek `margin.left >= 0` di Recharts).
   - Copy: hapus `"rapor KPI"`, seragamkan `"Rasio Tabungan"` (bukan `"Savings Rate"`), perbaiki `"Kemana"` → `"Ke Mana"` / `"Sebaran Pengeluaran"`, rapikan subtitle chart.
-- [ ] Perbarui `src/components/features/settings/*.tsx`:
+- [x] Perbarui `src/components/features/settings/*.tsx`:
   - **Bug kritis 360px:** tambah `whitespace-normal w-full` pada kedua `<Button>` ekspor di `DataExportPanel.tsx`; hapus badge `"Data Milik Anda"`; ganti `"snapshot tabungan"` → `"riwayat saldo tabungan"`.
   - `FinanceDefaultsPanel.tsx`: ganti en-dash `3–6x` → `3-6x`, selaraskan teks pengeluaran wajib vs tombol kelipatan gaji, ganti judul & label (`Pengaturan Dasar Keuangan`, `Gaji Pokok Bulanan (Rp)`), hapus badge dekoratif, naikkan tap target pill `%`.
   - `BudgetTemplateManager.tsx`: ganti judul `"Daftar Pos Anggaran Rutin"`, seragamkan 3 label ke `"Target Bawaan"`, ganti toggle `Rp/%` custom 22px ke `<SlidingSegmentedControl />` (sesuai `DESIGN-SYSTEM.md` §9), ganti `transition-all`.
-- [ ] Perbarui `src/components/features/ai/AiMonthlyReviewModal.tsx` & `src/lib/ai/gemini.ts`:
+- [x] Perbarui `src/components/features/ai/AiMonthlyReviewModal.tsx` & `src/lib/ai/gemini.ts`:
   - Ganti jargon teknis (`"AI Financial Advisor • Gemini"`, `"Gemini Live Insight"`, `"Deterministic Engine"`, `"Nihil Overbudget!"`, `"Rekomendasi Taktis"`, `"Sweep/disapu"`, `"Dynamic Freedom Buffer"`, `"di bawah 5 detik"` di fallback `gemini.ts`) ke bahasa Indonesia lugas.
   - Ganti 4 blok `animate-pulse` manual dengan `<Skeleton />`, kurangi nested border 3 lapis, naikkan tap target tombol teks link.
-- [ ] **Lead (berkas bersama):** selaraskan seluruh assertion copy di `src/components/features/__tests__/frontend-phases-f7-f18.test.tsx` & buat `src/components/features/__tests__/ui-antislop-guard.test.ts` (**R1 & R4**) untuk mengunci agar AI slop tidak kembali.
-- [ ] Verifikasi F5: `typecheck`, `lint`, seluruh unit test (`env -u TEST_DATABASE_URL bun test`), audit Tailwind v4.
+- [x] **Lead (berkas bersama):** selaraskan seluruh assertion copy di `src/components/features/__tests__/frontend-phases-f7-f18.test.tsx` & buat `src/components/features/__tests__/ui-antislop-guard.test.ts` (**R1 & R4**) untuk mengunci agar AI slop tidak kembali.
+- [x] Verifikasi F5: `typecheck`, `lint`, seluruh unit test (`env -u TEST_DATABASE_URL bun test`), audit Tailwind v4.
 
 ---
 
@@ -275,4 +275,5 @@ flowchart TD
 | F1 Fondasi CSS, Kontras, Primitif & App Shell | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2027-01-02 | `a789e3f` | typecheck PASS, lint 0 error / 41 warning, unit 481 pass / 0 fail, Tailwind v4 0 temuan |
 | F2 Landing Page Anti-Slop & Bento Grid | Worker A, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2027-01-02 | `efdfa55` | typecheck PASS, lint 0 error / 37 warning (-4), unit 481 pass / 0 fail, Tailwind v4 0 temuan |
 | F3 Auth & Onboarding Polish | Worker B, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2027-01-02 | `6ef5ad2` | typecheck PASS, lint 0 error / 37 warning, F3 tests PASS, Tailwind v4 0 temuan (1 assertion legacy `frontend-phases-f7-f18.test.tsx` diselaraskan di F5) |
-| F4 Dashboard Core, Opsi B & Arus Kas Harian | Worker C, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2027-01-02 | *(commit F4)* | typecheck PASS, lint 0 error / 35 warning (-2), F4 tests (incl. R3 Opsi B) PASS, Tailwind v4 0 temuan (2 assertion legacy `frontend-phases-f7-f18.test.tsx` diselaraskan di F5) |
+| F4 Dashboard Core, Opsi B & Arus Kas Harian | Worker C, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2027-01-02 | `f8fe130` | typecheck PASS, lint 0 error / 35 warning (-2), F4 tests (incl. R3 Opsi B) PASS, Tailwind v4 0 temuan |
+| F5 Sub-Halaman, AI Modal & Shared UI Tests | Worker D + Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2027-01-02 | *(commit F5)* | typecheck PASS, lint 0 error / 35 warning, unit 489 test (352 pass, 137 skip DB, 0 fail, incl. `ui-antislop-guard.test.ts`), Tailwind v4 0 temuan |

@@ -26,7 +26,6 @@ import {
   ArrowDownLeft,
   Loader2,
   History,
-  Sparkles,
 } from "lucide-react";
 import {
   Dialog,
@@ -125,7 +124,7 @@ export function AllocateWishlistDrawer({
     if (isPending || isSubmittingRef.current) return;
     if (wishlist.id.startsWith("preview-")) {
       setErrorMsg(
-        "Buat barang impian terlebih dahulu untuk mulai mengalokasikan dana."
+        "Buat wishlist terlebih dahulu untuk mulai mengalokasikan dana."
       );
       return;
     }
@@ -145,7 +144,7 @@ export function AllocateWishlistDrawer({
 
     if (mode === "allocate" && remainingNeeded > 0 && numericAmount > remainingNeeded) {
       setErrorMsg(
-        `Nominal melebihi sisa kebutuhan barang impian ini (${formatRupiah(remainingNeeded)})`
+        `Nominal melebihi sisa target wishlist ini (${formatRupiah(remainingNeeded)})`
       );
       return;
     }
@@ -191,23 +190,24 @@ export function AllocateWishlistDrawer({
                 wishlistId: wishlist.id,
                 amount: numericAmount,
                 direction: "deposit",
-                notes: trimmedNote || "Alokasi Sinking Fund",
+                notes: trimmedNote || "Alokasi Dana Impian",
               }),
             success: (data) => {
               const milestone = resolveMilestone(data);
               if (!milestone) {
                 return {
                   type: "success",
-                  title: `+${formatRupiah(numericAmount)} dialokasikan ke "${wishlist.name}"`,
+                  title: `Dana dialokasikan ke "${wishlist.name}"`,
+                  description: `+${formatRupiah(numericAmount)} dari Tabungan Bebas`,
                 };
               }
               return {
                 type: "success",
                 title:
                   milestone === "completed"
-                    ? `100% Tercapai! "${wishlist.name}" siap dibeli!`
-                    : `Milestone 50% tercapai untuk "${wishlist.name}"!`,
-                description: `Terkumpul: ${formatRupiah(
+                    ? `"${wishlist.name}" siap dibeli`
+                    : `50% terkumpul untuk "${wishlist.name}"`,
+                description: `Terkumpul ${formatRupiah(
                   data.savedAmount
                 )} dari ${formatRupiah(data.targetAmount)}`,
               };
@@ -235,7 +235,8 @@ export function AllocateWishlistDrawer({
               }),
             success: () => ({
               type: "success",
-              title: `${formatRupiah(numericAmount)} dikembalikan ke Saldo Tabungan Bebas`,
+              title: "Dana dikembalikan ke Tabungan Bebas",
+              description: `${formatRupiah(numericAmount)} dari "${wishlist.name}"`,
             }),
             failure: "Dana belum dikembalikan",
           });
@@ -273,10 +274,6 @@ export function AllocateWishlistDrawer({
 
       <DialogContent className="sm:max-w-lg max-h-[90dvh]">
         <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-warning">
-            <Sparkles className="size-3.5" />
-            <span>Tabungan Barang Impian</span>
-          </div>
           <DialogTitle className="text-lg font-bold text-foreground">
             {wishlist.name}
           </DialogTitle>
@@ -312,7 +309,7 @@ export function AllocateWishlistDrawer({
             </div>
             <div className="text-right">
               <span className="text-muted-foreground block text-[11px]">
-                Kekurangan Target
+                Sisa Target
               </span>
               <span className="text-sm font-bold text-foreground tabular-nums">
                 {formatRupiah(remainingNeeded)}
@@ -380,7 +377,7 @@ export function AllocateWishlistDrawer({
                     type="button"
                     disabled={isDisabled}
                     onClick={() => handleShortcutPercent(pill.ratio)}
-                    className="rounded-full border border-border/70 bg-muted/40 px-3 py-1 text-[11px] font-semibold text-foreground/80 hover:bg-muted hover:text-foreground transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                    className="min-h-9 pointer-coarse:min-h-11 rounded-full border border-border/70 bg-muted/40 px-3 py-1.5 text-xs font-semibold text-foreground/85 hover:bg-muted hover:text-foreground transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                   >
                     {pill.label}
                   </button>
@@ -393,9 +390,9 @@ export function AllocateWishlistDrawer({
                     setErrorMsg(null);
                     setAmountRaw(String(maxAllocate));
                   }}
-                  className="rounded-full border border-success/30 bg-success/10 px-3 py-1 text-[11px] font-semibold text-success hover:bg-success/20 transition-colors cursor-pointer"
+                  className="min-h-9 pointer-coarse:min-h-11 rounded-full border border-success/30 bg-success/10 px-3 py-1.5 text-xs font-semibold text-success hover:bg-success/20 transition-colors cursor-pointer tabular-nums"
                 >
-                  Lunasi ({formatRupiah(maxAllocate)})
+                  Genapkan ({formatRupiah(maxAllocate)})
                 </button>
               )}
             </div>
@@ -432,7 +429,7 @@ export function AllocateWishlistDrawer({
 
             {wishlist.allocations.length === 0 ? (
               <p className="text-[11px] text-muted-foreground py-2 text-center rounded-xl border border-dashed border-border/60">
-                Belum ada riwayat mutasi alokasi pada barang impian ini.
+                Belum ada riwayat mutasi alokasi pada wishlist ini.
               </p>
             ) : (
               <div className="max-h-36 overflow-y-auto rounded-xl border border-border/60 divide-y divide-border/50">
@@ -465,7 +462,7 @@ export function AllocateWishlistDrawer({
                           "tabular-nums text-[11px] font-bold shrink-0",
                           isPositive
                             ? "border-success/30 bg-success/10 text-success"
-                            : "border-warning/30 bg-warning/10 text-warning"
+                            : "border-warning/40 bg-warning/15 text-foreground"
                         )}
                       >
                         {isPositive
@@ -494,7 +491,7 @@ export function AllocateWishlistDrawer({
               type="submit"
               size="sm"
               disabled={isPending}
-              className="rounded-xl gap-1.5 font-semibold cursor-pointer shadow-xs"
+              className="rounded-xl gap-1.5 font-semibold cursor-pointer"
             >
               {isPending && <Loader2 className="size-3.5 animate-spin" />}
               <span>

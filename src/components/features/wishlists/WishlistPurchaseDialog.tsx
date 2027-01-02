@@ -41,18 +41,18 @@ export function WishlistPurchaseDialog({
       <DialogContent className="sm:max-w-md max-h-[90dvh]">
         <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
           <DialogTitle className="text-base font-bold text-foreground">
-            Konfirmasi Pembelian Barang Impian
+            Konfirmasi Pembelian Wishlist
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-            Tandai barang impian ini sebagai sudah dibeli setelah tabungan mencukupi 100%.
+            Tandai wishlist ini sebagai sudah dibeli setelah dana terkumpul 100%.
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3 min-h-0 text-xs">
           <div className="rounded-xl border border-border/60 bg-muted/20 p-3.5 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Barang Impian</span>
-              <span className="font-bold text-foreground">{wishlist.name}</span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">Wishlist</span>
+              <span className="font-bold text-foreground text-right">{wishlist.name}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Target Dana</span>
@@ -94,7 +94,7 @@ export function WishlistPurchaseDialog({
               setShowPurchaseConfirm(false);
               handleMarkPurchased();
             }}
-            className="rounded-xl gap-1.5 font-semibold cursor-pointer bg-success hover:bg-success/90 text-success-foreground shadow-xs"
+            className="rounded-xl gap-1.5 font-semibold cursor-pointer bg-success hover:bg-success/90 text-success-foreground"
           >
             {isMarking ? (
               <Loader2 className="size-3.5 animate-spin" />

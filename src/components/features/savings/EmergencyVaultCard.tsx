@@ -16,6 +16,7 @@
  */
 
 import * as React from "react";
+import Link from "next/link";
 import {
   ShieldCheck,
   Lock,
@@ -28,7 +29,6 @@ import {
   Loader2,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -68,7 +68,7 @@ const VAULT_MODE_OPTIONS: Array<{
 }> = [
   { value: "deposit_emergency", label: "Setor Darurat" },
   { value: "withdraw_emergency", label: "Tarik Darurat" },
-  { value: "topup_free", label: "Top-Up Bebas" },
+  { value: "topup_free", label: "Setor Bebas" },
 ];
 
 export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
@@ -145,7 +145,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
               }),
             success: () => ({
               type: "success",
-              title: `${formatRupiah(numericAmount)} diamankan ke Brankas Dana Darurat!`,
+              title: `${formatRupiah(numericAmount)} dipindahkan ke Brankas Dana Darurat`,
             }),
             failure: "Dana Darurat belum bertambah",
           });
@@ -190,6 +190,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
         requestIdKeeperRef.current.confirm();
         setAmountRaw("");
         setDoubleConfirmed(false);
+        setAllowOverTarget(false);
         setOpenModal(false);
       } finally {
         isSubmittingRef.current = false;
@@ -198,28 +199,19 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
   };
 
   return (
-    <Card className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-5 shadow-xs relative overflow-hidden">
-      {/* Header Brankas dengan Indikator Kunci Keamanan */}
+    <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-5 relative overflow-hidden">
+      {/* Header Brankas */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-2xl bg-success/10 text-success border border-success/20">
+          <div className="flex size-11 items-center justify-center rounded-2xl bg-success/10 text-success border border-success/20 shrink-0">
             <ShieldCheck className="size-5" />
           </div>
           <div>
-            <div className="flex items-center gap-1.5">
-              <h2 className="text-base font-bold tracking-tight text-foreground">
-                Brankas Dana Darurat & Simpanan
-              </h2>
-              <Badge
-                variant="outline"
-                className="rounded-full text-[10px] font-semibold gap-1 px-2 py-0.5 border-success/30 bg-success/10 text-success"
-              >
-                <Lock className="size-2.5" />
-                <span>Terproteksi</span>
-              </Badge>
-            </div>
+            <h2 className="text-base font-bold tracking-tight text-foreground">
+              Ringkasan Simpanan
+            </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Dana darurat terkunci aman dan terpisah dari belanja harian.
+              Dana darurat terpisah dari tabungan bebas dan belanja harian.
             </p>
           </div>
         </div>
@@ -229,8 +221,12 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
           open={openModal}
           onOpenChange={(val) => {
             setOpenModal(val);
-            setErrorMsg(null);
-            setDoubleConfirmed(false);
+            if (!val) {
+              setErrorMsg(null);
+              setDoubleConfirmed(false);
+              setAllowOverTarget(false);
+              setAmountRaw("");
+            }
           }}
         >
           <DialogTrigger asChild>
@@ -324,10 +320,17 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
 
               {/* SC-15: Proteksi jika target sudah tercapai atau masih 0 */}
               {mode === "deposit_emergency" && vault.emergencyFundTarget <= 0 && (
-                <div className="rounded-xl border border-warning/30 bg-warning/10 p-3 text-xs text-warning flex items-start gap-2">
+                <div className="rounded-xl border border-warning/40 bg-warning/15 p-3 text-xs text-foreground flex items-start gap-2">
                   <AlertTriangle className="size-4 shrink-0 mt-0.5 text-warning" />
                   <p className="leading-relaxed">
-                    <strong>Target Belum Diatur:</strong> Tentukan target dana darurat terlebih dahulu agar sistem dapat menghitung tingkat ketahanan finansial Anda secara akurat.
+                    Tentukan target dana darurat di{" "}
+                    <Link
+                      href="/dashboard/settings"
+                      className="font-semibold underline underline-offset-4"
+                    >
+                      Pengaturan
+                    </Link>{" "}
+                    terlebih dahulu agar progres ketahanan bisa dihitung.
                   </p>
                 </div>
               )}
@@ -339,7 +342,8 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
                     <div className="flex items-start gap-2 text-success">
                       <ShieldCheck className="size-4 shrink-0 mt-0.5 text-success" />
                       <p className="leading-relaxed">
-                        <strong>Target 100% Tercapai:</strong> Brankas Dana Darurat Anda sudah memenuhi target ideal ({formatRupiah(vault.emergencyFundTarget)}).
+                        Brankas Dana Darurat sudah memenuhi target ideal (
+                        {formatRupiah(vault.emergencyFundTarget)}).
                       </p>
                     </div>
                     <label className="flex items-center gap-2 pt-1 cursor-pointer select-none font-semibold text-foreground">
@@ -361,13 +365,13 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
 
               {/* Proteksi Konfirmasi Ganda saat Penarikan Dana Darurat */}
               {mode === "withdraw_emergency" && (
-                <div className="space-y-2.5 rounded-xl border border-warning/30 bg-warning/10 p-3.5 text-xs">
-                  <div className="flex items-start gap-2 text-warning">
+                <div className="space-y-2.5 rounded-xl border border-warning/40 bg-warning/15 p-3.5 text-xs text-foreground">
+                  <div className="flex items-start gap-2">
                     <AlertTriangle className="size-4 shrink-0 mt-0.5 text-warning" />
                     <p className="leading-relaxed">
-                      <strong>Peringatan Brankas:</strong> Dana darurat hanya
-                      boleh dicairkan untuk kondisi mendesak (medis, kehilangan
-                      pendapatan, atau perbaikan darurat).
+                      Dana darurat sebaiknya hanya dicairkan untuk kebutuhan
+                      mendesak, seperti biaya medis, kehilangan pendapatan, atau
+                      perbaikan darurat.
                     </p>
                   </div>
                   <label className="flex items-center gap-2 pt-1 cursor-pointer select-none font-semibold text-foreground">
@@ -409,7 +413,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
                   type="submit"
                   size="sm"
                   disabled={isPending}
-                  className="rounded-xl gap-1.5 font-semibold cursor-pointer shadow-xs"
+                  className="rounded-xl gap-1.5 font-semibold cursor-pointer"
                 >
                   {isPending ? (
                     <Loader2 className="size-3.5 animate-spin" />
@@ -429,7 +433,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
       </div>
 
       {/* Ringkasan Total Simpanan 3 Kantong (selaras dengan WealthHeroCard di Dashboard) */}
-      <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl border border-border/60 bg-muted/15 px-4 py-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-muted/35 px-4 py-3">
         <div className="space-y-0.5">
           <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
             Total Simpanan (3 Kantong)
@@ -445,7 +449,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
 
       {/* 4 Pilar Angka Brankas */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="min-w-0 rounded-xl border border-border/60 bg-muted/20 p-4 space-y-1">
+        <div className="min-w-0 rounded-xl bg-muted/35 p-4 space-y-1">
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
             <Lock className="size-3.5 text-success shrink-0" />
             <span>Saldo Dana Darurat</span>
@@ -453,14 +457,21 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
           <div className="text-lg sm:text-xl font-extrabold text-success tabular-nums wrap-break-word">
             {formatRupiah(vault.emergencyFundBalance)}
           </div>
-          <span className="text-[11px] text-muted-foreground tabular-nums block">
-            {vault.emergencyFundTarget > 0
-              ? `Target Ideal: ${formatRupiah(vault.emergencyFundTarget)}`
-              : "Atur target Dana Darurat di menu Settings"}
-          </span>
+          {vault.emergencyFundTarget > 0 ? (
+            <span className="text-[11px] text-muted-foreground tabular-nums block">
+              Target Ideal: {formatRupiah(vault.emergencyFundTarget)}
+            </span>
+          ) : (
+            <Link
+              href="/dashboard/settings"
+              className="text-[11px] font-medium text-primary underline underline-offset-4 hover:text-primary/80 inline-block"
+            >
+              Atur target di Pengaturan
+            </Link>
+          )}
         </div>
 
-        <div className="min-w-0 rounded-xl border border-border/60 bg-muted/20 p-4 space-y-1">
+        <div className="min-w-0 rounded-xl bg-muted/35 p-4 space-y-1">
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
             <Wallet className="size-3.5 text-primary shrink-0" />
             <span>Saldo Tabungan Bebas</span>
@@ -469,11 +480,11 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
             {formatRupiah(vault.freeSavingsBalance)}
           </div>
           <span className="text-[11px] text-muted-foreground block">
-            Siap dialokasikan ke Wishlist Impian
+            Siap dialokasikan ke Wishlist
           </span>
         </div>
 
-        <div className="min-w-0 rounded-xl border border-border/60 bg-muted/20 p-4 space-y-1">
+        <div className="min-w-0 rounded-xl bg-muted/35 p-4 space-y-1">
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
             <Target className="size-3.5 text-chart-2 shrink-0" />
             <span>Saldo Dana Impian</span>
@@ -482,11 +493,11 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
             {formatRupiah(vault.wishlistSavingsBalance)}
           </div>
           <span className="text-[11px] text-muted-foreground block">
-            Tersimpan di Wishlist Impian aktif
+            Tersimpan di Wishlist aktif
           </span>
         </div>
 
-        <div className="min-w-0 rounded-xl border border-success/25 bg-success/5 p-4 space-y-1">
+        <div className="min-w-0 rounded-xl bg-success/10 p-4 space-y-1">
           <span className="flex items-center gap-1.5 text-xs text-success font-semibold">
             <ShieldCheck className="size-3.5 shrink-0" />
             <span>Ketahanan Dana Darurat</span>
@@ -494,8 +505,8 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
           <div className="text-lg sm:text-xl font-extrabold text-foreground tabular-nums wrap-break-word">
             {`${safetyMonthsLabel} Bulan`}
           </div>
-          <span className="text-[11px] text-muted-foreground tabular-nums block">
-            {`Bertahan Aman selama ${safetyMonthsLabel} Bulan Biaya Hidup`}
+          <span className="text-[11px] text-muted-foreground block">
+            Estimasi biaya hidup rutin yang tertutup
           </span>
         </div>
       </div>
@@ -512,7 +523,7 @@ export function EmergencyVaultCard({ vault }: EmergencyVaultCardProps) {
         </div>
         <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
           <div
-            className="h-full rounded-full bg-success transition-all duration-500"
+            className="h-full rounded-full bg-success transition-[width] duration-200 motion-reduce:transition-none"
             style={{
               width: `${Math.min(100, vault.percentageOfTarget)}%`,
             }}

@@ -19,8 +19,8 @@ export const loginSchema = z.object({
     .toLowerCase()
     .email({ message: "Format email tidak valid" }),
   password: z
-    .string({ message: "Password wajib diisi" })
-    .min(6, { message: "Password minimal 6 karakter" }),
+    .string({ message: "Kata sandi wajib diisi" })
+    .min(6, { message: "Kata sandi minimal 6 karakter" }),
 });
 
 export const registerSchema = z.object({
@@ -34,18 +34,18 @@ export const registerSchema = z.object({
     .toLowerCase()
     .email({ message: "Format email tidak valid" }),
   password: z
-    .string({ message: "Password wajib diisi" })
-    .min(6, { message: "Password minimal 6 karakter" }),
+    .string({ message: "Kata sandi wajib diisi" })
+    .min(6, { message: "Kata sandi minimal 6 karakter" }),
 });
 
 export const registerFormSchema = registerSchema
   .extend({
     confirmPassword: z
-      .string({ message: "Konfirmasi password wajib diisi" })
-      .min(1, { message: "Konfirmasi password wajib diisi" }),
+      .string({ message: "Konfirmasi kata sandi wajib diisi" })
+      .min(1, { message: "Konfirmasi kata sandi wajib diisi" }),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Konfirmasi password tidak cocok",
+    message: "Konfirmasi kata sandi tidak cocok",
     path: ["confirmPassword"],
   });
 

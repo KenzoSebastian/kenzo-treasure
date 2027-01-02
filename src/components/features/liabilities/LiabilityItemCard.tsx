@@ -13,7 +13,7 @@ import {
   CheckCircle2,
   Loader2,
   CalendarClock,
-  Sparkles,
+  FastForward,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -73,9 +73,8 @@ export function LiabilityItemCard({
   return (
     <Card
       className={cn(
-        "brutal-card-interactive rounded-2xl bg-card p-5 space-y-4",
-        item.isSettled &&
-          "border-success/40 bg-success/5"
+        "rounded-2xl bg-card p-5 space-y-4",
+        item.isSettled && "bg-success/5"
       )}
     >
       {/* Header */}
@@ -140,7 +139,7 @@ export function LiabilityItemCard({
         {item.isSettled ? (
           <Badge className="rounded-full bg-success text-success-foreground hover:bg-success text-[10px] font-bold gap-1 px-2.5 py-0.5">
             <Trophy className="size-3 shrink-0" />
-            <span>100% LUNAS</span>
+            <span>Lunas</span>
           </Badge>
         ) : (
           <div className="flex items-center gap-1.5 flex-wrap justify-end">
@@ -177,7 +176,7 @@ export function LiabilityItemCard({
         <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
           <div
             className={cn(
-              "h-full rounded-full transition-all duration-500 motion-reduce:transition-none",
+              "h-full rounded-full transition-[width] duration-200 motion-reduce:transition-none",
               item.isSettled ? "bg-success" : "bg-warning"
             )}
             style={{
@@ -185,25 +184,25 @@ export function LiabilityItemCard({
             }}
           />
         </div>
-        <div className="grid grid-cols-3 gap-2 pt-1 text-[11px] tabular-nums">
-          <div>
-            <span className="text-muted-foreground block">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs sm:text-[11px] tabular-nums">
+          <div className="flex items-center justify-between sm:block">
+            <span className="text-muted-foreground sm:block">
               Total Utang
             </span>
             <span className="font-semibold text-foreground">
               {formatRupiah(item.totalAmount)}
             </span>
           </div>
-          <div>
-            <span className="text-muted-foreground block">
+          <div className="flex items-center justify-between sm:block">
+            <span className="text-muted-foreground sm:block">
               Sudah Dibayar
             </span>
             <span className="font-semibold text-success">
               {formatRupiah(item.paidAmount)}
             </span>
           </div>
-          <div className="text-right">
-            <span className="text-muted-foreground block">
+          <div className="flex items-center justify-between sm:block sm:text-right">
+            <span className="text-muted-foreground sm:block">
               Sisa Pokok
             </span>
             <span className="font-bold text-foreground">
@@ -227,7 +226,7 @@ export function LiabilityItemCard({
                 Tenor: {item.totalMonths ?? Math.ceil(item.totalAmount / Math.max(1, item.monthlyPayment))} bln ({item.remainingMonths} bln tersisa)
               </span>
               {isPaidThisMonth && isFreeBudgetInsufficient && (
-                <span className="text-[10px] font-medium text-warning tabular-nums">
+                <span className="mt-1 inline-block rounded-lg border border-warning/40 bg-warning/15 px-2 py-1 text-[11px] font-medium text-foreground tabular-nums">
                   Sisa Uang Bebas ({formatRupiah(freeBudgetRemaining ?? 0)}) tidak cukup untuk bayar ekstra
                 </span>
               )}
@@ -253,12 +252,12 @@ export function LiabilityItemCard({
                       : `Bayar ekstra ${formatRupiah(extraAmount)} memotong Uang Bebas`
                   }
                   aria-label={`Bayar ekstra cicilan ${item.name}`}
-                  className="h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 cursor-pointer border-primary/30 text-primary hover:bg-primary/5 disabled:cursor-not-allowed"
+                  className="h-8 px-3 rounded-xl text-xs font-semibold gap-1.5 cursor-pointer text-primary hover:bg-primary/5 disabled:cursor-not-allowed"
                 >
                   {payingId === item.id ? (
                     <Loader2 className="size-3.5 animate-spin" />
                   ) : (
-                    <Sparkles className="size-3.5 text-primary" />
+                    <FastForward className="size-3.5 text-primary" />
                   )}
                   <span>
                     Bayar Ekstra {formatRupiah(extraAmount)}

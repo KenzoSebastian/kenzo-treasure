@@ -49,6 +49,22 @@ export function BudgetDisciplineSection({
   averageSavingsRate,
   selectedYear,
 }: BudgetDisciplineSectionProps) {
+  const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(false);
+
+  React.useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return;
+    }
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => setPrefersReducedMotion(mediaQuery.matches);
+    updatePreference();
+    mediaQuery.addEventListener("change", updatePreference);
+    return () => mediaQuery.removeEventListener("change", updatePreference);
+  }, []);
+
   const activeBudgetItems = React.useMemo(
     () =>
       budgetItems
@@ -66,7 +82,7 @@ export function BudgetDisciplineSection({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
       {/* Kolom Kiri: Target vs Realisasi Anggaran */}
-      <Card className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-4 shadow-xs">
+      <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-3.5">
           <div>
             <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
@@ -74,7 +90,7 @@ export function BudgetDisciplineSection({
               <span>Target vs Realisasi Anggaran</span>
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Pantau pos yang mendekati atau melewati batas anggaran.
+              Perbandingan pengeluaran aktual terhadap target tiap pos.
             </p>
           </div>
         </div>
@@ -108,16 +124,16 @@ export function BudgetDisciplineSection({
                   key={`${item.categoryId}-${item.categoryName}`}
                   className="space-y-1.5 text-xs"
                 >
-                  <div className="flex items-center justify-between gap-2 tabular-nums">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-foreground min-w-0 truncate">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-foreground min-w-0">
                       <AppCategoryIcon
                         iconKey={item.icon}
                         group={item.group}
                         size="xs"
                         variant="inline"
-                        className="text-muted-foreground"
+                        className="text-muted-foreground shrink-0"
                       />
-                      <span className="truncate">{item.categoryName}</span>
+                      <span className="wrap-break-word">{item.categoryName}</span>
                     </span>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="text-[11px] text-muted-foreground">
@@ -130,7 +146,7 @@ export function BudgetDisciplineSection({
                           isOver
                             ? "border-destructive/30 bg-destructive/10 text-destructive"
                             : isWarn
-                            ? "border-warning/30 bg-warning/10 text-warning"
+                            ? "border-warning/40 bg-warning/15 text-foreground"
                             : "border-success/30 bg-success/10 text-success"
                         )}
                       >
@@ -141,7 +157,7 @@ export function BudgetDisciplineSection({
                   <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
                     <div
                       className={cn(
-                        "h-full rounded-full transition-all duration-300",
+                        "h-full rounded-full transition-[width] duration-200 motion-reduce:transition-none",
                         isOver
                           ? "bg-destructive"
                           : isWarn
@@ -158,16 +174,16 @@ export function BudgetDisciplineSection({
         )}
       </Card>
 
-      {/* Kolom Kanan: Tren Savings Rate (%) */}
-      <Card className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-4 shadow-xs">
-        <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-3.5">
+      {/* Kolom Kanan: Tren Rasio Tabungan (%) */}
+      <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3.5">
           <div>
             <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
               <TrendingUp className="size-4 text-success" />
-              <span>Tren Savings Rate ({selectedYear})</span>
+              <span>Tren Rasio Tabungan ({selectedYear})</span>
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Persentase pemasukan yang berhasil disisihkan tiap bulan.
+              Persentase pemasukan yang tersisa setelah belanja setiap bulan.
             </p>
           </div>
           <Badge
@@ -182,7 +198,7 @@ export function BudgetDisciplineSection({
           {!hasTrendData ? (
             <div className="h-full w-full rounded-xl border border-dashed border-border/70 bg-muted/15 flex flex-col items-center justify-center text-center px-4 gap-1.5">
               <p className="text-xs font-semibold text-foreground">
-                Belum ada tren savings rate
+                Belum ada tren rasio tabungan
               </p>
               <p className="text-[11px] text-muted-foreground max-w-xs">
                 Data rasio tabungan bulanan akan muncul setelah ada minimal satu siklus aktif.
@@ -192,7 +208,7 @@ export function BudgetDisciplineSection({
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={monthlyCashflow}
-                margin={{ top: 10, right: 10, left: -18, bottom: 0 }}
+                margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
               >
                 <defs>
                   <linearGradient id="savingsRateGrad" x1="0" y1="0" x2="0" y2="1">
@@ -215,6 +231,7 @@ export function BudgetDisciplineSection({
                   dy={6}
                 />
                 <YAxis
+                  width={54}
                   domain={[0, 100]}
                   tickFormatter={(v) => `${v}%`}
                   stroke="var(--muted-foreground)"
@@ -222,7 +239,7 @@ export function BudgetDisciplineSection({
                   tickLine={false}
                   axisLine={false}
                 />
-                <Tooltip content={<SavingsRateTooltip />} />
+                <Tooltip content={<SavingsRateTooltip />} isAnimationActive={false} />
                 {averageSavingsRate > 0 && (
                   <ReferenceLine
                     y={averageSavingsRate}
@@ -237,6 +254,8 @@ export function BudgetDisciplineSection({
                   stroke="var(--chart-1)"
                   strokeWidth={2.5}
                   fill="url(#savingsRateGrad)"
+                  isAnimationActive={!prefersReducedMotion}
+                  animationDuration={200}
                   activeDot={{
                     r: 5,
                     fill: "var(--chart-1)",
@@ -258,12 +277,12 @@ function SavingsRateTooltip({ active, payload }: ChartTooltipProps) {
   const pt = payload[0].payload as MonthlyCashflowPoint;
 
   return (
-    <div className="rounded-xl border border-border/80 bg-popover/95 p-2.5 shadow-md backdrop-blur-md text-xs space-y-1 min-w-45">
+    <div className="rounded-xl border border-border bg-popover p-2.5 shadow-md text-xs space-y-1 min-w-45">
       <div className="font-semibold text-foreground border-b border-border/60 pb-1">
         {pt.monthName}
       </div>
       <div className="flex justify-between items-center gap-4">
-        <span className="text-muted-foreground">Savings Rate:</span>
+        <span className="text-muted-foreground">Rasio Tabungan:</span>
         <span className="font-bold text-success tabular-nums">
           {pt.savingsRate}%
         </span>

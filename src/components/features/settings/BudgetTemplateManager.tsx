@@ -62,6 +62,14 @@ const TEMPLATE_GROUP_OPTIONS: Array<{
   { value: "kebutuhan", label: "Kebutuhan" },
 ];
 
+const TARGET_MODE_OPTIONS: Array<{
+  value: "rp" | "percent";
+  label: string;
+}> = [
+  { value: "rp", label: "Rp" },
+  { value: "percent", label: "%" },
+];
+
 const GROUP_LABELS: Record<CategoryGroup, string> = {
   pos_wajib: "Pos Wajib",
   kebutuhan: "Kebutuhan",
@@ -131,7 +139,7 @@ export function BudgetTemplateManager({
     e.preventDefault();
     const trimmedName = name.trim();
     if (trimmedName.length < 2) {
-      setFormError("Nama template pos anggaran minimal 2 karakter.");
+      setFormError("Nama pos anggaran minimal 2 karakter.");
       return;
     }
 
@@ -144,7 +152,7 @@ export function BudgetTemplateManager({
     setFormError(null);
     startTransition(async () => {
       const res = await runWithActionToast({
-        loading: "Menyimpan template…",
+        loading: "Menyimpan pos rutin…",
         run: () =>
           upsertBudgetTemplate({
             id: editingId,
@@ -157,10 +165,10 @@ export function BudgetTemplateManager({
         success: (data) => ({
           type: "success",
           title: editingId
-            ? `Template "${data.name}" diperbarui`
-            : `Template "${data.name}" ditambahkan`,
+            ? `Pos "${data.name}" diperbarui`
+            : `Pos "${data.name}" ditambahkan`,
         }),
-        failure: "Template belum tersimpan",
+        failure: "Pos rutin belum tersimpan",
       });
 
       if (!res.success) {
@@ -176,15 +184,15 @@ export function BudgetTemplateManager({
     setDeletingId(tpl.id);
     startTransition(async () => {
       await runWithActionToast({
-        loading: "Menghapus template…",
+        loading: "Menghapus pos rutin…",
         run: () => deleteBudgetTemplate({ templateId: tpl.id }),
         success: () => ({
           type: "success",
-          title: `Template "${tpl.name}" dihapus dari daftar rutin`,
+          title: `Pos "${tpl.name}" dihapus dari daftar rutin`,
         }),
         failure: (failed) => ({
           type: "error",
-          title: "Tidak bisa menghapus template",
+          title: "Tidak bisa menghapus pos rutin",
           description: failed.error,
         }),
       });
@@ -193,23 +201,23 @@ export function BudgetTemplateManager({
   };
 
   return (
-    <Card className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-5 shadow-xs">
+    <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary shrink-0">
             <Layers className="size-5" />
           </div>
           <div>
             <h2 className="text-base font-bold tracking-tight text-foreground">
-              Manajemen Template Pos Anggaran Rutin
+              Daftar Pos Anggaran Rutin
             </h2>
             <p className="text-xs text-muted-foreground tabular-nums">
-              {templates.length} pos terdaftar • Total komitmen rutin aktif:{" "}
+              {templates.length} pos terdaftar, total target rutin aktif:{" "}
               <strong className="text-foreground">
                 {formatRupiah(totalActiveBudget)}
               </strong>
               {typeof defaultBaseSalary === "number" && defaultBaseSalary > 0
-                ? ` dari gaji default ${formatRupiah(defaultBaseSalary)}`
+                ? ` dari gaji bawaan ${formatRupiah(defaultBaseSalary)}`
                 : ""}
             </p>
           </div>
@@ -230,12 +238,12 @@ export function BudgetTemplateManager({
       {templates.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border/70 bg-muted/15 p-6 text-center space-y-2">
           <p className="text-xs font-semibold text-foreground">
-            Belum ada template pos anggaran rutin
+            Belum ada pos anggaran rutin
           </p>
           <p className="text-[11px] text-muted-foreground max-w-md mx-auto">
             Tambahkan pos pengeluaran rutin Anda (seperti Tagihan Listrik,
             Transportasi, atau Kebutuhan Rumah) agar otomatis disiapkan setiap
-            membuka siklus bulan baru.
+            membuat bulan baru.
           </p>
         </div>
       ) : (
@@ -264,7 +272,7 @@ export function BudgetTemplateManager({
                     </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground tabular-nums">
-                    Target default:{" "}
+                    Target Bawaan:{" "}
                     <strong className="text-foreground">
                       {formatRupiah(tpl.targetBudget)}
                     </strong>
@@ -310,12 +318,12 @@ export function BudgetTemplateManager({
           <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
             <DialogTitle className="text-base font-bold text-foreground">
               {editingId
-                ? "Ubah Template Pos Anggaran"
-                : "Tambah Template Pos Anggaran"}
+                ? "Ubah Pos Anggaran Rutin"
+                : "Tambah Pos Anggaran Rutin"}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-              Atur nama, kelompok, target alokasi default, dan ikon untuk pos
-              anggaran rutin ini.
+              Atur nama, kelompok, target bawaan, dan ikon untuk pos anggaran
+              rutin ini.
             </DialogDescription>
           </DialogHeader>
 
@@ -342,36 +350,16 @@ export function BudgetTemplateManager({
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label htmlFor="tpl-target" className="text-xs font-medium">
-                    Target Alokasi Default
+                    Target Bawaan
                   </Label>
                   {defaultBaseSalary && defaultBaseSalary > 0 && (
-                    <div className="relative inline-flex items-center rounded-lg border border-border/70 bg-muted/40 p-1 text-[10px] font-medium select-none">
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "pointer-events-none absolute top-1 bottom-1 left-1 w-8 rounded-md bg-background shadow-2xs transition-transform duration-200 ease-out motion-reduce:transition-none",
-                          targetMode === "percent"
-                            ? "translate-x-8"
-                            : "translate-x-0"
-                        )}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setTargetMode("rp")}
-                        className={cn(
-                          "relative z-10 w-8 py-0.5 text-center transition-colors duration-200 cursor-pointer font-bold",
-                          targetMode !== "percent"
-                            ? "text-foreground"
-                            : "text-muted-foreground hover:text-foreground"
-                        )}
-                      >
-                        Rp
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
+                    <SlidingSegmentedControl
+                      options={TARGET_MODE_OPTIONS}
+                      value={targetMode}
+                      onValueChange={(next) => {
+                        if (next === "percent") {
                           const pct = Math.min(
                             100,
                             Math.round(
@@ -379,24 +367,20 @@ export function BudgetTemplateManager({
                             )
                           );
                           setTargetPercent(pct);
-                          setTargetMode("percent");
-                        }}
-                        className={cn(
-                          "relative z-10 w-8 py-0.5 text-center transition-colors duration-200 cursor-pointer font-bold",
-                          targetMode === "percent"
-                            ? "text-foreground"
-                            : "text-muted-foreground hover:text-foreground"
-                        )}
-                      >
-                        %
-                      </button>
-                    </div>
+                        }
+                        setTargetMode(next);
+                      }}
+                      role="radiogroup"
+                      ariaLabel="Mode input target bawaan"
+                      size="sm"
+                      recalculateTrigger={dialogOpen}
+                    />
                   )}
                 </div>
 
                 <div className="relative">
                   {targetMode === "percent" ? (
-                    <div className="flex h-10 w-full items-center rounded-xl border border-input bg-transparent dark:bg-input/30 px-3 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 transition-all">
+                    <div className="flex h-10 w-full items-center rounded-xl border border-input bg-transparent dark:bg-input/30 px-3 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 transition-[border-color,box-shadow] duration-150">
                       <div className="inline-flex items-center">
                         <input
                           id="tpl-target"
@@ -430,9 +414,9 @@ export function BudgetTemplateManager({
                             setTargetPercent(raw === "" ? 0 : pct);
                             setTargetRaw(String(nominal));
                           }}
-                          className="h-full bg-transparent text-xs max-md:text-base font-semibold tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none text-left p-0 m-0"
+                          className="h-full bg-transparent text-xs max-md:text-base pointer-coarse:text-base font-semibold tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none text-left p-0 m-0"
                         />
-                        <span className="text-xs max-md:text-base font-bold text-muted-foreground select-none pl-0.5">
+                        <span className="text-xs max-md:text-base pointer-coarse:text-base font-bold text-muted-foreground select-none pl-0.5">
                           %
                         </span>
                       </div>
@@ -470,17 +454,17 @@ export function BudgetTemplateManager({
                   <div className="flex flex-wrap items-center justify-between gap-1.5 pt-0.5 text-[11px] tabular-nums">
                     <span className="text-muted-foreground">
                       {targetMode === "percent"
-                        ? "Rekomendasi persentase:"
+                        ? "Pintasan persentase:"
                         : parseRupiah(targetRaw) > 0
                         ? `≈ ${(
                             (parseRupiah(targetRaw) / defaultBaseSalary) *
                             100
                           )
                             .toFixed(1)
-                            .replace(".0", "")}% gaji default`
-                        : "0% gaji default"}
+                            .replace(".0", "")}% gaji bawaan`
+                        : "0% gaji bawaan"}
                     </span>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5">
                       {[10, 20, 30, 50].map((pct) => (
                         <button
                           key={pct}
@@ -493,7 +477,7 @@ export function BudgetTemplateManager({
                             setTargetPercent(pct);
                           }}
                           className={cn(
-                            "rounded-md border px-2 py-0.5 text-[10px] font-medium transition-colors cursor-pointer",
+                            "min-h-8 pointer-coarse:min-h-10 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
                             Math.round(
                               (parseRupiah(targetRaw) / defaultBaseSalary) * 100
                             ) === pct
@@ -551,20 +535,20 @@ export function BudgetTemplateManager({
                 type="submit"
                 size="sm"
                 disabled={isPending}
-                className="rounded-xl gap-1.5 cursor-pointer font-semibold shadow-xs"
+                className="rounded-xl gap-1.5 cursor-pointer font-semibold"
               >
                 {isPending ? (
                   <Loader2 className="size-3.5 animate-spin" />
                 ) : (
                   <Check className="size-3.5" />
                 )}
-                <span>Simpan Template</span>
+                <span>Simpan Pos</span>
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
-      {/* Modal Dialog Konfirmasi Hapus Template Pos */}
+      {/* Modal Dialog Konfirmasi Hapus Pos Rutin */}
       <Dialog
         open={Boolean(templateToDelete)}
         onOpenChange={(open) => !open && setTemplateToDelete(null)}
@@ -572,31 +556,31 @@ export function BudgetTemplateManager({
         <DialogContent className="sm:max-w-md max-h-[90dvh]">
           <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
             <DialogTitle className="text-base font-bold text-foreground">
-              Konfirmasi Hapus Template Pos
+              Hapus Pos Anggaran Rutin
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-              Apakah Anda yakin ingin menghapus pos anggaran rutin ini dari template bulanan?
+              Apakah Anda yakin ingin menghapus pos ini dari daftar anggaran rutin bulanan?
             </DialogDescription>
           </DialogHeader>
 
           {templateToDelete && (
             <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3 min-h-0 text-xs">
               <div className="rounded-xl border border-border/60 bg-muted/20 p-3.5 space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">Nama Pos</span>
-                  <span className="font-bold text-foreground">
+                  <span className="font-bold text-foreground text-right">
                     {templateToDelete.name}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Target Standar</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">Target Bawaan</span>
                   <span className="font-extrabold text-foreground tabular-nums text-sm">
                     {formatRupiah(templateToDelete.targetBudget)}
                   </span>
                 </div>
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Pos ini tidak akan diikutsertakan secara otomatis saat pembuatan siklus bulan baru berikutnya. Siklus bulan yang sudah berjalan tidak akan terpengaruh.
+                Pos ini tidak akan ikut dibuat otomatis saat membuka bulan baru berikutnya. Siklus bulan yang sudah berjalan tidak terpengaruh.
               </p>
             </div>
           )}
@@ -625,14 +609,14 @@ export function BudgetTemplateManager({
                   handleDelete(target);
                 }
               }}
-              className="rounded-xl gap-1.5 font-semibold cursor-pointer shadow-xs"
+              className="rounded-xl gap-1.5 font-semibold cursor-pointer"
             >
               {deletingId === templateToDelete?.id ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : (
                 <Trash2 className="size-3.5" />
               )}
-              <span>Hapus Template</span>
+              <span>Hapus Pos</span>
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -14,8 +14,8 @@ export function WishlistsSkeleton() {
     <div
       data-testid="wishlists-skeleton"
       aria-busy="true"
-      aria-label="Memuat wishlist barang impian..."
-      className="space-y-6 animate-in fade-in-50 duration-200"
+      aria-label="Memuat daftar wishlist..."
+      className="space-y-6"
     >
       {/* 1. Header Halaman */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-5">
@@ -26,8 +26,8 @@ export function WishlistsSkeleton() {
         <Skeleton className="h-9 w-40 rounded-xl self-start sm:self-auto shrink-0" />
       </div>
 
-      {/* 2. Banner Ringkasan Sinking Fund & Tombol Tambah */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card p-5 shadow-xs">
+      {/* 2. Banner Ringkasan Dana Impian & Tombol Tambah */}
+      <div className="brutal-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-card p-5">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
             <Skeleton className="size-4 rounded" />
@@ -36,15 +36,15 @@ export function WishlistsSkeleton() {
           <Skeleton className="h-8 w-44 rounded-lg" />
           <Skeleton className="h-3 w-72 rounded-md" />
         </div>
-        <Skeleton className="h-10 w-48 rounded-xl self-start sm:self-auto shrink-0" />
+        <Skeleton className="h-10 w-40 rounded-xl self-start sm:self-auto shrink-0" />
       </div>
 
-      {/* 3. Grid Kartu Barang Impian */}
+      {/* 3. Grid Kartu Wishlist */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {[1, 2, 3, 4, 5, 6].map((i) => (
           <Card
             key={i}
-            className="rounded-2xl border border-border/80 bg-card overflow-hidden flex flex-col justify-between shadow-xs"
+            className="pt-0 rounded-2xl bg-card overflow-hidden flex flex-col justify-between"
           >
             <div>
               {/* Thumbnail Foto Barang */}
@@ -73,8 +73,7 @@ export function WishlistsSkeleton() {
             </div>
 
             {/* Footer Tombol Aksi */}
-            <div className="p-4 pt-0 grid grid-cols-2 gap-2">
-              <Skeleton className="h-9 w-full rounded-xl" />
+            <div className="p-4 pt-0">
               <Skeleton className="h-9 w-full rounded-xl" />
             </div>
           </Card>

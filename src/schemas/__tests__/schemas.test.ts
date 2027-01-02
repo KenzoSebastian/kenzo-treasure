@@ -69,7 +69,7 @@ describe("Shared Zod Schemas Validation (Client-Server Contract)", () => {
       expect(mismatched.success).toBe(false);
       if (!mismatched.success) {
         expect(mismatched.error.flatten().fieldErrors.confirmPassword?.[0]).toBe(
-          "Konfirmasi password tidak cocok"
+          "Konfirmasi kata sandi tidak cocok"
         );
       }
     });

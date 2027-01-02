@@ -62,18 +62,17 @@ export function WishlistAddDialog({
           className="h-10 px-4 rounded-xl gap-2 text-xs font-semibold self-start sm:self-auto"
         >
           <Plus className="size-4" />
-          <span>Tambah Barang Impian Baru</span>
+          <span>Tambah Wishlist</span>
         </Button>
       </DialogTrigger>
 
       <DialogContent className="sm:max-w-md max-h-[90dvh]">
         <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
           <DialogTitle className="text-base font-bold text-foreground">
-            Tambah Barang Impian Baru
+            Tambah Wishlist
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-            Unggah foto barang (otomatis dikompres ke WebP &lt;200KB) dan
-            tentukan target harganya.
+            Unggah foto barang jika ada dan tentukan target harganya.
           </DialogDescription>
         </DialogHeader>
 
@@ -83,16 +82,16 @@ export function WishlistAddDialog({
           noValidate
         >
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
-            {/* Drag & Drop / Upload Image Preview (WebP Compressor) */}
+            {/* Unggah Foto Barang */}
             <WishlistPhotoField
               id="wishlist-photo"
-              label="Foto Barang Impian (WebP Auto-Compress <200KB)"
+              label="Foto Barang (Opsional)"
               photo={photo}
             />
 
             <div className="space-y-1">
               <Label htmlFor="wishlist-name" className="text-xs">
-                Nama Barang Impian
+                Nama Wishlist
               </Label>
               <Input
                 id="wishlist-name"
@@ -155,7 +154,7 @@ export function WishlistAddDialog({
               type="submit"
               size="sm"
               disabled={isPending || photo.isCompressing}
-              className="rounded-xl gap-1.5 cursor-pointer font-semibold shadow-xs"
+              className="rounded-xl gap-1.5 cursor-pointer font-semibold"
             >
               {isPending ? (
                 <Loader2 className="size-3.5 animate-spin" />

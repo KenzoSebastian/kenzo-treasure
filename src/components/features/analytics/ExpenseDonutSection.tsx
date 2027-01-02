@@ -60,6 +60,22 @@ export function ExpenseDonutSection({
   items,
   selectedYear,
 }: ExpenseDonutSectionProps) {
+  const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(false);
+
+  React.useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return;
+    }
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => setPrefersReducedMotion(mediaQuery.matches);
+    updatePreference();
+    mediaQuery.addEventListener("change", updatePreference);
+    return () => mediaQuery.removeEventListener("change", updatePreference);
+  }, []);
+
   const spentItems = React.useMemo(
     () => items.filter((item) => item.amount > 0).sort((a, b) => b.amount - a.amount),
     [items]
@@ -98,15 +114,15 @@ export function ExpenseDonutSection({
   }, [spentItems, totalSpent]);
 
   return (
-    <Card className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-5 shadow-xs">
+    <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-5">
       {/* Header + Selector Bulan */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-3.5">
         <div>
           <h3 className="text-sm sm:text-base font-bold text-foreground">
-            Kemana Uang Pergi
+            Sebaran Pengeluaran
           </h3>
           <p className="text-xs text-muted-foreground">
-            Komposisi pengeluaran riil per pos anggaran.
+            Proporsi pengeluaran aktual per pos anggaran.
           </p>
         </div>
 
@@ -117,7 +133,7 @@ export function ExpenseDonutSection({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-9 w-full sm:w-52 justify-between rounded-xl border-border/80 bg-background/60 px-3 text-xs font-medium text-foreground shadow-2xs"
+                className="h-9 w-full sm:w-52 justify-between rounded-xl bg-background px-3 text-xs font-medium text-foreground"
               >
                 <span className="inline-flex items-center gap-2 truncate">
                   <Calendar className="size-3.5 text-muted-foreground shrink-0" />
@@ -196,12 +212,14 @@ export function ExpenseDonutSection({
                   outerRadius={92}
                   paddingAngle={2.5}
                   stroke="none"
+                  isAnimationActive={!prefersReducedMotion}
+                  animationDuration={200}
                 >
                   {donutSlices.map((slice) => (
                     <Cell key={slice.name} fill={slice.color} />
                   ))}
                 </Pie>
-                <Tooltip content={<DonutTooltip />} />
+                <Tooltip content={<DonutTooltip />} isAnimationActive={false} />
               </PieChart>
             </ResponsiveContainer>
 
@@ -223,8 +241,8 @@ export function ExpenseDonutSection({
                 idx < 5 ? DONUT_COLORS[idx] : DONUT_COLORS[5];
               return (
                 <div key={`${cat.categoryId}-${cat.categoryName}`} className="space-y-1 text-xs">
-                  <div className="flex items-center justify-between gap-3 tabular-nums">
-                    <span className="inline-flex items-center gap-2 font-semibold text-foreground min-w-0 truncate">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 tabular-nums">
+                    <span className="inline-flex items-center gap-2 font-semibold text-foreground min-w-0">
                       <span
                         className="size-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: barColor }}
@@ -234,9 +252,9 @@ export function ExpenseDonutSection({
                         group={cat.group}
                         size="xs"
                         variant="inline"
-                        className="text-muted-foreground"
+                        className="text-muted-foreground shrink-0"
                       />
-                      <span className="truncate">{cat.categoryName}</span>
+                      <span className="wrap-break-word">{cat.categoryName}</span>
                     </span>
                     <span className="text-foreground font-semibold shrink-0">
                       {formatRupiah(cat.amount)}{" "}
@@ -247,7 +265,7 @@ export function ExpenseDonutSection({
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
                     <div
-                      className="h-full rounded-full transition-all duration-300"
+                      className="h-full rounded-full transition-[width] duration-200 motion-reduce:transition-none"
                       style={{
                         width: `${Math.min(100, Math.max(4, cat.percentageOfTotal))}%`,
                         backgroundColor: barColor,
@@ -274,7 +292,7 @@ function DonutTooltip({ active, payload }: ChartTooltipProps) {
   const slice = payload[0].payload as DonutSlice;
 
   return (
-    <div className="rounded-xl border border-border/80 bg-popover/95 p-2.5 shadow-md backdrop-blur-md text-xs space-y-0.5 min-w-42.5">
+    <div className="rounded-xl border border-border bg-popover p-2.5 shadow-md text-xs space-y-0.5 min-w-42.5">
       <div className="flex items-center gap-1.5 font-semibold text-foreground">
         <span
           className="size-2 rounded-full shrink-0"

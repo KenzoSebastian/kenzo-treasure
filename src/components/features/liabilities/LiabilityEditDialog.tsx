@@ -75,7 +75,7 @@ export function LiabilityEditDialog({
       <DialogContent className="sm:max-w-md max-h-[90dvh]">
         <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
           <DialogTitle className="text-base font-bold text-foreground">
-            Ubah Tracking Cicilan / Utang
+            Ubah Cicilan
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
             Perbarui rincian utang pokok, tenor, cicilan per bulan, atau ikon.
@@ -93,7 +93,7 @@ export function LiabilityEditDialog({
               <span>
                 Perubahan tagihan per bulan otomatis menyinkronkan pos anggaran
                 siklus berjalan (jika ada) dan menyesuaikan alokasi Uang Bebas
-                secara atomik.
+                sekaligus.
               </span>
             </div>
 
@@ -153,7 +153,7 @@ export function LiabilityEditDialog({
               type="submit"
               size="sm"
               disabled={isPending}
-              className="rounded-xl gap-1.5 cursor-pointer font-semibold shadow-xs"
+              className="rounded-xl gap-1.5 cursor-pointer font-semibold"
             >
               {isPending ? (
                 <Loader2 className="size-3.5 animate-spin" />

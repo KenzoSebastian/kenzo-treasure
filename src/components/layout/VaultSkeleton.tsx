@@ -16,7 +16,7 @@ export function VaultSkeleton() {
       data-testid="vault-skeleton"
       aria-busy="true"
       aria-label="Memuat brankas dana darurat..."
-      className="space-y-6 animate-in fade-in-50 duration-200"
+      className="space-y-6"
     >
       {/* 1. Header Halaman */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-5">
@@ -28,16 +28,13 @@ export function VaultSkeleton() {
       </div>
 
       {/* 2. Kartu Tunggal EmergencyVaultCard */}
-      <Card className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-5 shadow-xs">
+      <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-5">
         {/* Header Brankas */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-4">
           <div className="flex items-center gap-3">
             <Skeleton className="size-11 rounded-2xl shrink-0" />
             <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <Skeleton className="h-5 w-52 rounded-md" />
-                <Skeleton className="h-5 w-20 rounded-full" />
-              </div>
+              <Skeleton className="h-5 w-44 rounded-md" />
               <Skeleton className="h-3.5 w-64 rounded-md" />
             </div>
           </div>
@@ -45,7 +42,7 @@ export function VaultSkeleton() {
         </div>
 
         {/* Ringkasan Total Simpanan 3 Kantong */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 bg-muted/15 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/35 px-4 py-3">
           <div className="space-y-1">
             <Skeleton className="h-3 w-40 rounded" />
             <Skeleton className="h-3 w-52 max-w-full rounded" />
@@ -58,7 +55,7 @@ export function VaultSkeleton() {
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-2"
+              className="rounded-xl bg-muted/35 p-4 space-y-2"
             >
               <div className="flex items-center gap-2">
                 <Skeleton className="size-3.5 rounded" />

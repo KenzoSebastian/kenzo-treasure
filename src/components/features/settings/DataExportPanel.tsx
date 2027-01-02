@@ -24,7 +24,6 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { exportFinancialData } from "@/actions/export";
 import { runWithActionToast } from "@/lib/action-toast";
 import type { ExportFormat } from "@/types/ai-review";
@@ -75,7 +74,7 @@ export function DataExportPanel(_props: DataExportPanelProps) {
       },
       success: (data) => ({
         type: "success",
-        title: `Berkas "${data.filename}" berhasil diunduh!`,
+        title: `Berkas "${data.filename}" diunduh`,
       }),
       failure: (failed) => ({
         type: "error",
@@ -94,25 +93,21 @@ export function DataExportPanel(_props: DataExportPanelProps) {
   };
 
   return (
-    <Card className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-5 shadow-xs">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-4">
+    <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-5">
+      <div className="border-b border-border/60 pb-4">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary shrink-0">
             <ShieldCheck className="size-5" />
           </div>
           <div>
             <h2 className="text-base font-bold tracking-tight text-foreground">
-              Ekspor &amp; Backup Data
+              Ekspor &amp; Cadangan Data
             </h2>
             <p className="text-xs text-muted-foreground">
               Unduh riwayat transaksi dan cadangan data keuangan Anda kapan saja.
             </p>
           </div>
         </div>
-
-        <Badge variant="secondary" className="rounded-full text-[10px] self-start sm:self-auto">
-          Data Milik Anda
-        </Badge>
       </div>
 
       {/* 2 Tombol Aksi Unduhan */}
@@ -122,7 +117,7 @@ export function DataExportPanel(_props: DataExportPanelProps) {
           variant="outline"
           disabled={downloadingFormat !== null}
           onClick={() => handleDownload("csv")}
-          className="h-auto min-h-14 py-3.5 px-4 rounded-xl flex flex-col items-start gap-1 text-left justify-center border-border/80 hover:border-foreground/40"
+          className="h-auto min-h-14 w-full whitespace-normal py-3.5 px-4 rounded-xl flex flex-col items-start gap-1 text-left justify-center"
         >
           <div className="flex items-center gap-2 text-xs font-bold text-foreground">
             {downloadingFormat === "csv" ? (
@@ -132,7 +127,7 @@ export function DataExportPanel(_props: DataExportPanelProps) {
             )}
             <span>Unduh CSV</span>
           </div>
-          <span className="text-[11px] text-muted-foreground font-normal">
+          <span className="text-[11px] text-muted-foreground font-normal leading-relaxed">
             Rekap pos anggaran dan transaksi aktif (.csv), siap dibuka di spreadsheet
           </span>
         </Button>
@@ -142,7 +137,7 @@ export function DataExportPanel(_props: DataExportPanelProps) {
           variant="outline"
           disabled={downloadingFormat !== null}
           onClick={() => handleDownload("json")}
-          className="h-auto min-h-14 py-3.5 px-4 rounded-xl flex flex-col items-start gap-1 text-left justify-center border-border/80 hover:border-foreground/40"
+          className="h-auto min-h-14 w-full whitespace-normal py-3.5 px-4 rounded-xl flex flex-col items-start gap-1 text-left justify-center"
         >
           <div className="flex items-center gap-2 text-xs font-bold text-foreground">
             {downloadingFormat === "json" ? (
@@ -152,8 +147,8 @@ export function DataExportPanel(_props: DataExportPanelProps) {
             )}
             <span>Cadangan Data (JSON)</span>
           </div>
-          <span className="text-[11px] text-muted-foreground font-normal">
-            Salinan lengkap seluruh data akun termasuk snapshot tabungan &amp; transaksi terhapus (.json)
+          <span className="text-[11px] text-muted-foreground font-normal leading-relaxed">
+            Salinan lengkap seluruh data akun termasuk riwayat saldo tabungan dan transaksi terhapus (.json)
           </span>
         </Button>
       </div>
@@ -161,7 +156,7 @@ export function DataExportPanel(_props: DataExportPanelProps) {
       {/* Feedback Status Unduhan */}
       {lastDownloaded && (
         <div
-          className="flex items-center justify-between gap-2 rounded-xl border border-success/30 bg-success/10 px-4 py-2.5 text-xs text-success"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-success/30 bg-success/10 px-4 py-2.5 text-xs text-success"
           role="status"
         >
           <div className="flex items-center gap-2">

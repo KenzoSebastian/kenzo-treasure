@@ -172,17 +172,17 @@ export function buildDeterministicMonthlyEvaluation(
   if (overbudgetCategories.length > 0) {
     const names = overbudgetCategories.map((c) => c.name).join(", ");
     tacticalRecommendations.push(
-      `Evaluasi ulang plafon pos yang melampaui kuota (${names}) agar tidak menggerus sisa Uang Bebas.`
+      `Tinjau ulang target pos yang melewati batas (${names}) agar tidak mengurangi sisa Uang Bebas.`
     );
   } else {
     tacticalRecommendations.push(
-      "Seluruh pos anggaran berada di dalam batas aman. Pertahankan pencatatan transaksi harian di bawah 5 detik."
+      "Seluruh pos anggaran berada di dalam batas aman. Pertahankan kebiasaan mencatat transaksi harian secara rutin."
     );
   }
 
   if (savingsRate >= 20) {
     tacticalRecommendations.push(
-      `Rasio tabungan ${savingsRate}% sudah melampaui standar ideal 20%. Sapu surplus Uang Bebas ke Brankas Dana Darurat atau Sinking Fund Wishlist.`
+      `Rasio tabungan ${savingsRate}% sudah melampaui 20%. Pindahkan sisa Uang Bebas ke Brankas Dana Darurat atau Dana Impian.`
     );
   } else {
     tacticalRecommendations.push(
@@ -193,11 +193,11 @@ export function buildDeterministicMonthlyEvaluation(
   const nextMonthAllocationAdvice: string[] = [
     "Pertahankan alokasi otomatis seluruh pos anggaran wajib sejak hari pertama gajian.",
     mostFrugalCategory
-      ? `Sisa kuota dari pos ${mostFrugalCategory.name} (${formatRupiah(
+      ? `Sisa anggaran dari pos ${mostFrugalCategory.name} (${formatRupiah(
           mostFrugalCategory.varianceAmount
-        )}) siap disapu ke saldo tabungan bebas saat tutup buku.`
-      : "Gunakan fitur Tutup Buku Bulanan untuk menyapu sisa Uang Bebas ke tabungan.",
-    "Pastikan seluruh pemasukan freelance tetap dialokasikan ke Dynamic Freedom Buffer tanpa menaikkan biaya hidup tetap.",
+        )}) siap dipindahkan ke Tabungan Bebas saat tutup buku.`
+      : "Gunakan Tutup Buku Bulanan untuk memindahkan sisa Uang Bebas ke Tabungan Bebas.",
+    "Sisihkan pemasukan tambahan ke Tabungan Bebas atau Dana Darurat tanpa menaikkan biaya hidup rutin.",
   ];
 
   return {

@@ -6,7 +6,7 @@
  */
 
 import type * as React from "react";
-import { Loader2, Sparkles } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -69,10 +69,10 @@ export function WishlistEditDialog({
       <DialogContent className="sm:max-w-md max-h-[90dvh]">
         <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
           <DialogTitle className="text-base font-bold text-foreground">
-            Ubah Barang Impian
+            Ubah Wishlist
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-            Perbarui foto, nama barang, target harga, atau ikon barang impian Anda.
+            Perbarui foto, nama barang, target harga, atau ikon wishlist Anda.
           </DialogDescription>
         </DialogHeader>
 
@@ -84,13 +84,13 @@ export function WishlistEditDialog({
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4 min-h-0 text-xs">
             <WishlistPhotoField
               id="edit-wishlist-photo"
-              label="Foto Barang Impian"
+              label="Foto Barang (Opsional)"
               photo={editPhoto}
             />
 
             <div className="space-y-1.5">
               <Label htmlFor="edit-wishlist-name" className="text-xs font-semibold">
-                Nama Barang Impian
+                Nama Wishlist
               </Label>
               <Input
                 id="edit-wishlist-name"
@@ -137,7 +137,7 @@ export function WishlistEditDialog({
               value={editIcon}
               onChange={setEditIcon}
               fallbackGroup="kebutuhan"
-              label="Pilih Ikon Barang Impian"
+              label="Pilih Ikon Wishlist"
             />
 
             {editFormError && (
@@ -161,12 +161,12 @@ export function WishlistEditDialog({
               type="submit"
               size="sm"
               disabled={isMarking || editPhoto.isCompressing}
-              className="rounded-xl gap-1.5 font-semibold cursor-pointer shadow-xs"
+              className="rounded-xl gap-1.5 font-semibold cursor-pointer"
             >
               {isMarking ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : (
-                <Sparkles className="size-3.5" />
+                <Check className="size-3.5" />
               )}
               <span>Simpan Perubahan</span>
             </Button>

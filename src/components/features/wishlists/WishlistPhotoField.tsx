@@ -48,9 +48,7 @@ export function useWishlistPhotoCompressor(onError: (message: string | null) => 
       if (requestId !== requestIdRef.current) return;
       setPhotoUrl(result.dataUrl);
       const kb = (result.sizeBytes / 1024).toFixed(1);
-      setCompressedInfo(
-        `Teroptimasi ke WebP (${result.width}x${result.height}px • ${kb} KB)`
-      );
+      setCompressedInfo(`Foto siap diunggah (${kb} KB)`);
     } catch (err) {
       if (requestId !== requestIdRef.current) return;
       onError(err instanceof Error ? err.message : "Gagal mengompres foto.");
@@ -90,11 +88,11 @@ export function WishlistPhotoField({ id, label, photo }: WishlistPhotoFieldProps
           <>
             <img
               src={photoUrl}
-              alt="Preview Barang Impian"
+              alt="Pratinjau foto wishlist"
               className="h-full w-full object-cover"
             />
-            <span className="absolute inset-x-0 bottom-0 bg-background/85 px-3 py-1.5 text-center text-[11px] font-semibold text-foreground">
-              {isCompressing ? "Mengompres ke WebP..." : "Ketuk untuk ganti foto"}
+            <span className="absolute inset-x-0 bottom-0 bg-card/95 px-3 py-1.5 text-center text-[11px] font-semibold text-foreground">
+              {isCompressing ? "Memproses foto..." : "Ketuk untuk ganti foto"}
             </span>
           </>
         ) : (
@@ -102,11 +100,11 @@ export function WishlistPhotoField({ id, label, photo }: WishlistPhotoFieldProps
             <UploadCloud className="size-6" />
             <span className="text-xs font-medium">
               {isCompressing
-                ? "Mengompres ke WebP..."
-                : "Klik untuk pilih foto barang"}
+                ? "Memproses foto..."
+                : "Ketuk untuk pilih foto barang"}
             </span>
             <span className="text-[10px]">
-              Otomatis dioptimasi ke WebP (maks. 1200px, &lt;200KB)
+              Ukuran file otomatis disesuaikan agar ringan
             </span>
           </div>
         )}

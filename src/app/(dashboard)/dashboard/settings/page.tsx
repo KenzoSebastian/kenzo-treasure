@@ -14,9 +14,9 @@ import {
 } from "@/components/features/settings";
 
 export const metadata = {
-  title: "Pengaturan & Backup Mandiri • Kenzo Treasury",
+  title: "Pengaturan & Cadangan Data | Kenzo Treasury",
   description:
-    "Atur gaji pokok default, target dana darurat, template pos anggaran rutin, dan unduh backup data penuh.",
+    "Atur gaji pokok bawaan, target dana darurat, daftar pos rutin, serta ekspor data dalam format CSV atau JSON.",
 };
 
 export default async function SettingsPage() {
@@ -34,15 +34,15 @@ export default async function SettingsPage() {
     : [null, []];
 
   return (
-    <div className="space-y-6 animate-in fade-in-50 duration-200">
+    <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-5">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-            Pengaturan &amp; Backup Data
+            Pengaturan &amp; Cadangan Data
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Kelola gaji pokok default, target dana darurat, template pos
-            anggaran rutin, serta unduh backup transaksi CSV, Excel, atau JSON.
+            Atur gaji pokok bawaan, target dana darurat, daftar pos rutin, serta
+            ekspor data dalam format CSV atau JSON.
           </p>
         </div>
 

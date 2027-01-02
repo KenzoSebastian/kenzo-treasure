@@ -20,7 +20,8 @@
  */
 
 import * as React from "react";
-import { Card } from "@/components/ui/card";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { runWithActionToast } from "@/lib/action-toast";
 import { createRequestIdKeeper } from "@/lib/request-id";
 import {
@@ -155,9 +156,9 @@ export function LiabilityTrackerCard({
             if (data.isSettled) {
               return {
                 type: "success",
-                title: `Selamat! "${item.name}" 100% LUNAS!`,
+                title: `"${item.name}" telah lunas`,
                 description:
-                  "Pos cicilan ini otomatis pensiun di siklus bulan berikutnya.",
+                  "Pos cicilan ini otomatis berhenti di siklus bulan berikutnya.",
               };
             }
             if (isExtraPayment) {
@@ -354,11 +355,11 @@ export function LiabilityTrackerCard({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold tracking-tight text-foreground">
-            Tracking Cicilan & Utang Bertarget Lunas
+            Cicilan &amp; Utang
           </h2>
           <p className="text-xs text-muted-foreground">
-            Pantau progres pelunasan pokok utang. Begitu mencapai 100%, pos
-            otomatis pensiun dari anggaran bulan berikutnya.
+            Pantau progres pelunasan pokok utang. Setelah lunas, pos otomatis
+            berhenti di anggaran bulan berikutnya.
           </p>
         </div>
 
@@ -390,15 +391,29 @@ export function LiabilityTrackerCard({
       </div>
 
       {liabilities.length === 0 ? (
-        <Card className="rounded-2xl border border-dashed border-border/70 bg-muted/15 p-6 text-center space-y-1.5">
-          <p className="text-xs font-semibold text-foreground">
-            Belum ada catatan cicilan atau utang aktif
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            Tambahkan kewajiban cicilan berjangka waktu jika Anda ingin melacak
-            progres pelunasannya setiap bulan.
-          </p>
-        </Card>
+        <div className="rounded-2xl border border-dashed border-border/70 bg-muted/15 p-6 text-center space-y-3">
+          <div className="space-y-1">
+            <p className="text-xs font-semibold text-foreground">
+              Belum ada catatan cicilan atau utang aktif
+            </p>
+            <p className="text-[11px] text-muted-foreground max-w-md mx-auto">
+              Tambahkan cicilan berjangka waktu untuk memantau sisa pokok dan
+              progres pelunasannya tiap bulan.
+            </p>
+          </div>
+          {!isClosed && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setOpenAddModal(true)}
+              className="h-9 px-3.5 rounded-xl gap-1.5 text-xs font-semibold"
+            >
+              <Plus className="size-3.5" />
+              <span>Tambah Cicilan</span>
+            </Button>
+          )}
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {liabilities.map((item) => (

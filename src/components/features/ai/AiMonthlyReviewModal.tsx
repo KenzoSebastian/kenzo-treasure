@@ -39,8 +39,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button, touchHitAreaClassName } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AppCategoryIcon } from "@/components/common/AppCategoryIcon";
 import { runWithActionToast } from "@/lib/action-toast";
 import { cn } from "@/lib/utils";
@@ -227,10 +228,10 @@ export function AiMonthlyReviewModal({
             }),
           success: (data) => ({
             type: "success",
-            title: `Tutup Buku "${monthName}" berhasil!`,
-            description: `Surplus ${formatRupiah(
+            title: `Tutup Buku "${monthName}" selesai`,
+            description: `Sisa ${formatRupiah(
               data.sweptAmount
-            )} disapu ke Tabungan Bebas.`,
+            )} dipindahkan ke Tabungan Bebas.`,
           }),
           failure: (failed) => ({
             type: "error",
@@ -244,12 +245,12 @@ export function AiMonthlyReviewModal({
           run: () => reopenMonth({ monthId }),
           success: (data) => ({
             type: "success",
-            title: `Siklus "${monthName}" dibuka kembali.`,
+            title: `Siklus "${monthName}" dibuka kembali`,
             description:
               data.reversedSweptAmount > 0
-                ? `Saldo sweep sebesar ${formatRupiah(
+                ? `Saldo pindahan sebesar ${formatRupiah(
                     data.reversedSweptAmount
-                  )} ditarik kembali dari Tabungan Bebas agar tidak terjadi hitung ganda.`
+                  )} ditarik kembali dari Tabungan Bebas agar tidak terhitung ganda.`
                 : undefined,
           }),
           failure: (failed) => ({
@@ -271,7 +272,7 @@ export function AiMonthlyReviewModal({
             type="button"
             variant="outline"
             size="sm"
-            className="h-9 px-3 rounded-xl gap-1.5 text-xs font-semibold border-warning/30 bg-warning/5 hover:bg-warning/10 text-foreground shadow-2xs w-full justify-center"
+            className="h-9 px-3 rounded-xl gap-1.5 text-xs font-semibold bg-warning/10 hover:bg-warning/15 text-foreground w-full justify-center"
           >
             <Sparkles className="size-3.5 text-warning shrink-0" />
             <span className="truncate">Evaluasi AI</span>
@@ -281,16 +282,16 @@ export function AiMonthlyReviewModal({
 
         <DialogContent className="sm:max-w-xl max-h-[90dvh]">
           <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
-            <div className="flex items-center justify-between gap-3 pr-6">
-              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-warning">
-                <Sparkles className="size-3.5" />
-                <span>AI Financial Advisor • Gemini</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                <Sparkles className="size-3.5 text-warning shrink-0" />
+                <span>Evaluasi Keuangan AI</span>
               </div>
               {reviewData && (
                 <Badge variant="outline" className="text-[10px] rounded-full">
                   {reviewData.generatedBy === "gemini"
-                    ? "Gemini Live Insight"
-                    : "Deterministic Engine"}
+                    ? "Analisis Gemini"
+                    : "Ringkasan Lokal"}
                 </Badge>
               )}
             </div>
@@ -298,8 +299,8 @@ export function AiMonthlyReviewModal({
               Evaluasi Finansial Siklus {monthName}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
-              Evaluasi kepatuhan pos anggaran, rasio tabungan, dan rekomendasi
-              taktis untuk siklus berikutnya.
+              Evaluasi kepatuhan pos anggaran, rasio tabungan, dan saran untuk
+              bulan berikutnya.
             </DialogDescription>
           </DialogHeader>
 
@@ -318,14 +319,14 @@ export function AiMonthlyReviewModal({
             )}
 
             {isLoadingAi ? (
-              /* Animasi Loading Shimmering saat AI Menganalisis */
+              /* Skeleton loading saat AI menganalisis */
               <div className="space-y-4 py-2" aria-live="polite">
-                <div className="h-20 w-full rounded-2xl bg-muted animate-pulse" />
+                <Skeleton className="h-20 w-full rounded-2xl" />
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="h-24 rounded-xl bg-muted animate-pulse" />
-                  <div className="h-24 rounded-xl bg-muted animate-pulse" />
+                  <Skeleton className="h-24 w-full rounded-xl" />
+                  <Skeleton className="h-24 w-full rounded-xl" />
                 </div>
-                <div className="h-28 w-full rounded-xl bg-muted animate-pulse" />
+                <Skeleton className="h-28 w-full rounded-xl" />
                 <p className="text-center text-xs text-muted-foreground">
                   Mengirim ringkasan siklus {monthName} ke Google Gemini...
                 </p>
@@ -334,7 +335,7 @@ export function AiMonthlyReviewModal({
               !hasConsent ? (
                 /* Layar Persetujuan Eksplisit sebelum data dikirim ke Google Gemini */
                 <div className="space-y-4 py-1">
-                  <div className="rounded-2xl border border-warning/30 bg-warning/5 p-4 space-y-3">
+                  <div className="rounded-2xl bg-muted/30 p-4 space-y-3">
                     <div className="flex items-start gap-2.5">
                       <Info className="size-4 shrink-0 mt-0.5 text-warning" />
                       <div className="space-y-1">
@@ -374,7 +375,7 @@ export function AiMonthlyReviewModal({
               ) : (
                 /* Sudah pernah setuju di perangkat: tetap tidak mengirim otomatis saat dibuka */
                 <div className="space-y-3 py-1">
-                  <div className="rounded-2xl border border-border/80 bg-muted/20 p-4 space-y-3">
+                  <div className="rounded-2xl bg-muted/30 p-4 space-y-3">
                     <div className="space-y-1">
                       <h4 className="text-xs font-bold text-foreground">
                         Siap Meminta Evaluasi AI untuk {monthName}
@@ -390,7 +391,10 @@ export function AiMonthlyReviewModal({
                       <button
                         type="button"
                         onClick={() => setShowDisclosureDetails((prev) => !prev)}
-                        className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground cursor-pointer"
+                        className={cn(
+                          "relative inline-flex items-center min-h-9 text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground cursor-pointer",
+                          touchHitAreaClassName
+                        )}
                       >
                         Data apa yang dikirim?
                       </button>
@@ -416,7 +420,7 @@ export function AiMonthlyReviewModal({
             ) : (
               <div className="space-y-4 py-1">
               {/* 1. Kartu Skor Disiplin Finansial */}
-              <div className="flex items-center justify-between gap-4 rounded-2xl border border-border/80 bg-muted/20 p-4">
+              <div className="flex items-center justify-between gap-4 rounded-2xl bg-muted/30 p-4">
                 <div className="space-y-1">
                   <span className="text-xs font-semibold text-muted-foreground block">
                     Skor Disiplin Finansial
@@ -433,13 +437,13 @@ export function AiMonthlyReviewModal({
                 </div>
               </div>
 
-              {/* 2. Kartu Evaluasi Pos Paling Hemat vs Pos Overbudget */}
+              {/* 2. Kartu Evaluasi Pos Paling Hemat vs Pos Lewat Batas */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Pos Paling Hemat */}
-                <div className="rounded-xl border border-success/30 bg-success/5 p-3.5 space-y-1.5">
+                <div className="rounded-xl bg-success/10 p-3.5 space-y-1.5">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-success">
                     <Trophy className="size-3.5" />
-                    <span>Pos Paling Disiplin / Hemat</span>
+                    <span>Pos Paling Hemat</span>
                   </div>
                   {reviewData.mostFrugalCategory ? (
                     <div className="text-xs space-y-0.5 tabular-nums">
@@ -470,11 +474,11 @@ export function AiMonthlyReviewModal({
                   )}
                 </div>
 
-                {/* Pos Overbudget */}
-                <div className="rounded-xl border border-warning/30 bg-warning/5 p-3.5 space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-warning">
-                    <AlertTriangle className="size-3.5" />
-                    <span>Evaluasi Pos Overbudget</span>
+                {/* Pos Lewat Batas */}
+                <div className="rounded-xl bg-warning/15 p-3.5 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                    <AlertTriangle className="size-3.5 text-warning shrink-0" />
+                    <span>Pos Lewat Batas</span>
                   </div>
                   {reviewData.mostOverspentCategory ? (
                     <div className="text-xs space-y-0.5 tabular-nums">
@@ -496,16 +500,16 @@ export function AiMonthlyReviewModal({
                     </div>
                   ) : (
                     <p className="text-xs text-success font-medium">
-                      Nihil Overbudget! Seluruh pos terkendali di bawah plafon.
+                      Tidak ada pos yang melewati target.
                     </p>
                   )}
                 </div>
               </div>
 
-              {/* 3. Rekomendasi Taktis Bulan Berikutnya */}
-              <div className="rounded-xl border border-border/70 bg-card p-4 space-y-2.5">
+              {/* 3. Saran Bulan Berikutnya */}
+              <div className="rounded-xl bg-muted/30 p-4 space-y-2.5">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Rekomendasi Taktis Bulan Berikutnya
+                  Saran Bulan Berikutnya
                 </h4>
                 <ul className="space-y-2 text-xs text-foreground/90">
                   {reviewData.tacticalRecommendations.map((rec, idx) => (
@@ -522,7 +526,10 @@ export function AiMonthlyReviewModal({
                   <button
                     type="button"
                     onClick={() => setShowDisclosureDetails((prev) => !prev)}
-                    className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground cursor-pointer"
+                    className={cn(
+                      "relative inline-flex items-center min-h-9 text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground cursor-pointer",
+                      touchHitAreaClassName
+                    )}
                   >
                     Data apa yang dikirim?
                   </button>
@@ -546,7 +553,7 @@ export function AiMonthlyReviewModal({
                 size="sm"
                 disabled={isClosing}
                 onClick={() => setShowCloseConfirm(true)}
-                className="rounded-xl gap-1.5 text-xs cursor-pointer"
+                className="rounded-xl gap-1.5 text-xs cursor-pointer h-auto min-h-9 py-1.5 whitespace-normal text-left"
               >
                 {isClosing ? (
                   <Loader2 className="size-3.5 animate-spin" />
@@ -558,7 +565,7 @@ export function AiMonthlyReviewModal({
                 <span>
                   {isClosed
                     ? "Buka Kembali Siklus"
-                    : "Tutup Buku & Sweep Tabungan"}
+                    : "Tutup Buku & Pindahkan Sisa ke Tabungan"}
                 </span>
               </Button>
             )}
@@ -596,40 +603,44 @@ export function AiMonthlyReviewModal({
             <DialogTitle className="text-base font-bold text-foreground">
               {isClosed
                 ? "Konfirmasi Buka Kembali Siklus"
-                : "Konfirmasi Tutup Buku & Sweep Tabungan"}
+                : "Konfirmasi Tutup Buku & Pindahkan Sisa ke Tabungan"}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
               {isClosed
                 ? (sweptAmount ?? 0) > 0
-                  ? `Apakah Anda yakin ingin membuka kembali siklus ${monthName}? Saldo sweep sebesar ${formatRupiah(
+                  ? `Apakah Anda yakin ingin membuka kembali siklus ${monthName}? Saldo yang dipindahkan sebesar ${formatRupiah(
                       sweptAmount ?? 0
-                    )} akan ditarik kembali dari Tabungan Bebas agar saldo tabungan tetap akurat dan tidak terhitung ganda saat ditutup ulang.`
-                  : `Apakah Anda yakin ingin membuka kembali siklus ${monthName}? Catatan dan alokasi anggaran akan dapat diedit kembali.`
-                : `Apakah Anda yakin ingin menutup buku siklus ${monthName}? Sisa surplus anggaran akan otomatis disapu ke Tabungan Bebas.`}
+                    )} akan ditarik kembali dari Tabungan Bebas agar tidak terhitung ganda saat ditutup ulang.`
+                  : `Apakah Anda yakin ingin membuka kembali siklus ${monthName}? Catatan dan alokasi anggaran dapat diedit kembali.`
+                : `Apakah Anda yakin ingin menutup buku siklus ${monthName}? Sisa kas bulan ini akan otomatis dipindahkan ke Tabungan Bebas.`}
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3 min-h-0 text-xs">
-            <div className="rounded-xl border border-border/60 bg-muted/20 p-3.5 space-y-2">
-              <div className="flex items-center justify-between">
+            <div className="rounded-xl bg-muted/30 p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-muted-foreground">Siklus Bulan</span>
                 <span className="font-bold text-foreground">{monthName}</span>
               </div>
-              {/* Angka sapuan dihitung dari props halaman terbaru (diperbarui setelah setiap aksi simpan),
+              {/* Angka pindahan dihitung dari props halaman terbaru (diperbarui setelah setiap aksi simpan),
                   bukan dari hasil AI yang ter-cache, dengan rumus yang sama dengan server
                   `closeMonth` (Audit No 18). */}
               {!isClosed && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Surplus Disapu ke Tabungan</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">
+                    Sisa Dipindahkan ke Tabungan
+                  </span>
                   <span className="font-bold text-success tabular-nums">
                     {formatRupiah(calculateMonthSweep(totalIncome, totalSpent))}
                   </span>
                 </div>
               )}
               {isClosed && (sweptAmount ?? 0) > 0 && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Saldo Sweep Ditarik Kembali</span>
-                  <span className="font-bold text-warning tabular-nums">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">
+                    Saldo Pindahan Ditarik Kembali
+                  </span>
+                  <span className="font-bold text-foreground tabular-nums">
                     -{formatRupiah(sweptAmount ?? 0)}
                   </span>
                 </div>
@@ -638,7 +649,7 @@ export function AiMonthlyReviewModal({
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               {isClosed
                 ? "Membuka kembali siklus memungkinkan pencatatan transaksi susulan pada bulan ini."
-                : "Setelah ditutup, pos anggaran bulan ini akan terkunci dari transaksi baru hingga dibuka kembali."}
+                : "Setelah ditutup, pos anggaran bulan ini terkunci dari transaksi baru hingga dibuka kembali."}
             </p>
           </div>
 
@@ -661,7 +672,7 @@ export function AiMonthlyReviewModal({
                 handleToggleMonthClose();
               }}
               className={cn(
-                "rounded-xl gap-1.5 font-semibold cursor-pointer shadow-xs",
+                "rounded-xl gap-1.5 font-semibold cursor-pointer",
                 isClosed
                   ? "bg-primary text-primary-foreground hover:bg-primary/90"
                   : "bg-success hover:bg-success/90 text-success-foreground"
@@ -691,7 +702,7 @@ function AiDisclosureBox({
   onRevokeConsent?: () => void;
 }) {
   return (
-    <div className="rounded-xl border border-border/60 bg-background/80 p-3 space-y-2 text-xs">
+    <div className="rounded-xl bg-background/80 p-3 space-y-2 text-xs">
       <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
         Data yang dikirim ke Google Gemini:
       </p>
@@ -710,7 +721,10 @@ function AiDisclosureBox({
         <button
           type="button"
           onClick={onRevokeConsent}
-          className="text-[11px] font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground cursor-pointer"
+          className={cn(
+            "relative inline-flex items-center min-h-9 text-[11px] font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground cursor-pointer",
+            touchHitAreaClassName
+          )}
         >
           Ingatkan saya lagi sebelum mengirim
         </button>

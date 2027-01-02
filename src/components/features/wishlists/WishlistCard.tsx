@@ -21,7 +21,8 @@
 
 import * as React from "react";
 import {
-  Sparkles,
+  Wallet,
+  Plus,
   CheckCircle2,
   Image as ImageIcon,
   Loader2,
@@ -87,7 +88,7 @@ export function WishlistCard({
         run: () => markWishlistAsPurchased(wishlist.id),
         success: () => ({
           type: "success",
-          title: `Selamat! "${wishlist.name}" ditandai Terbeli!`,
+          title: `"${wishlist.name}" ditandai terbeli`,
         }),
         failure: (failed) => ({
           type: "error",
@@ -113,7 +114,7 @@ export function WishlistCard({
     const targetAmount = parseRupiah(editTargetRaw);
 
     if (trimmedName.length < 2) {
-      setEditFormError("Nama barang impian minimal 2 karakter");
+      setEditFormError("Nama wishlist minimal 2 karakter");
       return;
     }
     if (targetAmount <= 0) {
@@ -148,7 +149,7 @@ export function WishlistCard({
           }),
         success: (data) => ({
           type: "success",
-          title: `Barang impian "${data.name}" berhasil diperbarui`,
+          title: `Wishlist "${data.name}" diperbarui`,
         }),
         failure: "Perubahan belum tersimpan",
       });
@@ -166,18 +167,17 @@ export function WishlistCard({
     setDeleteError(null);
     startTransition(async () => {
       const res = await runWithActionToast({
-        loading: "Menghapus barang impian…",
+        loading: "Menghapus wishlist…",
         run: () => deleteWishlist(wishlist.id),
         success: (data) => ({
           type: "success",
-          title:
+          title: `Wishlist "${wishlist.name}" dihapus`,
+          description:
             data.refundedAmount > 0
-              ? `Barang impian dihapus. ${formatRupiah(
-                  data.refundedAmount
-                )} otomatis dikembalikan ke Tabungan Bebas!`
-              : `Barang impian "${wishlist.name}" berhasil dihapus`,
+              ? `Dana ${formatRupiah(data.refundedAmount)} dikembalikan ke Tabungan Bebas.`
+              : undefined,
         }),
-        failure: "Tidak bisa menghapus barang impian",
+        failure: "Tidak bisa menghapus wishlist",
       });
       if (!res.success) {
         setDeleteError(res.error);
@@ -188,52 +188,48 @@ export function WishlistCard({
     });
   };
 
-  // Milestone Badge (50%, 75%, 90%, 95%, 100%)
-  let milestoneText = `${progressPct}% Terkumpul`;
-  let milestoneStyle = "bg-muted text-muted-foreground border-border/60";
+  // Milestone Badge (50%, 75%, 90%, 95%, Siap dibeli) dengan permukaan solid kontras tinggi
+  let milestoneText = `${progressPct}% terkumpul`;
+  let milestoneStyle = "bg-card/95 text-foreground border-border";
 
   if (wishlist.isPurchased) {
     milestoneText = "Sudah Terbeli";
     milestoneStyle = "bg-success text-success-foreground border-success";
   } else if (progressPct >= 100) {
-    milestoneText = "100% Tercapai!";
-    milestoneStyle =
-      "bg-success/15 text-success border-success/30";
+    milestoneText = "Siap dibeli";
+    milestoneStyle = "bg-card/95 text-success border-success/50";
   } else if (progressPct >= 95) {
-    milestoneText = "95% Hampir Lunas!";
-    milestoneStyle =
-      "bg-warning/15 text-warning border-warning/30";
+    milestoneText = "95% terkumpul";
+    milestoneStyle = "bg-card/95 text-foreground border-warning/60";
   } else if (progressPct >= 90) {
-    milestoneText = "Milestone 90%";
-    milestoneStyle =
-      "bg-warning/15 text-warning border-warning/30";
+    milestoneText = "90% terkumpul";
+    milestoneStyle = "bg-card/95 text-foreground border-warning/60";
   } else if (progressPct >= 75) {
-    milestoneText = "Milestone 75%";
-    milestoneStyle =
-      "bg-primary/15 text-primary border-primary/30";
+    milestoneText = "75% terkumpul";
+    milestoneStyle = "bg-card/95 text-primary border-primary/40";
   } else if (progressPct >= 50) {
-    milestoneText = "Milestone 50%";
-    milestoneStyle = "bg-primary/10 text-primary border-primary/30";
+    milestoneText = "50% terkumpul";
+    milestoneStyle = "bg-card/95 text-primary border-primary/40";
   }
 
   return (
-    <Card className="brutal-card-interactive pt-0 rounded-2xl bg-card overflow-hidden flex flex-col justify-between">
+    <Card className="pt-0 rounded-2xl bg-card overflow-hidden flex flex-col justify-between">
       <div>
-        {/* Area Foto Barang Impian */}
+        {/* Area Foto Wishlist */}
         <div className="relative h-44 w-full bg-muted/40 border-b border-border/60 overflow-hidden flex items-center justify-center">
           {wishlist.imageUrl ? (
             <img
               src={wishlist.imageUrl}
               alt={wishlist.name}
               loading="lazy"
-              className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:scale-105"
+              className="h-full w-full object-cover"
             />
           ) : (
             <div className="flex flex-col items-center gap-2 text-muted-foreground">
               <AppCategoryIcon iconKey={wishlist.icon} size="lg" />
               <span className="inline-flex items-center gap-1.5 text-[11px] font-medium">
                 <ImageIcon className="size-3.5 opacity-60" />
-                <span>Tabungan Impian</span>
+                <span>Dana Impian</span>
               </span>
             </div>
           )}
@@ -246,7 +242,7 @@ export function WishlistCard({
                 type="button"
                 onClick={handleOpenEdit}
                 className={cn(
-                  "relative inline-flex items-center justify-center size-7 rounded-full bg-background/85 backdrop-blur-md text-muted-foreground hover:text-foreground hover:bg-background transition-colors cursor-pointer border border-border/60 shadow-xs",
+                  "relative inline-flex items-center justify-center size-7 rounded-full bg-card/95 text-foreground hover:bg-card transition-colors cursor-pointer border border-border shadow-xs",
                   touchHitAreaClassName
                 )}
                 title={`Ubah ${wishlist.name}`}
@@ -261,7 +257,7 @@ export function WishlistCard({
                   setShowDeleteConfirm(true);
                 }}
                 className={cn(
-                  "relative inline-flex items-center justify-center size-7 rounded-full bg-background/85 backdrop-blur-md text-muted-foreground hover:text-destructive hover:bg-background transition-colors cursor-pointer border border-border/60 shadow-xs",
+                  "relative inline-flex items-center justify-center size-7 rounded-full bg-card/95 text-foreground hover:text-destructive hover:bg-card transition-colors cursor-pointer border border-border shadow-xs",
                   touchHitAreaClassName
                 )}
                 title={`Hapus ${wishlist.name}`}
@@ -276,7 +272,7 @@ export function WishlistCard({
             <Badge
               variant="outline"
               className={cn(
-                "rounded-full text-[10px] font-bold gap-1 px-2.5 py-0.5 backdrop-blur-md shadow-xs tabular-nums",
+                "rounded-full text-[10px] font-bold gap-1 px-2.5 py-0.5 shadow-xs tabular-nums",
                 milestoneStyle
               )}
             >
@@ -305,7 +301,7 @@ export function WishlistCard({
             <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
               <div
                 className={cn(
-                  "h-full rounded-full transition-all duration-500 motion-reduce:transition-none",
+                  "h-full rounded-full transition-[width] duration-200 motion-reduce:transition-none",
                   progressPct >= 100 ? "bg-success" : "bg-warning"
                 )}
                 style={{
@@ -348,7 +344,7 @@ export function WishlistCard({
                 disabled={isMarking}
                 onClick={() => setShowPurchaseConfirm(true)}
                 aria-label={`Tandai terbeli ${wishlist.name}`}
-                className="h-9 px-3 rounded-xl gap-1 text-xs font-semibold border-success/40 text-success hover:bg-success/10 cursor-pointer"
+                className="h-9 px-3 rounded-xl gap-1 text-xs font-semibold text-success hover:bg-success/10 cursor-pointer"
               >
                 {isMarking ? (
                   <Loader2 className="size-3.5 animate-spin" />
@@ -362,7 +358,7 @@ export function WishlistCard({
         ) : (
           <div className="flex items-center gap-1.5 text-xs font-semibold text-success py-1">
             <Trophy className="size-4" />
-            <span>Barang impian ini telah tercapai & dibeli</span>
+            <span>Wishlist ini sudah tercapai dan dibeli</span>
           </div>
         )}
       </div>
@@ -433,18 +429,18 @@ export function WishlistGrid({
     const targetAmount = parseRupiah(targetRaw);
 
     if (trimmedName.length < 2) {
-      setFormError("Nama barang impian minimal 2 karakter");
+      setFormError("Nama wishlist minimal 2 karakter");
       return;
     }
     if (targetAmount <= 0) {
-      setFormError("Target harga barang harus lebih besar dari Rp 0");
+      setFormError("Target harga harus lebih besar dari Rp 0");
       return;
     }
 
     setFormError(null);
     startTransition(async () => {
       const res = await runWithActionToast({
-        loading: "Menyimpan barang impian…",
+        loading: "Menyimpan wishlist…",
         run: () =>
           createWishlist({
             name: trimmedName,
@@ -454,9 +450,9 @@ export function WishlistGrid({
           }),
         success: (data) => ({
           type: "success",
-          title: `Barang impian "${data.name}" ditambahkan!`,
+          title: `Wishlist "${data.name}" ditambahkan`,
         }),
-        failure: "Barang impian belum tersimpan",
+        failure: "Wishlist belum tersimpan",
       });
 
       if (!res.success) {
@@ -474,18 +470,18 @@ export function WishlistGrid({
 
   return (
     <div className="space-y-5">
-      {/* Banner Ringkasan Sinking Fund & Tombol Tambah */}
+      {/* Banner Ringkasan Dana Impian & Tombol Tambah */}
       <div className="brutal-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-card p-5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-semibold text-warning">
-            <Sparkles className="size-4" />
+          <div className="flex items-center gap-2 text-xs font-semibold text-primary">
+            <Wallet className="size-4" />
             <span>Saldo Tabungan Bebas Siap Alokasi</span>
           </div>
           <div className="text-2xl font-extrabold text-foreground tabular-nums">
             {formatRupiah(freeSavingsBalance)}
           </div>
           <p className="text-xs text-muted-foreground">
-            Sisihkan sebagian tabungan bebas ke barang impian tanpa menyentuh
+            Sisihkan sebagian Tabungan Bebas ke Dana Impian tanpa menyentuh
             Brankas Dana Darurat.
           </p>
         </div>
@@ -507,17 +503,28 @@ export function WishlistGrid({
         />
       </div>
 
-      {/* Grid Kartu Barang Impian */}
+      {/* Grid Kartu Wishlist */}
       {wishlists.length === 0 ? (
-        <Card className="rounded-2xl border border-dashed border-border/70 bg-muted/15 p-8 text-center space-y-2">
-          <p className="text-sm font-bold text-foreground">
-            Belum ada barang impian di katalog Anda
-          </p>
-          <p className="text-xs text-muted-foreground max-w-md mx-auto">
-            Tambahkan target pembelian barang impian dan kumpulkan dananya secara
-            bertahap dari Saldo Tabungan Bebas tanpa mengganggu kas bulanan.
-          </p>
-        </Card>
+        <div className="rounded-2xl border border-dashed border-border/70 bg-muted/15 p-8 text-center space-y-3">
+          <div className="space-y-1.5">
+            <p className="text-sm font-bold text-foreground">
+              Belum ada wishlist di daftar Anda
+            </p>
+            <p className="text-xs text-muted-foreground max-w-md mx-auto">
+              Tambahkan target barang dan kumpulkan dananya secara bertahap dari
+              Tabungan Bebas tanpa mengganggu kas bulanan.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setOpenAddModal(true)}
+            className="h-9 px-4 rounded-xl gap-1.5 text-xs font-semibold"
+          >
+            <Plus className="size-3.5" />
+            <span>Tambah Wishlist</span>
+          </Button>
+        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {wishlists.map((w) => (

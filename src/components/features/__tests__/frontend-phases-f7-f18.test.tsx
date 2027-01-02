@@ -76,7 +76,7 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
     expect(html).toContain("Rp 200.000");
     expect(html).toContain("Rp 170.000");
     expect(html).toContain("Rp 30.000");
-    expect(html).toContain("Mendekati Limit &gt;80%");
+    expect(html).toContain("Mendekati Batas");
     expect(html).toContain('data-slot="dialog-trigger"');
     expect(html).toContain(
       'aria-label="Hapus pos anggaran Transportasi &amp; Mobilitas"'
@@ -122,7 +122,7 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
     expect(modalPanelHtml).toContain("Rp 200.000");
     expect(modalPanelHtml).toContain("Terpakai");
     expect(modalPanelHtml).toContain("Rp 225.000");
-    expect(modalPanelHtml).toContain("Overbudget");
+    expect(modalPanelHtml).toContain("Lewat Batas");
     expect(modalPanelHtml).toContain("-Rp 25.000");
     expect(modalPanelHtml).toContain("Shell Super Full Tank");
     expect(modalPanelHtml).toContain("QRIS");
@@ -194,7 +194,7 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
       />
     );
     expect(targetMetHtml).toContain("Target Terpenuhi");
-    expect(targetMetHtml).not.toContain("Mendekati Limit");
+    expect(targetMetHtml).not.toContain("Mendekati Batas");
 
     // Verifikasi BudgetCategoryList selalu menempatkan Uang Bebas / Tabungan di urutan kartu paling akhir
     const listHtml = renderToString(
@@ -324,7 +324,8 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
     const drawerHtml = renderToString(
       <QuickTransactionDrawer monthId="m-1" categories={categories} />
     );
-    expect(drawerHtml).toContain("+ Catat Pengeluaran");
+    expect(drawerHtml).toContain("Catat Pengeluaran");
+    expect(drawerHtml).not.toContain("+ Catat Pengeluaran");
     expect(drawerHtml).not.toContain(FORBIDDEN_MONO_CLASS);
   });
 
@@ -402,7 +403,8 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
 
     expect(html).toContain("Cicilan Kendaraan");
     expect(html).toContain("9 Bulan Tersisa");
-    expect(html).toContain("100% LUNAS");
+    expect(html).toContain("Lunas");
+    expect(html).toContain("100<!-- -->%");
     expect(html).toContain('aria-label="Bayar cicilan Cicilan Kendaraan"');
     expect(html).toContain('aria-label="Ubah cicilan Cicilan Kendaraan"');
     expect(html).toContain('aria-label="Hapus cicilan Cicilan Kendaraan"');
@@ -498,7 +500,7 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
     );
 
     expect(html).toContain("Perangkat Kerja Baru");
-    expect(html).toContain("Milestone 75%");
+    expect(html).toContain("75% terkumpul");
     expect(html).toContain("Rp 7.500.000");
     expect(html).not.toContain(FORBIDDEN_MONO_CLASS);
   });
@@ -523,7 +525,7 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
       />
     );
 
-    expect(html).toContain("Brankas Dana Darurat");
+    expect(html).toContain("Ringkasan Simpanan");
     expect(html).toContain("Total Simpanan (3 Kantong)");
     expect(html).toContain("Rp 14.250.000");
     expect(html).toContain("Rp 10.500.000");
@@ -557,9 +559,9 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
       />
     );
     expect(analyticsHtml).toContain("Periode Analisis Tahun");
-    expect(analyticsHtml).toContain("Rata-rata Savings Rate");
+    expect(analyticsHtml).toContain("Rata-rata Rasio Tabungan");
     expect(analyticsHtml).toContain("Arus Kas Bulanan");
-    expect(analyticsHtml).toContain("Kemana Uang Pergi");
+    expect(analyticsHtml).toContain("Sebaran Pengeluaran");
     expect(analyticsHtml).toContain("Target vs Realisasi Anggaran");
     expect(analyticsHtml).not.toContain(FORBIDDEN_MONO_CLASS);
 
@@ -618,13 +620,14 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
       />
     );
     expect(onboardHtml).toContain("Lewati untuk Sekarang");
-    expect(onboardHtml).toContain("Langkah 1: Gaji Pokok");
+    expect(onboardHtml).toContain("Gaji Pokok");
+    expect(onboardHtml).not.toContain("Langkah 1: Gaji Pokok");
     expect(onboardHtml).not.toContain(FORBIDDEN_MONO_CLASS);
 
     const defaultsHtml = renderToString(
       <FinanceDefaultsPanel defaultBaseSalary={5000000} emergencyFundTarget={15000000} />
     );
-    expect(defaultsHtml).toContain("Konfigurasi Gaji Pokok");
+    expect(defaultsHtml).toContain("Pengaturan Dasar Keuangan");
     expect(defaultsHtml).toContain("3x Gaji");
     expect(defaultsHtml).toContain("6x Gaji");
     expect(defaultsHtml).not.toContain(FORBIDDEN_MONO_CLASS);
@@ -647,7 +650,7 @@ describe("Frontend Phases F7–F18 & R1–R10 Component Suite", () => {
         defaultBaseSalary={5000000}
       />
     );
-    expect(tplHtml).toContain("Manajemen Template Pos Anggaran Rutin");
+    expect(tplHtml).toContain("Daftar Pos Anggaran Rutin");
     expect(tplHtml).toContain('aria-label="Hapus template Makan Siang"');
     expect(tplHtml).not.toContain("Aktifkan pos ini pada pembuatan siklus bulan baru");
     expect(tplHtml).not.toContain(FORBIDDEN_MONO_CLASS);

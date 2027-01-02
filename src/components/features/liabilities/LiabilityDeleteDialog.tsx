@@ -47,7 +47,7 @@ export function LiabilityDeleteDialog({
       <DialogContent className="sm:max-w-md max-h-[90dvh]">
         <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
           <DialogTitle className="text-base font-bold text-destructive">
-            Hapus Tracking Cicilan
+            Hapus Cicilan
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
             Apakah Anda yakin ingin menghapus catatan cicilan &quot;{deletingItem?.name}&quot;? Tindakan ini tidak dapat dibatalkan.
@@ -90,7 +90,7 @@ export function LiabilityDeleteDialog({
             size="sm"
             disabled={isPending}
             onClick={handleDeleteLiability}
-            className="rounded-xl gap-1.5 cursor-pointer font-semibold shadow-xs"
+            className="rounded-xl gap-1.5 cursor-pointer font-semibold"
           >
             {isPending ? (
               <Loader2 className="size-3.5 animate-spin" />

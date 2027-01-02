@@ -6,7 +6,7 @@
  * `LiabilityTrackerCard`; dialog ditutup lebih dulu sebelum pembayaran dikirim.
  */
 
-import { CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import { CheckCircle2, FastForward, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -54,41 +54,32 @@ export function LiabilityPayDialog({
         <DialogHeader className="px-6 pt-5 pb-3.5 border-b border-border/40 shrink-0 text-left pr-14">
           <DialogTitle className="text-base font-bold text-foreground">
             {payItem?.isExtra
-              ? "Konfirmasi Pembayaran Ekstra (Percepatan Pokok)"
+              ? "Bayar Ekstra Cicilan"
               : "Konfirmasi Pembayaran Cicilan"}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
             {payItem?.isExtra
-              ? "Pembayaran ekstra ini akan dipotong langsung dari saldo Uang Bebas / Tabungan."
+              ? "Cicilan bulan ini sudah dibayar penuh. Pembayaran ekstra diambil dari Uang Bebas untuk mempercepat pelunasan pokok."
               : "Pastikan rincian pembayaran cicilan ini sudah sesuai sebelum dicatat."}
           </DialogDescription>
         </DialogHeader>
 
         {payItem && (
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3.5 min-h-0 text-xs">
-            {payItem.isExtra && (
-              <div className="flex items-start gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs text-foreground/85 leading-relaxed">
-                <Sparkles className="size-4 text-primary shrink-0 mt-0.5" />
-                <span>
-                  Cicilan bulan ini sudah dibayar penuh. Pembayaran ekstra ini akan memotong saldo <strong>Uang Bebas / Tabungan</strong> dan mempercepat sisa pokok utang tanpa membuat pos cicilan overbudget.
-                </span>
-              </div>
-            )}
-
             <div className="rounded-xl border border-border/60 bg-muted/20 p-3.5 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Kewajiban / Cicilan</span>
-                <span className="font-bold text-foreground">{payItem.item.name}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">Cicilan</span>
+                <span className="font-bold text-foreground text-right">{payItem.item.name}</span>
               </div>
               {payItem.isExtra && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Sumber Pemotongan</span>
-                  <span className="font-semibold text-primary">Uang Bebas / Tabungan</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">Sumber Dana</span>
+                  <span className="font-semibold text-primary text-right">Uang Bebas / Tabungan</span>
                 </div>
               )}
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-muted-foreground">
-                  {payItem.isExtra ? "Nominal Pembayaran Ekstra" : "Nominal Tagihan Bulan Ini"}
+                  {payItem.isExtra ? "Nominal Bayar Ekstra" : "Nominal Tagihan Bulan Ini"}
                 </span>
                 <span className="font-extrabold text-foreground tabular-nums text-sm">
                   {formatRupiah(payItem.amount)}
@@ -96,13 +87,13 @@ export function LiabilityPayDialog({
               </div>
               {payItem.isExtra && (
                 <>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-muted-foreground">Sisa Uang Bebas Saat Ini</span>
                     <span className="font-semibold text-foreground tabular-nums">
                       {formatRupiah(freeBudgetRemaining ?? 0)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-muted-foreground">Sisa Uang Bebas Sesudah Bayar</span>
                     <span className="font-semibold text-success tabular-nums">
                       {formatRupiah(
@@ -115,13 +106,13 @@ export function LiabilityPayDialog({
                   </div>
                 </>
               )}
-              <div className="flex items-center justify-between border-t border-border/40 pt-2">
+              <div className="flex items-center justify-between gap-2 border-t border-border/40 pt-2">
                 <span className="text-muted-foreground">Sisa Pokok Saat Ini</span>
                 <span className="font-semibold text-muted-foreground tabular-nums">
                   {formatRupiah(payItem.item.remainingAmount)}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-muted-foreground">Sisa Pokok Sesudah Bayar</span>
                 <span className="font-bold text-success tabular-nums">
                   {formatRupiah(
@@ -136,8 +127,8 @@ export function LiabilityPayDialog({
 
             <p className="text-[11px] text-muted-foreground leading-relaxed">
               {payItem.isExtra
-                ? "Transaksi akan tercatat pada rincian pos Uang Bebas / Tabungan dan memotong pokok utang secara atomik."
-                : "Pembayaran akan dicatat pada pos anggaran bulan ini dan memotong pokok utang secara atomik."}
+                ? "Transaksi tercatat otomatis pada pos Uang Bebas sekaligus mengurangi sisa pokok tanpa membuat pos cicilan lewat batas."
+                : "Pembayaran dicatat otomatis pada pos anggaran bulan ini sekaligus mengurangi sisa pokok utang."}
             </p>
           </div>
         )}
@@ -163,14 +154,16 @@ export function LiabilityPayDialog({
                 handlePayInstallment(target, isExtra, amount);
               }
             }}
-            className="rounded-xl gap-1.5 font-semibold cursor-pointer bg-success hover:bg-success/90 text-success-foreground shadow-xs"
+            className="rounded-xl gap-1.5 font-semibold cursor-pointer bg-success hover:bg-success/90 text-success-foreground"
           >
             {payingId === payItem?.item.id ? (
               <Loader2 className="size-3.5 animate-spin" />
+            ) : payItem?.isExtra ? (
+              <FastForward className="size-3.5" />
             ) : (
               <CheckCircle2 className="size-3.5" />
             )}
-            <span>{payItem?.isExtra ? "Konfirmasi Bayar Ekstra" : "Konfirmasi Bayar"}</span>
+            <span>{payItem?.isExtra ? "Bayar Ekstra" : "Konfirmasi Bayar"}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

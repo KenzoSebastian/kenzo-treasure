@@ -17,7 +17,7 @@ export function AnalyticsSkeleton() {
       data-testid="analytics-skeleton"
       aria-busy="true"
       aria-label="Memuat grafik dan analitik finansial..."
-      className="space-y-6 animate-in fade-in-50 duration-200"
+      className="space-y-6"
     >
       {/* 1. Header Halaman */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-5">
@@ -29,7 +29,7 @@ export function AnalyticsSkeleton() {
       </div>
 
       {/* 2. Header Filter Tahun */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card px-4 py-3.5 shadow-xs">
+      <div className="brutal-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3.5">
         <div className="flex items-center gap-2.5">
           <Skeleton className="size-8 rounded-xl shrink-0" />
           <div className="space-y-1">
@@ -45,7 +45,7 @@ export function AnalyticsSkeleton() {
         {[1, 2, 3, 4].map((i) => (
           <Card
             key={i}
-            className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 space-y-2.5 shadow-xs"
+            className="rounded-2xl bg-card p-4 sm:p-5 space-y-2.5"
           >
             <div className="flex items-center justify-between">
               <Skeleton className="h-3.5 w-28 rounded-md" />
@@ -58,19 +58,18 @@ export function AnalyticsSkeleton() {
       </div>
 
       {/* 4. Tier 2: Full-Width Arus Kas Bulanan */}
-      <Card className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-4 shadow-xs">
+      <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between border-b border-border/60 pb-3.5">
           <div className="space-y-1">
             <Skeleton className="h-4 w-44 rounded-md" />
             <Skeleton className="h-3 w-64 rounded-md" />
           </div>
-          <Skeleton className="h-5 w-20 rounded-full" />
         </div>
         <Skeleton className="h-60 sm:h-70 w-full rounded-xl bg-muted/20" />
       </Card>
 
       {/* 5. Tier 3: Donut + Ranking Pos */}
-      <Card className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-5 shadow-xs">
+      <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-3.5">
           <div className="space-y-1">
             <Skeleton className="h-4 w-36 rounded-md" />
@@ -96,13 +95,13 @@ export function AnalyticsSkeleton() {
         </div>
       </Card>
 
-      {/* 6. Tier 4: Budget vs Realisasi & Savings Rate */}
+      {/* 6. Tier 4: Budget vs Realisasi & Rasio Tabungan */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Card className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-4 shadow-xs">
+        <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-4">
           <Skeleton className="h-4 w-48 rounded-md" />
           <Skeleton className="h-55 w-full rounded-xl bg-muted/20" />
         </Card>
-        <Card className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 space-y-4 shadow-xs">
+        <Card className="rounded-2xl bg-card p-5 sm:p-6 space-y-4">
           <Skeleton className="h-4 w-48 rounded-md" />
           <Skeleton className="h-55 w-full rounded-xl bg-muted/20" />
         </Card>

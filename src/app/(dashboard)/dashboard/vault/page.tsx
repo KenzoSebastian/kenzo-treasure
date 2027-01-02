@@ -8,9 +8,9 @@ import { EmergencyVaultCard } from "@/components/features/savings";
 import type { SavingsVaultSummary } from "@/types/savings";
 
 export const metadata = {
-  title: "Brankas Dana Darurat • Kenzo Treasury",
+  title: "Brankas Dana Darurat | Kenzo Treasury",
   description:
-    "Manajemen brankas dana darurat, tabungan bebas, dan safety months meter.",
+    "Pisahkan dana darurat dari tabungan bebas dan pantau ketahanan biaya hidup bulanan.",
 };
 
 export default async function VaultPage() {
@@ -44,15 +44,15 @@ export default async function VaultPage() {
     savingsRes.success && savingsRes.data ? savingsRes.data : emptyVault;
 
   return (
-    <div className="space-y-6 animate-in fade-in-50 duration-200">
+    <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-5">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
             Brankas Dana Darurat & Simpanan
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Proteksi ketahanan biaya hidup darurat terpisah dari saldo tabungan
-            bebas.
+            Pisahkan dana darurat dari tabungan bebas dan pantau ketahanan biaya
+            hidup bulanan.
           </p>
         </div>
 
