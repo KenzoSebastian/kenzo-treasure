@@ -8,6 +8,7 @@ import { ShapeGrid } from "@/components/ui/shape-grid";
  * Latar belakang interaktif Neo-Brutalist ShapeGrid untuk Hero Section.
  * Seluruh warna diambil dinamis dari CSS variables di `globals.css` (`--border` & `--primary`),
  * sehingga otomatis selaras dengan Light Mode maupun Dark Mode tanpa hardcoded hex.
+ * `speed={0}` menahan loop 60fps saat idle sambil tetap merespons hover dan klik.
  */
 export function HeroBackground() {
   const { resolvedTheme } = useTheme();
@@ -41,7 +42,7 @@ export function HeroBackground() {
       <ShapeGrid
         shape="square"
         direction="diagonal"
-        speed={0.3}
+        speed={0}
         cellSize={48}
         lineWidth={1}
         lineColor={colors.lineColor}

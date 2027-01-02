@@ -12,9 +12,9 @@ import { FaqAccordion } from "@/components/features/landing/FaqAccordion";
 import { LandingFooter } from "@/components/features/landing/LandingFooter";
 
 export const metadata = {
-  title: "Kenzo Treasury — Atur Anggaran Siklus Gajian Lebih Tenang & Rapi",
+  title: "Kenzo Treasury | Atur Anggaran Siklus Gajian",
   description:
-    "Aplikasi keuangan pribadi mobile-first berbasis siklus gajian untuk mencatat pengeluaran cepat di ponsel, mengunci kebutuhan pokok, memantau Analitik, serta mengekspor CSV dan cadangan JSON tanpa iklan.",
+    "Aplikasi keuangan pribadi berbasis siklus gajian untuk mencatat pengeluaran harian dari ponsel, mengunci kebutuhan pokok, memantau Analitik, dan mengunduh CSV atau cadangan JSON tanpa iklan.",
 };
 
 export default async function LandingPage() {
@@ -22,40 +22,40 @@ export default async function LandingPage() {
   const isLoggedIn = sessionRes.success && Boolean(sessionRes.data.userId);
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground antialiased selection:bg-foreground selection:text-background">
+    <div className="flex min-h-dvh flex-col bg-background text-foreground antialiased selection:bg-foreground selection:text-background">
       {/* 1. Navbar Publik */}
       <LandingNavbar isLoggedIn={isLoggedIn} />
 
-      <main className="flex-1">
+      <main className="flex-1 w-full max-w-full overflow-x-clip">
         {/* 2. Hero Section */}
         <HeroSection isLoggedIn={isLoggedIn} />
 
-        {/* 3. Metrics & KPI Strip */}
+        {/* 3. Ringkasan Mekanisme Utama */}
         <MetricsStrip />
 
-        {/* 4. Problem vs Solution Section */}
+        {/* 4. Hambatan vs Cara Kerja Kenzo Treasury */}
         <ProblemSolutionSection />
 
-        {/* 5. Bento Grid 6 Pilar Finansial */}
+        {/* 5. Bento Grid Fitur Utama */}
         <BentoFeatures />
 
-        {/* 6. Sub-Second Mobile Showcase */}
+        {/* 6. Showcase Pencatatan di Ponsel */}
         <MobileShowcase />
 
-        {/* 7. Alur 4 Langkah Disiplin Finansial */}
+        {/* 7. Alur 4 Langkah Siklus Gajian */}
         <WorkflowSection />
 
-        {/* 8. Kedaulatan & Keamanan Data (Security & Sovereignty) */}
+        {/* 8. Privasi & Keamanan Data */}
         <SecuritySection />
 
-        {/* 9. Matriks Perbandingan (Comparison Matrix Table) */}
+        {/* 9. Perbandingan Mekanisme Pencatatan */}
         <ComparisonTable />
 
-        {/* 10. Tanya Jawab Interaktif (FAQ Accordion) */}
+        {/* 10. Pertanyaan yang Sering Diajukan */}
         <FaqAccordion />
       </main>
 
-      {/* 11 & 12. Final Conversion CTA Banner & Brand Footer */}
+      {/* 11. CTA Penutup & Footer */}
       <LandingFooter isLoggedIn={isLoggedIn} />
     </div>
   );

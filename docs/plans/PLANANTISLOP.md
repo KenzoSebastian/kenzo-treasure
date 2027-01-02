@@ -140,27 +140,27 @@ flowchart TD
 ### [ ] Fase 2 — Landing Page Anti-AI-Slop & Bento Grid Nyata
 > Delegasi: worker
 
-- [ ] `src/app/page.tsx`: hapus em-dash (`—`) di metadata title, hapus `"mobile-first"`, ubah wrapper ke `min-h-dvh`, dan bungkus `<main className="flex-1 w-full max-w-full overflow-x-clip">`.
-- [ ] `src/components/features/landing/LandingNavbar.tsx`: patuhi `DESIGN-SYSTEM.md` §6 (`bg-background` solid tanpa `backdrop-blur-md`, tanpa `border-b`, tanpa hardcoded `rgba`, `transition-transform duration-300`), hapus badge `PWA`, seragamkan CTA ke `"Mulai Gratis"`, tambah `aria-expanded` & handler `Escape`, perbesar link menu mobile (`min-h-11`).
-- [ ] `src/components/features/landing/HeroSection.tsx` & `HeroBackground.tsx`:
+- [x] `src/app/page.tsx`: hapus em-dash (`—`) di metadata title, hapus `"mobile-first"`, ubah wrapper ke `min-h-dvh`, dan bungkus `<main className="flex-1 w-full max-w-full overflow-x-clip">`.
+- [x] `src/components/features/landing/LandingNavbar.tsx`: patuhi `DESIGN-SYSTEM.md` §6 (`bg-background` solid tanpa `backdrop-blur-md`, tanpa `border-b`, tanpa hardcoded `rgba`, `transition-transform duration-300`), hapus badge `PWA`, seragamkan CTA ke `"Mulai Gratis"`, tambah `aria-expanded` & handler `Escape`, perbesar link menu mobile (`min-h-11`).
+- [x] `src/components/features/landing/HeroSection.tsx` & `HeroBackground.tsx`:
   - Hapus pill versi `v1.0` + `animate-pulse` dot + panah placebo dan hapus trust micro-strip di bawah CTA (jaga Hero stack ≤ 4 elemen agar mockup naik mendekati viewport awal).
   - Lebarkan H1 ke `max-w-5xl` (2 baris desktop), pangkas subtext ≤ 18 kata tanpa reflexive three, seragamkan CTA primer `"Mulai Gratis"`, ganti en-dash `25–24` → `25-24`, perbaiki typo `"Terlunas"` & nama pos realistis di mockup, tambah label `"Contoh Tampilan"`, perbaiki stack baris pos mockup untuk 360px (`flex-col sm:flex-row`).
   - Di `HeroBackground.tsx`: pertimbangkan `speed={0}` agar hemat CPU namun tetap merespons hover.
-- [ ] `src/components/features/landing/MetricsStrip.tsx`: hapus persentase slogan (`100% Terencana`, `100% Privat`, `< 5 Detik`) dan ganti dengan 4 fakta mekanisme nyata tanpa klaim tak terverifikasi.
-- [ ] `src/components/features/landing/ProblemSolutionSection.tsx`: hapus eyebrow meta-label, hapus weasel attribution (`"banyak orang"`) & jargon (`"Kerapuhan... konvensional"`, `"memonetisasi"`, `"snapshot"`), ubah ke header rata kiri, ganti unicode `✕`/`✓` ke Lucide `<X />`/`<Check />` (`shrink-0 aspect-square rounded-full`), gunakan `.brutal-card`, hapus unused import `ArrowRight`.
-- [ ] `src/components/features/landing/BentoFeatures.tsx`:
+- [x] `src/components/features/landing/MetricsStrip.tsx`: hapus persentase slogan (`100% Terencana`, `100% Privat`, `< 5 Detik`) dan ganti dengan 4 fakta mekanisme nyata tanpa klaim tak terverifikasi.
+- [x] `src/components/features/landing/ProblemSolutionSection.tsx`: hapus eyebrow meta-label, hapus weasel attribution (`"banyak orang"`) & jargon (`"Kerapuhan... konvensional"`, `"memonetisasi"`, `"snapshot"`), ubah ke header rata kiri, ganti unicode `✕`/`✓` ke Lucide `<X />`/`<Check />` (`shrink-0 aspect-square rounded-full`), gunakan `.brutal-card`, hapus unused import `ArrowRight`.
+- [x] `src/components/features/landing/BentoFeatures.tsx`:
   - Rombak dari 6 kartu 3-kolom simetris menjadi **Bento Grid asimetris nyata** (`grid-flow-dense`, `lg:grid-cols-6` dengan variasi `col-span-4` / `col-span-2` / `col-span-3` dan variasi latar tonal `bg-primary/5` / `bg-muted/25`, 0 void kosong).
   - Hapus badge `Pilar 1..6` + penomoran ganda `1..6.`, ganti `.brutal-card-interactive` → `.brutal-card`, hapus `truncate` yang memotong highlight, hapus en-dash (`1-31`), bullet `•`, `5×/hari` → `5 kali/hari`, dan calque `"disapu"`.
-- [ ] `src/components/features/landing/MobileShowcase.tsx`:
+- [x] `src/components/features/landing/MobileShowcase.tsx`:
   - Hapus seluruh hardcoded colors (`#080914`, `indigo-500`, `neutral-*`, `bg-black`) → pakai token semantik CSS dari F1 (`globals.css`).
   - Hapus `<Button>` mati di dalam mockup (ganti `<div>` + `aria-hidden="true"`), hapus `animate-float` & `hover:scale` tak tergate, pangkas subtext ≤ 20 kata, hapus klise `"Secepat Kilat"` / `"dalam 5 Detik"` / `"Kasir Kilat"`.
-- [ ] `src/components/features/landing/WorkflowSection.tsx`: hapus eyebrow & footer duplikat `"Terstruktur & Jelas"` di 4 kartu, ganti `.brutal-card-interactive` → tata letak langkah bernomor yang kontras (`text-primary/80`, lulus WCAG AA), ganti `"1 ketukan"` & `"menyapu"`.
-- [ ] `src/components/features/landing/SecuritySection.tsx`: hapus eyebrow meta-label, header rata kiri, ganti `.brutal-card-interactive` → `.brutal-card`, hilangkan pengulangan `"Terpisah per akun"` & jargon `"snapshot"`, hapus unused imports (`ShieldCheck`, `FileCheck2`).
-- [ ] `src/components/features/landing/ComparisonTable.tsx`: hapus angka detik kompetitor karangan (`15-30 Detik`, `> 30 Detik`) & klaim `"< 5 Detik"`, hapus eyebrow & badge `PWA`, perbaiki total lebar kolom `100%` + `min-w-170` agar scroll horizontal mulus di 360px, pangkas ke 5-6 baris pembeda faktual.
-- [ ] `src/components/features/landing/FaqAccordion.tsx`: hapus eyebrow ganda `"Tanya Jawab"`, hapus bug `not-last:border-b-0` yang memotong garis bawah 5 kartu pertama, ganti `5×/hari` → `5 kali/hari` & `"snapshot"` → `"riwayat saldo tabungan"`, hilangkan subtext klise AI.
-- [ ] `src/components/features/landing/LandingFooter.tsx`: hapus eyebrow `"Mulai Sekarang"`, klise `"Tidak ada lagi rasa cemas..."`, fake-profound kicker, 4 pill duplikat, dan badge `PWA`; samakan label tautan dengan `LandingNavbar` & CTA primer `"Mulai Gratis"`.
-- [ ] Total eyebrow seluruh Landing Page dijaga **≤ 3** (`ceil(10/3) = 4`), variasi header tidak semua rata tengah, dan `text-[10px]` informatif dinaikkan minimal `text-xs`.
-- [ ] Verifikasi F2: `typecheck`, `lint`, unit test, audit Tailwind v4.
+- [x] `src/components/features/landing/WorkflowSection.tsx`: hapus eyebrow & footer duplikat `"Terstruktur & Jelas"` di 4 kartu, ganti `.brutal-card-interactive` → tata letak langkah bernomor yang kontras (`text-primary/80`, lulus WCAG AA), ganti `"1 ketukan"` & `"menyapu"`.
+- [x] `src/components/features/landing/SecuritySection.tsx`: hapus eyebrow meta-label, header rata kiri, ganti `.brutal-card-interactive` → `.brutal-card`, hilangkan pengulangan `"Terpisah per akun"` & jargon `"snapshot"`, hapus unused imports (`ShieldCheck`, `FileCheck2`).
+- [x] `src/components/features/landing/ComparisonTable.tsx`: hapus angka detik kompetitor karangan (`15-30 Detik`, `> 30 Detik`) & klaim `"< 5 Detik"`, hapus eyebrow & badge `PWA`, perbaiki total lebar kolom `100%` + `min-w-170` agar scroll horizontal mulus di 360px, pangkas ke 5-6 baris pembeda faktual.
+- [x] `src/components/features/landing/FaqAccordion.tsx`: hapus eyebrow ganda `"Tanya Jawab"`, hapus bug `not-last:border-b-0` yang memotong garis bawah 5 kartu pertama, ganti `5×/hari` → `5 kali/hari` & `"snapshot"` → `"riwayat saldo tabungan"`, hilangkan subtext klise AI.
+- [x] `src/components/features/landing/LandingFooter.tsx`: hapus eyebrow `"Mulai Sekarang"`, klise `"Tidak ada lagi rasa cemas..."`, fake-profound kicker, 4 pill duplikat, dan badge `PWA`; samakan label tautan dengan `LandingNavbar` & CTA primer `"Mulai Gratis"`.
+- [x] Total eyebrow seluruh Landing Page dijaga **≤ 3** (`ceil(10/3) = 4`), variasi header tidak semua rata tengah, dan `text-[10px]` informatif dinaikkan minimal `text-xs`.
+- [x] Verifikasi F2: `typecheck`, `lint`, unit test, audit Tailwind v4.
 
 ---
 
@@ -272,4 +272,5 @@ flowchart TD
 | Fase | Pelaksana | Commit | Verifikasi |
 |---|---|---|---|
 | Audit & penyusunan plan | Lead + 3 scanner paralel read-only, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2027-01-02 | - | Read-only audit menyeluruh lintas Landing, Auth, Onboarding, Dashboard & seluruh sub-halaman (`dcb611a`) |
-| F1 Fondasi CSS, Kontras, Primitif & App Shell | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2027-01-02 | *(commit F1)* | typecheck, lint, unit tests & Tailwind v4 audit |
+| F1 Fondasi CSS, Kontras, Primitif & App Shell | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2027-01-02 | `a789e3f` | typecheck PASS, lint 0 error / 41 warning, unit 481 pass / 0 fail, Tailwind v4 0 temuan |
+| F2 Landing Page Anti-Slop & Bento Grid | Worker A, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2027-01-02 | *(commit F2)* | typecheck PASS, lint 0 error / 37 warning (-4), unit 481 pass / 0 fail, Tailwind v4 0 temuan |

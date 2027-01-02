@@ -1,90 +1,74 @@
 import * as React from "react";
-import {
-  Sparkles,
-  CalendarCheck,
-  Receipt,
-  Layers,
-  CheckCircle,
-} from "lucide-react";
+import { CalendarCheck, Receipt, Layers, CheckCircle2 } from "lucide-react";
+
+const STEPS = [
+  {
+    step: "01",
+    icon: CalendarCheck,
+    title: "Buka siklus sesuai tanggal gajian",
+    desc: "Buat siklus baru dari daftar pos rutin Anda. Cicilan yang sudah lunas otomatis tidak dialokasikan pada periode berikutnya.",
+  },
+  {
+    step: "02",
+    icon: Receipt,
+    title: "Catat pengeluaran harian",
+    desc: "Buka formulir Catat Pengeluaran di ponsel, ketik nominal, pilih pos belanja, lalu simpan. Tombol Batal tersedia 5 detik jika keliru.",
+  },
+  {
+    step: "03",
+    icon: Layers,
+    title: "Catat bonus, cicilan, dan analitik",
+    desc: "Masukkan pemasukan tambahan untuk menambah Uang Bebas, percepat pelunasan lewat Bayar Ekstra, dan pantau tren kas di Analitik.",
+  },
+  {
+    step: "04",
+    icon: CheckCircle2,
+    title: "Tutup buku dan evaluasi opsional",
+    desc: "Di akhir siklus, tutup buku untuk memindahkan sisa kas ke Tabungan Bebas. Siklus bisa dibuka kembali bila perlu koreksi, dan Evaluasi AI hanya jalan saat Anda minta.",
+  },
+] as const;
 
 export function WorkflowSection() {
-  const steps = [
-    {
-      step: "01",
-      icon: CalendarCheck,
-      title: "Buka Siklus Sesuai Hari Gajian",
-      desc: "Di awal siklus gajian, siapkan lembar anggaran dalam 1 ketukan dari template pos rutin. Cicilan yang sudah lunas tidak lagi dialokasikan.",
-    },
-    {
-      step: "02",
-      icon: Receipt,
-      title: "Catat Pengeluaran Harian",
-      desc: "Saat berbelanja di kasir, buka formulir kilat dari ponsel. Ketik nominal, pilih pos belanja, dan simpan. Tombol Batal muncul 5 detik jika keliru.",
-    },
-    {
-      step: "03",
-      icon: Layers,
-      title: "Catat Bonus, Ekstra & Analitik",
-      desc: "Masukkan bonus untuk langsung menambah Uang Bebas, percepat utang lewat Bayar Ekstra cicilan, dan pantau tren kas bulanan di Analitik.",
-    },
-    {
-      step: "04",
-      icon: Sparkles,
-      title: "Tutup Buku & Evaluasi Opsional",
-      desc: "Di akhir siklus, tutup buku untuk menyapu sisa surplus kas ke Tabungan Bebas (bisa dibuka kembali bila perlu koreksi), lalu kirim Evaluasi AI jika diinginkan.",
-    },
-  ];
-
   return (
-    <section id="cara-kerja" className="py-20 sm:py-28 bg-muted/20 border-t">
+    <section id="cara-kerja" className="border-t bg-muted/20 py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="text-center max-w-3xl mx-auto">
-          <span className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
-            Langkah Praktis
-          </span>
-          <h2 className="mt-3 text-2xl sm:text-4xl font-extrabold tracking-tight">
-            4 Langkah Mengatur Uang per Siklus
+        <div className="max-w-2xl">
+          <h2 className="text-2xl font-extrabold tracking-tight sm:text-4xl">
+            Empat Langkah Mengatur Uang per Siklus
           </h2>
-          <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Siklus teratur mengikuti tanggal gajian yang menjaga setiap rupiah dialokasikan jelas dari hari
-            pertama gajian hingga tutup buku.
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
+            Alur berulang mengikuti tanggal gajian agar posisi kebutuhan wajib, cicilan, dan sisa kas
+            selalu jelas hingga tutup buku.
           </p>
         </div>
 
-        {/* 4 Steps Grid */}
-        <div className="mt-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {steps.map((item, idx) => {
+        {/* 4 Kartu Langkah Statis Bernomor */}
+        <ol className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((item) => {
             const Icon = item.icon;
             return (
-              <div
-                key={idx}
-                className="brutal-card-interactive rounded-2xl bg-card p-6 flex flex-col justify-between relative"
+              <li
+                key={item.step}
+                className="brutal-card flex flex-col rounded-2xl bg-card p-6"
               >
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="text-2xl font-black tracking-tight text-muted-foreground/50">
-                      {item.step}
-                    </span>
-                    <div className="flex size-9 items-center justify-center rounded-lg border bg-muted">
-                      <Icon className="size-4 text-foreground" />
-                    </div>
+                <div className="mb-4 flex items-center justify-between">
+                  <span className="text-2xl font-black tracking-tight tabular-nums text-primary/80">
+                    {item.step}
+                  </span>
+                  <div className="flex size-9 items-center justify-center rounded-lg border bg-muted text-foreground">
+                    <Icon className="size-4" aria-hidden="true" />
                   </div>
-                  <h3 className="text-base font-bold text-foreground tracking-tight">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-                    {item.desc}
-                  </p>
                 </div>
-
-                <div className="mt-6 pt-4 border-t flex items-center gap-1.5 text-[11px] font-semibold text-success">
-                  <CheckCircle className="size-3.5" />
-                  <span>Terstruktur & Jelas</span>
-                </div>
-              </div>
+                <h3 className="text-base font-bold tracking-tight text-foreground">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                  {item.desc}
+                </p>
+              </li>
             );
           })}
-        </div>
+        </ol>
       </div>
     </section>
   );

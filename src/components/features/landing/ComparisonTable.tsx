@@ -1,6 +1,5 @@
 import * as React from "react";
 import { Check, X, AlertTriangle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 
 interface ComparisonRow {
   feature: string;
@@ -12,175 +11,158 @@ interface ComparisonRow {
   sheetOk: boolean | "warn";
 }
 
-export function ComparisonTable() {
-  const rows: ComparisonRow[] = [
-    {
-      feature: "Kecepatan Mencatat di Depan Kasir",
-      kenzo: "< 5 Detik (Papan angka langsung aktif)",
-      kenzoOk: true,
-      apps: "15-30 Detik (Banyak menu & loading)",
-      appsOk: "warn",
-      sheet: "> 30 Detik (Berat dibuka di ponsel)",
-      sheetOk: false,
-    },
-    {
-      feature: "Siklus Sesuai Tanggal Gajian",
-      kenzo: "Siklus gajian fleksibel, template pos & buka-tutup buku",
-      kenzoOk: true,
-      apps: "Terikat tanggal 1 atau semua tercampur",
-      appsOk: false,
-      sheet: "Harus copy-paste rumus manual",
-      sheetOk: "warn",
-    },
-    {
-      feature: "Pengelolaan Uang Tambahan / Bonus",
-      kenzo: "100% langsung menambah kuota Uang Bebas",
-      kenzoOk: true,
-      apps: "Tidak ada (harus hitung sendiri)",
-      appsOk: false,
-      sheet: "Rumus rumit dan mudah salah hitung",
-      sheetOk: false,
-    },
-    {
-      feature: "Hitung Mundur Cicilan & Bayar Ekstra",
-      kenzo: "Progres pasti & bisa dipercepat via Bayar Ekstra",
-      kenzoOk: true,
-      apps: "Tercatat sebagai tagihan berulang",
-      appsOk: false,
-      sheet: "Harus diperiksa manual satu per satu",
-      sheetOk: "warn",
-    },
-    {
-      feature: "Dana Darurat & Grafik Analitik",
-      kenzo: "Hitungan ketahanan hidup & grafik tren Analitik",
-      kenzoOk: true,
-      apps: "Hanya grafik persentase umum",
-      appsOk: "warn",
-      sheet: "Harus buat grafik sendiri",
-      sheetOk: false,
-    },
-    {
-      feature: "Privasi & Isolasi Data Akun",
-      kenzo: "Terpisah per akun, tanpa iklan dan pelacak",
-      kenzoOk: true,
-      apps: "Disimpan di server perusahaan aplikasi",
-      appsOk: false,
-      sheet: "Tersimpan di cloud penyedia dokumen",
-      sheetOk: "warn",
-    },
-    {
-      feature: "Ekspor Data & Cadangan Kapan Saja",
-      kenzo: "Unduh CSV (pos & transaksi) dan Cadangan JSON lengkap",
-      kenzoOk: true,
-      apps: "Sering dipagari biaya langganan",
-      appsOk: false,
-      sheet: "Bisa diunduh bebas",
-      sheetOk: true,
-    },
-    {
-      feature: "Bebas Iklan & Tawaran Pinjol",
-      kenzo: "100% Bersih tanpa iklan apa pun",
-      kenzoOk: true,
-      apps: "Kerap muncul banner dan tawaran pinjaman",
-      appsOk: false,
-      sheet: "Bersih",
-      sheetOk: true,
-    },
-    {
-      feature: "Evaluasi AI di Akhir Siklus",
-      kenzo: "Ringkasan Google Gemini opsional atas persetujuan Anda",
-      kenzoOk: true,
-      apps: "Perlu bayar fitur langganan mahal",
-      appsOk: false,
-      sheet: "Tidak ada",
-      sheetOk: false,
-    },
-  ];
+const ROWS: ComparisonRow[] = [
+  {
+    feature: "Input nominal langsung aktif",
+    kenzo: "Formulir dari bawah layar, papan angka langsung fokus",
+    kenzoOk: true,
+    apps: "Umumnya melewati beberapa menu dan kolom tambahan",
+    appsOk: "warn",
+    sheet: "Perlu membuka lembar kerja dan memilih sel manual",
+    sheetOk: false,
+  },
+  {
+    feature: "Siklus sesuai tanggal gajian",
+    kenzo: "Tanggal 1-31 fleksibel, tutup buku, dan buka kembali",
+    kenzoOk: true,
+    apps: "Umumnya terikat kalender tanggal 1 tiap bulan",
+    appsOk: false,
+    sheet: "Perlu menyalin sheet dan rumus tiap awal siklus",
+    sheetOk: "warn",
+  },
+  {
+    feature: "Pemasukan tambahan & cicilan",
+    kenzo: "Bonus langsung ke Uang Bebas; cicilan punya Bayar Ekstra",
+    kenzoOk: true,
+    apps: "Pemasukan sering tercampur; cicilan seperti tagihan rutin",
+    appsOk: false,
+    sheet: "Perlu membuat rumus terpisah dan rawan salah edit",
+    sheetOk: "warn",
+  },
+  {
+    feature: "Antrean offline di HP",
+    kenzo: "Pengeluaran tersimpan di perangkat dan sinkron saat online",
+    kenzoOk: true,
+    apps: "Bergantung pada koneksi server di sebagian aplikasi",
+    appsOk: "warn",
+    sheet: "Perlu pengaturan akses offline per dokumen",
+    sheetOk: "warn",
+  },
+  {
+    feature: "Tanpa iklan dan tawaran kredit",
+    kenzo: "Layar bersih tanpa iklan atau promosi pinjaman",
+    kenzoOk: true,
+    apps: "Sebagian versi gratis menampilkan iklan atau promo",
+    appsOk: false,
+    sheet: "Bebas iklan",
+    sheetOk: true,
+  },
+  {
+    feature: "Ekspor CSV & cadangan JSON",
+    kenzo: "Unduh CSV transaksi dan cadangan JSON lengkap kapan saja",
+    kenzoOk: true,
+    apps: "Sering dibatasi di paket berbayar",
+    appsOk: false,
+    sheet: "Dapat diunduh bebas",
+    sheetOk: true,
+  },
+];
 
-  function renderStatusIcon(status: boolean | "warn") {
-    if (status === true) {
-      return (
-        <div className="flex size-5 shrink-0 aspect-square items-center justify-center rounded-full p-px bg-success/15 text-success">
-          <Check className="size-3 shrink-0" strokeWidth={2.5} />
-        </div>
-      );
-    }
-    if (status === "warn") {
-      return (
-        <div className="flex size-5 shrink-0 aspect-square items-center justify-center rounded-full p-px bg-warning/15 text-warning">
-          <AlertTriangle className="size-3 shrink-0" strokeWidth={2.5} />
-        </div>
-      );
-    }
+function renderStatusIcon(status: boolean | "warn") {
+  if (status === true) {
     return (
-      <div className="flex size-5 shrink-0 aspect-square items-center justify-center rounded-full p-px bg-destructive/15 text-destructive">
-        <X className="size-3 shrink-0" strokeWidth={2.5} />
+      <div
+        aria-hidden="true"
+        className="flex size-5 shrink-0 aspect-square items-center justify-center rounded-full bg-success/15 p-px text-success"
+      >
+        <Check className="size-3 shrink-0" strokeWidth={2.5} />
       </div>
     );
   }
-
+  if (status === "warn") {
+    return (
+      <div
+        aria-hidden="true"
+        className="flex size-5 shrink-0 aspect-square items-center justify-center rounded-full bg-warning/15 p-px text-warning"
+      >
+        <AlertTriangle className="size-3 shrink-0" strokeWidth={2.5} />
+      </div>
+    );
+  }
   return (
-    <section id="perbandingan" className="py-20 sm:py-28 bg-muted/20 border-t">
+    <div
+      aria-hidden="true"
+      className="flex size-5 shrink-0 aspect-square items-center justify-center rounded-full bg-destructive/15 p-px text-destructive"
+    >
+      <X className="size-3 shrink-0" strokeWidth={2.5} />
+    </div>
+  );
+}
+
+export function ComparisonTable() {
+  return (
+    <section id="perbandingan" className="border-t bg-muted/20 py-20 sm:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="text-center max-w-3xl mx-auto">
-          <Badge variant="outline" className="text-xs uppercase tracking-widest font-semibold">
-            Perbandingan Jujur
-          </Badge>
-          <h2 className="mt-3 text-2xl sm:text-4xl font-extrabold tracking-tight">
-            Kenapa Memilih Kenzo Treasury?
+        <div className="mx-auto max-w-2xl text-center">
+          <h2 className="text-2xl font-extrabold tracking-tight sm:text-4xl">
+            Perbandingan Mekanisme Pencatatan
           </h2>
-          <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Bandingkan kepraktisan Kenzo Treasury dengan aplikasi pencatat keuangan umum atau lembar
-            spreadsheet manual.
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
+            Ringkasan perbedaan alur kerja Kenzo Treasury dibanding aplikasi pencatat keuangan umum
+            dan spreadsheet manual.
           </p>
         </div>
 
-        {/* Comparison Table with deliberate horizontal scroll on mobile */}
-        <div className="brutal-surface mt-14 overflow-x-auto rounded-2xl bg-card">
-          <table className="w-full text-left text-xs sm:text-sm border-collapse">
+        {/* Tabel dengan scroll horizontal lokal terkalibrasi (min-w-170, total kolom 100%) */}
+        <div className="brutal-surface mt-12 overflow-x-auto rounded-2xl bg-card">
+          <table className="min-w-170 w-full border-collapse text-left text-xs sm:text-sm">
             <thead>
               <tr className="border-b bg-muted/50">
-                <th className="py-4 px-4 sm:px-6 font-bold text-foreground w-1/3">
-                  Fitur & Logika Finansial
+                <th scope="col" className="w-[28%] px-4 py-4 font-bold text-foreground sm:px-6">
+                  Mekanisme
                 </th>
-                <th className="py-4 px-4 sm:px-6 font-extrabold text-foreground bg-primary/5 border-x border-primary/20 w-1/4">
-                  <div className="flex items-center gap-1.5">
-                    <span>Kenzo Treasury</span>
-                    <Badge variant="default" className="text-[10px] py-0 px-1.5 font-bold">
-                      PWA
-                    </Badge>
-                  </div>
+                <th
+                  scope="col"
+                  className="w-[24%] border-x border-primary/20 bg-primary/5 px-4 py-4 font-extrabold text-foreground sm:px-6"
+                >
+                  Kenzo Treasury
                 </th>
-                <th className="py-4 px-4 sm:px-6 font-medium text-muted-foreground w-1/4">
-                  Aplikasi Finansial Umum
+                <th
+                  scope="col"
+                  className="w-[24%] px-4 py-4 font-medium text-muted-foreground sm:px-6"
+                >
+                  Aplikasi Keuangan Umum
                 </th>
-                <th className="py-4 px-4 sm:px-6 font-medium text-muted-foreground w-1/4">
-                  Excel / Notion Sheet
+                <th
+                  scope="col"
+                  className="w-[24%] px-4 py-4 font-medium text-muted-foreground sm:px-6"
+                >
+                  Spreadsheet Manual
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {rows.map((r, idx) => (
-                <tr key={idx} className="hover:bg-muted/20 transition-colors">
-                  <td className="py-3.5 px-4 sm:px-6 font-medium text-foreground">
-                    {r.feature}
-                  </td>
-                  <td className="py-3.5 px-4 sm:px-6 font-semibold bg-primary/5 border-x border-primary/20">
-                    <div className="flex items-center gap-2">
-                      {renderStatusIcon(r.kenzoOk)}
-                      <span className="text-foreground">{r.kenzo}</span>
+              {ROWS.map((row) => (
+                <tr key={row.feature} className="transition-colors hover:bg-muted/20">
+                  <th scope="row" className="px-4 py-3.5 font-medium text-foreground sm:px-6">
+                    {row.feature}
+                  </th>
+                  <td className="border-x border-primary/20 bg-primary/5 px-4 py-3.5 font-semibold sm:px-6">
+                    <div className="flex items-start gap-2">
+                      {renderStatusIcon(row.kenzoOk)}
+                      <span className="text-foreground">{row.kenzo}</span>
                     </div>
                   </td>
-                  <td className="py-3.5 px-4 sm:px-6 text-muted-foreground">
-                    <div className="flex items-center gap-2">
-                      {renderStatusIcon(r.appsOk)}
-                      <span>{r.apps}</span>
+                  <td className="px-4 py-3.5 text-muted-foreground sm:px-6">
+                    <div className="flex items-start gap-2">
+                      {renderStatusIcon(row.appsOk)}
+                      <span>{row.apps}</span>
                     </div>
                   </td>
-                  <td className="py-3.5 px-4 sm:px-6 text-muted-foreground">
-                    <div className="flex items-center gap-2">
-                      {renderStatusIcon(r.sheetOk)}
-                      <span>{r.sheet}</span>
+                  <td className="px-4 py-3.5 text-muted-foreground sm:px-6">
+                    <div className="flex items-start gap-2">
+                      {renderStatusIcon(row.sheetOk)}
+                      <span>{row.sheet}</span>
                     </div>
                   </td>
                 </tr>
