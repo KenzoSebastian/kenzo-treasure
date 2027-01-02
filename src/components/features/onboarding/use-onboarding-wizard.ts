@@ -249,14 +249,14 @@ export function useOnboardingWizard({
     setErrorMsg(null);
     startSkipTransition(async () => {
       const res = await runWithActionToast({
-        loading: "Melewati setup…",
+        loading: "Melewati penyiapan awal…",
         run: () => skipOnboarding(),
         success: () => ({
           type: "info",
-          title:
-            "Setup awal dilewati. Anda dapat mengaturnya kapan saja di Settings.",
+          title: "Penyiapan awal dilewati",
+          description: "Anda dapat mengaturnya kapan saja di Pengaturan.",
         }),
-        failure: "Setup belum dilewati",
+        failure: "Penyiapan awal belum dilewati",
       });
       if (!res.success) {
         setErrorMsg(res.error);
@@ -317,7 +317,7 @@ export function useOnboardingWizard({
 
     startTransition(async () => {
       const res = await runWithActionToast({
-        loading: "Menyimpan konfigurasi…",
+        loading: "Menyimpan penyiapan awal…",
         run: () =>
           completeOnboarding({
             defaultBaseSalary: baseSalary,
@@ -339,10 +339,10 @@ export function useOnboardingWizard({
           }),
         success: () => ({
           type: "success",
-          title: "Konfigurasi keuangan berhasil disimpan!",
+          title: "Penyiapan awal berhasil disimpan",
           description: "Siklus bulan pertama Anda siap digunakan.",
         }),
-        failure: "Konfigurasi belum tersimpan",
+        failure: "Penyiapan awal belum tersimpan",
       });
 
       if (!res.success) {

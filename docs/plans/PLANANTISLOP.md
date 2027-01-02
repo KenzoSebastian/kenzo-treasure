@@ -167,20 +167,20 @@ flowchart TD
 ### [ ] Fase 3 — Auth & Onboarding Polish
 > Delegasi: worker
 
-- [ ] Buat `src/app/(auth)/layout.tsx` (metadata `<title>` spesifik rute) atau set metadata bersih; bungkus form `/login` & `/register` dengan landmark `<main>`.
-- [ ] Perbarui `src/app/(auth)/login/page.tsx`, `src/app/(auth)/register/page.tsx`, dan `src/components/features/auth/PasswordInput.tsx`:
+- [x] Buat `src/app/(auth)/layout.tsx` (metadata `<title>` spesifik rute) atau set metadata bersih; bungkus form `/login` & `/register` dengan landmark `<main>`.
+- [x] Perbarui `src/app/(auth)/login/page.tsx`, `src/app/(auth)/register/page.tsx`, dan `src/components/features/auth/PasswordInput.tsx`:
   - Jadikan pill brand `Kenzo Treasury` sebagai `<Link href="/">` agar navigasi tidak buntu.
   - Seragamkan pronomina **`Anda`** (ganti `bulananmu`), seragamkan **`Kata Sandi`** (ganti label `Password`), hilangkan jargon `cashflow` dan tanda seru `!` pada toast status rutin.
   - Ganti `transition-all` → `transition-colors`, pastikan tombol submit `min-h-11`.
   - **Wajib pertahankan `autoComplete="off"`** sesuai keputusan Kenzo `2026-12-01`.
-- [ ] Perbarui `src/app/onboarding/page.tsx` & `src/app/onboarding/error.tsx`:
+- [x] Perbarui `src/app/onboarding/page.tsx` & `src/app/onboarding/error.tsx`:
   - Hapus em-dash (`—`) pada `<title>` (`"Penyiapan Awal Keuangan - Kenzo Treasury"`).
   - Pass props `title="Kendala Memuat Penyiapan Awal"` & `description` kontekstual ke `DashboardErrorBoundary` di `onboarding/error.tsx`.
-- [ ] Perbarui `src/components/features/onboarding/{OnboardingWizard,OnboardingStepSalary,OnboardingStepTemplates,OnboardingStepLiabilities,use-onboarding-wizard}.*`:
+- [x] Perbarui `src/components/features/onboarding/{OnboardingWizard,OnboardingStepSalary,OnboardingStepTemplates,OnboardingStepLiabilities,use-onboarding-wizard}.*`:
   - Perbaiki typo `"Pondasi"` → `"Fondasi"`, ganti `"Settings"` → `"Pengaturan"`, `"setup"` → `"penyiapan awal"`, hilangkan penomoran 3× bertumpuk (`Langkah N:` di H2 step).
   - Perbaiki overflow 360px: top bar `flex-col sm:flex-row`, step tabs ringkas di `< sm` dengan `disabled={item.num >= step}` & `aria-current={isCurrent ? "step" : undefined}`, singkat CTA Step 3 menjadi `"Simpan & Mulai"` (1 ikon) + footer `flex-col-reverse sm:flex-row`, bar alokasi pakai `flex-wrap gap-1`.
   - Kaitkan seluruh `<Label htmlFor>` + `id` (atau `aria-label` jelas pada baris template dinamis Step 2), ganti `transition-all` (3 lokasi) ke properti eksplisit, dan naikkan tap target chip/toggle.
-- [ ] Verifikasi F3: `typecheck`, `lint`, unit test (`recalculate-percent-templates.test.ts` + full unit), audit Tailwind v4.
+- [x] Verifikasi F3: `typecheck`, `lint`, unit test (`recalculate-percent-templates.test.ts` + full unit), audit Tailwind v4.
 
 ---
 
@@ -273,4 +273,5 @@ flowchart TD
 |---|---|---|---|
 | Audit & penyusunan plan | Lead + 3 scanner paralel read-only, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2027-01-02 | - | Read-only audit menyeluruh lintas Landing, Auth, Onboarding, Dashboard & seluruh sub-halaman (`dcb611a`) |
 | F1 Fondasi CSS, Kontras, Primitif & App Shell | Lead, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2027-01-02 | `a789e3f` | typecheck PASS, lint 0 error / 41 warning, unit 481 pass / 0 fail, Tailwind v4 0 temuan |
-| F2 Landing Page Anti-Slop & Bento Grid | Worker A, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2027-01-02 | *(commit F2)* | typecheck PASS, lint 0 error / 37 warning (-4), unit 481 pass / 0 fail, Tailwind v4 0 temuan |
+| F2 Landing Page Anti-Slop & Bento Grid | Worker A, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2027-01-02 | `efdfa55` | typecheck PASS, lint 0 error / 37 warning (-4), unit 481 pass / 0 fail, Tailwind v4 0 temuan |
+| F3 Auth & Onboarding Polish | Worker B, Antigravity Gemini Neon (`antigravity/gemini-4-neon`, `xhigh`), 2027-01-02 | *(commit F3)* | typecheck PASS, lint 0 error / 37 warning, F3 tests PASS, Tailwind v4 0 temuan (1 assertion legacy `frontend-phases-f7-f18.test.tsx` diselaraskan di F5) |

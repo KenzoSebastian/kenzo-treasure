@@ -55,11 +55,11 @@ export function OnboardingStepSalary({
     <div className="space-y-5">
       <div className="space-y-1">
         <h2 className="text-base font-bold text-foreground">
-          Langkah 1: Gaji Pokok & Target Dana Darurat
+          Gaji Pokok & Target Dana Darurat
         </h2>
         <p className="text-xs text-muted-foreground">
           Masukkan pemasukan bulanan utama, tanggal gajian, dan target dana
-          darurat ideal Anda. Anda dapat mengubahnya kapan saja di menu Settings.
+          darurat ideal Anda. Anda dapat mengubahnya kapan saja di Pengaturan.
         </p>
       </div>
 
@@ -69,7 +69,7 @@ export function OnboardingStepSalary({
             htmlFor="onboard-salary"
             className="text-xs font-semibold flex items-center gap-1.5"
           >
-            <Wallet className="size-3.5 text-primary" />
+            <Wallet className="size-3.5 text-primary" aria-hidden="true" />
             <span>Gaji Pokok Bulanan (Rp)</span>
           </Label>
           <Input
@@ -86,14 +86,14 @@ export function OnboardingStepSalary({
             }}
             className="h-11 rounded-xl text-base font-bold tabular-nums"
           />
-          <div className="flex flex-wrap gap-1.5 pt-0.5">
+          <div className="flex flex-wrap gap-2 pt-1">
             {[3_000_000, 5_000_000, 8_000_000, 12_000_000].map(
               (preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => applyBaseSalary(preset)}
-                  className="rounded-lg border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:text-foreground tabular-nums cursor-pointer"
+                  className="min-h-8 pointer-coarse:min-h-10 rounded-lg border border-border/70 bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums cursor-pointer"
                 >
                   {formatRupiah(preset)}
                 </button>
@@ -117,7 +117,7 @@ export function OnboardingStepSalary({
             htmlFor="onboard-emergency"
             className="text-xs font-semibold flex items-center gap-1.5"
           >
-            <ShieldCheck className="size-3.5 text-success" />
+            <ShieldCheck className="size-3.5 text-success" aria-hidden="true" />
             <span>Target Dana Darurat Ideal (Rp)</span>
           </Label>
           <Input
@@ -137,7 +137,7 @@ export function OnboardingStepSalary({
             className="h-11 rounded-xl text-base font-bold tabular-nums"
           />
           {baseSalary > 0 && (
-            <div className="flex flex-wrap gap-1.5 pt-0.5">
+            <div className="flex flex-wrap gap-2 pt-1">
               {[
                 { label: "3x Gaji", val: baseSalary * 3 },
                 { label: "6x Gaji", val: baseSalary * 6 },
@@ -146,7 +146,7 @@ export function OnboardingStepSalary({
                   key={opt.label}
                   type="button"
                   onClick={() => setEmergencyRaw(String(opt.val))}
-                  className="rounded-lg border border-success/30 bg-success/10 px-2 py-0.5 text-[11px] font-medium text-success tabular-nums cursor-pointer"
+                  className="min-h-8 pointer-coarse:min-h-10 rounded-lg border border-success/30 bg-success/10 px-2.5 py-1 text-xs font-medium text-success transition-colors duration-150 hover:bg-success/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tabular-nums cursor-pointer"
                 >
                   {opt.label} ({formatRupiah(opt.val)})
                 </button>
@@ -156,14 +156,14 @@ export function OnboardingStepSalary({
         </div>
       </div>
 
-      {/* Simpanan Awal (Opening Balance — Opsional) */}
+      {/* Simpanan Awal (Opening Balance - Opsional) */}
       <div className="rounded-xl border border-border/70 bg-muted/20 p-4 space-y-3">
         <div>
           <h3 className="text-xs font-bold text-foreground">
             Simpanan Awal Anda (Opsional)
           </h3>
-          <p className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">
-            Sudah punya tabungan sebelumnya? Masukkan di sini agar langsung tercatat di Brankas & grafik kekayaan, tanpa terhitung sebagai pemasukan bulan ini.
+          <p className="text-xs text-muted-foreground leading-relaxed mt-0.5">
+            Jika sudah punya tabungan sebelumnya, masukkan di sini agar langsung tercatat di Brankas dan grafik kekayaan tanpa terhitung sebagai pemasukan bulan ini.
           </p>
         </div>
 
@@ -173,7 +173,7 @@ export function OnboardingStepSalary({
               htmlFor="onboard-initial-free-savings"
               className="text-xs font-semibold flex items-center gap-1.5"
             >
-              <Wallet className="size-3.5 text-primary" />
+              <Wallet className="size-3.5 text-primary" aria-hidden="true" />
               <span>Tabungan Bebas Saat Ini (Rp)</span>
             </Label>
             <Input
@@ -199,7 +199,7 @@ export function OnboardingStepSalary({
               htmlFor="onboard-initial-emergency-fund"
               className="text-xs font-semibold flex items-center gap-1.5"
             >
-              <ShieldCheck className="size-3.5 text-warning" />
+              <ShieldCheck className="size-3.5 text-warning" aria-hidden="true" />
               <span>Dana Darurat Saat Ini (Rp)</span>
             </Label>
             <Input

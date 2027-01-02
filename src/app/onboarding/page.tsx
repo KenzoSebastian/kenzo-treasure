@@ -19,9 +19,9 @@ import { OnboardingWizard } from "@/components/features/onboarding";
 import { AuthSync } from "@/components/layout/AuthSync";
 
 export const metadata: Metadata = {
-  title: "Penyiapan Awal Keuangan — Kenzo Treasury",
+  title: "Penyiapan Awal Keuangan | Kenzo Treasury",
   description:
-    "Atur gaji pokok, target dana darurat, dan template pos anggaran rutin Anda.",
+    "Atur gaji pokok, target dana darurat, dan pos anggaran rutin Anda.",
 };
 
 export default async function OnboardingPage() {
@@ -40,7 +40,7 @@ export default async function OnboardingPage() {
   }
 
   return (
-    <main className="min-h-dvh bg-background text-foreground">
+    <main className="min-h-dvh w-full max-w-full overflow-x-clip bg-background text-foreground">
       {/* Logout di tab lain ikut memindahkan wizard ke /login (audit No 60, temuan review). */}
       <AuthSync />
       <OnboardingWizard

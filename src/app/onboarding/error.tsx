@@ -18,5 +18,12 @@ export default function OnboardingError({
     console.error("Onboarding error boundary triggered:", error);
   }, [error]);
 
-  return <DashboardErrorBoundary error={error} reset={reset} />;
+  return (
+    <DashboardErrorBoundary
+      error={error}
+      reset={reset}
+      title="Kendala Memuat Penyiapan Awal"
+      description="Data penyiapan awal belum berhasil dimuat. Coba muat ulang halaman."
+    />
+  );
 }

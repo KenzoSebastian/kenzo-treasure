@@ -7,7 +7,7 @@
  */
 
 import { Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, touchHitAreaClassName } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppCategoryIcon } from "@/components/common/AppCategoryIcon";
 import { IconPicker } from "@/components/common/IconPicker";
@@ -55,7 +55,7 @@ export function OnboardingStepTemplates({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-foreground">
-            Langkah 2: Template Pos Anggaran Rutin
+            Pos Anggaran Rutin
           </h2>
           <p className="text-xs text-muted-foreground">
             Atur daftar pos pengeluaran bulanan dan target alokasinya.
@@ -65,7 +65,7 @@ export function OnboardingStepTemplates({
 
       {/* Live Allocation Bar */}
       <div className="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-2 tabular-nums">
-        <div className="flex items-center justify-between text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
           <span className="text-muted-foreground">
             Alokasi Pos Rutin:{" "}
             <strong className="text-foreground">
@@ -87,7 +87,7 @@ export function OnboardingStepTemplates({
         <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
           <div
             className={cn(
-              "h-full rounded-full transition-all duration-300",
+              "h-full rounded-full transition-[width] duration-200 motion-reduce:transition-none",
               remainingUnallocated < 0
                 ? "bg-destructive"
                 : "bg-success"
@@ -100,8 +100,9 @@ export function OnboardingStepTemplates({
       {/* Daftar Baris Pos Anggaran Tambahan User */}
       {templates.length > 0 && (
         <div className="space-y-3">
-          {templates.map((tpl) => {
+          {templates.map((tpl, index) => {
             const isPickingIcon = activeIconRowId === tpl.id;
+            const rowLabel = tpl.name.trim() || `Pos anggaran ${index + 1}`;
             return (
               <div
                 key={tpl.id}
@@ -114,9 +115,12 @@ export function OnboardingStepTemplates({
                     onClick={() =>
                       setActiveIconRowId(isPickingIcon ? null : tpl.id)
                     }
-                    className="flex size-9 items-center justify-center shrink-0 rounded-xl border border-border/70 bg-muted/30 hover:bg-muted transition-colors cursor-pointer"
-                    title="Klik untuk memilih ikon"
-                    aria-label="Pilih ikon pos anggaran"
+                    className={cn(
+                      "relative flex size-9 items-center justify-center shrink-0 rounded-xl border border-border/70 bg-muted/30 hover:bg-muted transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+                      touchHitAreaClassName
+                    )}
+                    title="Pilih ikon pos anggaran"
+                    aria-label={`Pilih ikon untuk ${rowLabel}`}
                   >
                     <AppCategoryIcon
                       iconKey={tpl.icon}
@@ -127,7 +131,9 @@ export function OnboardingStepTemplates({
 
                   <div className="flex-1 min-w-0">
                     <Input
+                      id={`onboard-tpl-name-${tpl.id}`}
                       type="text"
+                      aria-label={`Nama pos anggaran ${index + 1}`}
                       placeholder="Nama pos anggaran (misal: Kebutuhan Pokok)"
                       value={tpl.name}
                       onChange={(e) =>
@@ -145,9 +151,9 @@ export function OnboardingStepTemplates({
                     size="icon"
                     onClick={() => handleRemoveTemplateRow(tpl.id)}
                     className="size-9 rounded-lg text-muted-foreground hover:text-destructive shrink-0 cursor-pointer"
-                    aria-label="Hapus baris pos"
+                    aria-label={`Hapus ${rowLabel}`}
                   >
-                    <Trash2 className="size-4" />
+                    <Trash2 className="size-4" aria-hidden="true" />
                   </Button>
                 </div>
 
@@ -163,28 +169,30 @@ export function OnboardingStepTemplates({
                         })
                       }
                       role="radiogroup"
-                      ariaLabel={`Kelompok pos ${tpl.name || "baru"}`}
+                      ariaLabel={`Kelompok pos ${rowLabel}`}
                       size="sm"
                       className="w-full sm:w-auto"
                     />
                   </div>
 
                   <div className="w-full sm:w-auto shrink-0 flex items-center">
-                    <div className="flex h-9 w-full sm:w-64 shrink-0 items-center rounded-xl border border-input bg-transparent dark:bg-input/30 overflow-hidden focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40 transition-all shadow-2xs">
+                    <div className="flex h-10 pointer-coarse:h-12 w-full sm:w-64 shrink-0 items-center rounded-xl border border-input bg-transparent dark:bg-input/30 overflow-hidden focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40 transition-[border-color,box-shadow] duration-150 shadow-2xs">
                         {/* Toggle Mode: Rp vs % Gaji dengan Animasi Transisi Sliding Pill */}
                         <div className="relative inline-flex h-full items-center bg-muted/40 p-1 border-r border-border/60 shrink-0 select-none">
                           {/* Sliding Indicator Pill */}
                           <span
                             aria-hidden="true"
                             className={cn(
-                              "pointer-events-none absolute top-1 bottom-1 left-1 w-7 rounded-md bg-background shadow-2xs transition-transform duration-200 ease-out",
+                              "pointer-events-none absolute top-1 bottom-1 left-1 w-8 pointer-coarse:w-10 rounded-md bg-background shadow-2xs transition-transform duration-200 ease-out motion-reduce:transition-none",
                               tpl.targetMode === "percent"
-                                ? "translate-x-7"
+                                ? "translate-x-full"
                                 : "translate-x-0"
                             )}
                           />
                           <button
                             type="button"
+                            aria-pressed={tpl.targetMode !== "percent"}
+                            aria-label={`Target dalam Rupiah untuk ${rowLabel}`}
                             onClick={() =>
                               handleUpdateTemplateRow(tpl.id, {
                                 targetMode: "rp",
@@ -192,7 +200,7 @@ export function OnboardingStepTemplates({
                             }
                             title="Input nominal langsung dalam Rupiah"
                             className={cn(
-                              "relative z-10 size-7 inline-flex items-center justify-center rounded-md text-[11px] font-bold transition-colors duration-200 cursor-pointer",
+                              "relative z-10 h-full w-8 pointer-coarse:w-10 inline-flex items-center justify-center rounded-md text-xs font-bold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
                               tpl.targetMode !== "percent"
                                 ? "text-foreground"
                                 : "text-muted-foreground hover:text-foreground"
@@ -203,6 +211,8 @@ export function OnboardingStepTemplates({
                           <button
                             type="button"
                             disabled={baseSalary <= 0}
+                            aria-pressed={tpl.targetMode === "percent"}
+                            aria-label={`Target dalam persen gaji untuk ${rowLabel}`}
                             onClick={() => {
                               const currentPct =
                                 baseSalary > 0
@@ -221,11 +231,11 @@ export function OnboardingStepTemplates({
                             }}
                             title={
                               baseSalary <= 0
-                                ? "Isi gaji pokok di Langkah 1 untuk memilih target persentase"
+                                ? "Isi gaji pokok terlebih dahulu untuk memilih target persentase"
                                 : "Target sebagai persentase dari gaji pokok"
                             }
                             className={cn(
-                              "relative z-10 size-7 inline-flex items-center justify-center rounded-md text-[11px] font-bold transition-colors duration-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                              "relative z-10 h-full w-8 pointer-coarse:w-10 inline-flex items-center justify-center rounded-md text-xs font-bold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
                               tpl.targetMode === "percent"
                                 ? "text-foreground"
                                 : "text-muted-foreground hover:text-foreground"
@@ -261,6 +271,7 @@ export function OnboardingStepTemplates({
                                   <input
                                     type="text"
                                     inputMode="numeric"
+                                    aria-label={`Persentase target gaji untuk ${rowLabel}`}
                                     placeholder="0"
                                     value={percentStr}
                                     // Lebar dalam `em` (rumus px lama ÷ 12 px) agar ikut membesar
@@ -298,15 +309,15 @@ export function OnboardingStepTemplates({
                                         targetBudget: budget,
                                       });
                                     }}
-                                    className="h-full bg-transparent text-xs max-md:text-base font-semibold tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none text-left p-0 m-0"
+                                    className="h-full bg-transparent text-xs max-md:text-base pointer-coarse:text-base font-semibold tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none text-left p-0 m-0"
                                   />
-                                  <span className="text-xs max-md:text-base font-bold text-muted-foreground select-none pl-0.5">
+                                  <span className="text-xs max-md:text-base pointer-coarse:text-base font-bold text-muted-foreground select-none pl-0.5">
                                     %
                                   </span>
                                 </div>
                                 {baseSalary > 0 &&
                                   tpl.targetBudget > 0 && (
-                                    <span className="ml-auto text-[11px] text-muted-foreground truncate select-none tabular-nums pl-1.5 font-medium">
+                                    <span className="ml-auto text-xs text-muted-foreground truncate select-none tabular-nums pl-1.5 font-medium">
                                       = {formatRupiah(tpl.targetBudget)}
                                     </span>
                                   )}
@@ -318,6 +329,7 @@ export function OnboardingStepTemplates({
                             <input
                               type="text"
                               inputMode="numeric"
+                              aria-label={`Target anggaran Rupiah untuk ${rowLabel}`}
                               placeholder="0"
                               value={
                                 tpl.targetBudget > 0
@@ -344,10 +356,10 @@ export function OnboardingStepTemplates({
                                   targetPercent: pct,
                                 });
                               }}
-                              className="h-full flex-1 min-w-0 bg-transparent text-xs max-md:text-base font-semibold tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none text-left"
+                              className="h-full flex-1 min-w-0 bg-transparent text-xs max-md:text-base pointer-coarse:text-base font-semibold tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none text-left"
                             />
                             {baseSalary > 0 && tpl.targetBudget > 0 && (
-                              <span className="ml-auto text-[11px] text-muted-foreground shrink-0 select-none tabular-nums pl-1.5 font-medium">
+                              <span className="ml-auto text-xs text-muted-foreground shrink-0 select-none tabular-nums pl-1.5 font-medium">
                                 ≈{" "}
                                 {(
                                   (tpl.targetBudget / baseSalary) *
@@ -390,9 +402,9 @@ export function OnboardingStepTemplates({
         type="button"
         variant="outline"
         onClick={handleAddTemplateRow}
-        className="w-full h-10 rounded-xl gap-2 text-xs font-semibold border-dashed border-border/80 bg-background/50 hover:bg-muted/50 hover:border-foreground/30 transition-all text-foreground justify-center shadow-2xs cursor-pointer"
+        className="w-full h-10 rounded-xl gap-2 text-xs font-semibold justify-center"
       >
-        <Plus className="size-4 text-primary" />
+        <Plus className="size-4 text-primary" aria-hidden="true" />
         <span>Tambah Baris Pos Anggaran</span>
       </Button>
     </div>

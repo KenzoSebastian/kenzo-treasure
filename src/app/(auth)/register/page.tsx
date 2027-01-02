@@ -9,6 +9,8 @@ import { registerFormSchema } from "@/schemas/auth.schema";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { AuthBackground } from "@/components/features/auth/AuthBackground";
 import { PasswordInput } from "@/components/features/auth/PasswordInput";
+import { touchHitAreaClassName } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -73,8 +75,8 @@ export default function RegisterPage() {
           })),
         success: () => ({
           type: "success",
-          title:
-            "Akun berhasil didaftarkan! Silakan masuk menggunakan akun baru Anda.",
+          title: "Akun berhasil didaftarkan",
+          description: "Silakan masuk menggunakan akun baru Anda.",
         }),
         failure: (failed) => ({
           type: "error",
@@ -102,21 +104,27 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden p-4">
+    <main className="relative flex min-h-dvh w-full max-w-full items-center justify-center overflow-x-clip p-4">
       <AuthBackground />
       <div className="absolute top-4 right-4 z-10">
         <ThemeToggle className="brutal-btn size-9 rounded-full bg-card" />
       </div>
       <div className="brutal-card relative z-10 w-full max-w-sm rounded-2xl bg-card p-6 sm:p-7">
         <div className="mb-6 text-center">
-          <div className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold tracking-wide text-primary">
+          <Link
+            href="/"
+            className={cn(
+              "relative inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold tracking-wide text-primary transition-colors duration-150 hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card",
+              touchHitAreaClassName
+            )}
+          >
             Kenzo Treasury
-          </div>
+          </Link>
           <h1 className="mt-3 text-2xl font-bold tracking-tight">
             Daftar Akun Baru
           </h1>
           <p className="mt-1 text-xs text-muted-foreground">
-            Mulai kelola finansial mandiri bulananmu.
+            Atur pos anggaran dan tabungan per siklus gajian Anda.
           </p>
         </div>
 
@@ -141,10 +149,11 @@ export default function RegisterPage() {
               autoCorrect="off"
               spellCheck={false}
               disabled={isPending}
-              placeholder="Nama Lengkap Anda"
+              aria-invalid={Boolean(errors.fullName) || undefined}
+              placeholder="Nama lengkap Anda"
               value={formData.fullName}
               onChange={(e) => handleInputChange("fullName", e.target.value)}
-              className={`w-full rounded-xl bg-background px-3 py-2 text-base md:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 transition-all ${
+              className={`w-full rounded-xl bg-background px-3 py-2 text-base md:text-sm pointer-coarse:text-base text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 transition-colors duration-150 ${
                 errors.fullName
                   ? "border-2 border-destructive focus:ring-2 focus:ring-destructive/30"
                   : "brutal-input"
@@ -170,10 +179,11 @@ export default function RegisterPage() {
               autoCapitalize="none"
               spellCheck={false}
               disabled={isPending}
+              aria-invalid={Boolean(errors.email) || undefined}
               placeholder="nama@email.com"
               value={formData.email}
               onChange={(e) => handleInputChange("email", e.target.value)}
-              className={`w-full rounded-xl bg-background px-3 py-2 text-base md:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 transition-all ${
+              className={`w-full rounded-xl bg-background px-3 py-2 text-base md:text-sm pointer-coarse:text-base text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50 transition-colors duration-150 ${
                 errors.email
                   ? "border-2 border-destructive focus:ring-2 focus:ring-destructive/30"
                   : "brutal-input"
@@ -189,7 +199,7 @@ export default function RegisterPage() {
               htmlFor="password"
               className="block text-xs font-semibold text-foreground mb-1.5"
             >
-              Password
+              Kata Sandi
             </label>
             <PasswordInput
               id="password"
@@ -210,12 +220,12 @@ export default function RegisterPage() {
               htmlFor="confirmPassword"
               className="block text-xs font-semibold text-foreground mb-1.5"
             >
-              Konfirmasi Password
+              Konfirmasi Kata Sandi
             </label>
             <PasswordInput
               id="confirmPassword"
               disabled={isPending}
-              placeholder="Ulangi password"
+              placeholder="Ulangi kata sandi"
               value={formData.confirmPassword}
               onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
               hasError={Boolean(errors.confirmPassword)}
@@ -231,7 +241,7 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={isPending}
-            className="brutal-btn w-full rounded-xl bg-primary py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+            className="brutal-btn min-h-11 w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-50 cursor-pointer"
           >
             {isPending ? "Mendaftarkan..." : "Daftar"}
           </button>
@@ -241,12 +251,12 @@ export default function RegisterPage() {
           Sudah punya akun?{" "}
           <Link
             href="/login"
-            className="font-medium text-primary underline-offset-4 hover:underline"
+            className="rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Masuk di sini
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
